@@ -5,8 +5,8 @@ import publicWidget from "@web/legacy/js/public/public_widget";
 const TAB_KEYS = ["ArrowLeft", "ArrowRight", "Home", "End"];
 
 /**
- * Behavior of the AEI public pages: mobile menu, client logo motion, company
- * profile tabs, billing period, module filters, detail dialogs, and scroll motion.
+ * Behavior of the AEI public pages: mobile menu, company profile tabs,
+ * billing period, module filters, detail dialogs, and scroll motion.
  *
  * Every state change goes through classes, attributes and textContent. The
  * markup for tab panels and dialogs is rendered by QWeb, so nothing is built
@@ -16,7 +16,6 @@ publicWidget.registry.AeiLanding = publicWidget.Widget.extend({
     selector: ".aei-site",
     events: {
         "click [data-aei-menu-toggle]": "_onMenuToggle",
-        "click [data-aei-client-motion]": "_onClientMotionToggle",
         "click [data-aei-profile]": "_onProfileClick",
         "keydown [data-aei-profile]": "_onProfileKeydown",
         "click [data-billing]": "_onBillingClick",
@@ -96,22 +95,6 @@ publicWidget.registry.AeiLanding = publicWidget.Widget.extend({
         if (nav) {
             nav.classList.toggle("aei-is-open", open);
         }
-    },
-
-    // -- Client logos --------------------------------------------------------
-
-    _onClientMotionToggle(ev) {
-        const button = ev.currentTarget;
-        const paused = button.getAttribute("aria-pressed") !== "true";
-        const lanes = this.el.querySelector("#" + button.getAttribute("aria-controls"));
-        button.setAttribute("aria-pressed", String(paused));
-        if (lanes) {
-            lanes.setAttribute("data-paused", String(paused));
-        }
-        button.querySelector("[data-aei-client-motion-label]").textContent = paused
-            ? "Reanudar logos"
-            : "Pausar logos";
-        button.querySelector("[data-aei-client-motion-icon]").textContent = paused ? "▶" : "Ⅱ";
     },
 
     // -- Billing period & module filters -------------------------------------

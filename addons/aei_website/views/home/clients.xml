@@ -12,10 +12,6 @@
                         <span class="aei-eyebrow">NUESTROS CLIENTES</span>
                         <h2>Empresas que confían en AEI Software.</h2>
                     </div>
-                    <button type="button" class="aei-clients-pause" data-aei-client-motion="" aria-pressed="false" aria-controls="aei-client-marquees">
-                        <span data-aei-client-motion-icon="" aria-hidden="true">Ⅱ</span>
-                        <span data-aei-client-motion-label="">Pausar logos</span>
-                    </button>
                 </div>
                 <div class="aei-client-marquees aei-reveal aei-delay-1" id="aei-client-marquees">
                     <t t-call="aei_website.client_lane">
@@ -34,9 +30,6 @@
                             ('aurella', 'Aurella'), ('constructora-olardu', 'Constructora Olardu'),
                             ('probell', 'Probell')]"/>
                     </t>
-                </div>
-                <div class="aei-clients-caption">
-                    <p>Pasa el cursor sobre un logo para detenerlo y verlo más grande.</p>
                 </div>
             </div>
         </section>
