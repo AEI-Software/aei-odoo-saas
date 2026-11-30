@@ -28,34 +28,6 @@
   margin-bottom: 0;
 }
 
-.aei-clients-pause {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex: none;
-  color: #24566d;
-  background: #f5fafc;
-  border: 1px solid #cddfe8;
-  border-radius: 8px;
-  padding: 9px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  cursor: pointer;
-  transition: background .2s, border-color .2s;
-}
-
-.aei-clients-pause:hover {
-  background: #eaf7fb;
-  border-color: #87c7da;
-}
-
-.aei-clients-pause>span:first-child {
-  width: 13px;
-  font-size: 13px;
-}
-
 .aei-client-marquees {
   --aei-logo-width: 182px;
   --aei-logo-gap: 16px;
@@ -162,8 +134,7 @@
   transform: scale(1.05);
 }
 
-.aei-client-marquees:has(.aei-client-logo:focus-visible) .aei-client-track,
-.aei-client-marquees[data-paused=true] .aei-client-track {
+.aei-client-marquees:has(.aei-client-logo:focus-visible) .aei-client-track {
   animation-play-state: paused;
 }
 
@@ -171,29 +142,6 @@
   .aei-client-marquees:has(.aei-client-logo:hover) .aei-client-track {
     animation-play-state: paused;
   }
-}
-
-.aei-clients-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  align-items: center;
-  margin-top: 9px;
-}
-
-.aei-clients-caption p {
-  margin: 0;
-  color: #4b6279;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.aei-clients-caption a {
-  color: #125b73;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  flex: none;
 }
 
 @media (max-width: 767px) {
@@ -223,18 +171,6 @@
   .aei-client-lane::before,
   .aei-client-lane::after {
     width: 16px;
-  }
-
-  .aei-clients-caption {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
-}
-
-@media (hover: none) {
-  .aei-clients-caption p {
-    display: none;
   }
 }
 

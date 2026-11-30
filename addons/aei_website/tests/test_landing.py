@@ -130,6 +130,19 @@ class TestLandingPlans(HttpCase):
         self.assertTrue(tree.xpath('//section[contains(@class, "aei-final-cta")]'))
         self.assertEqual(len(tree.xpath("//details[not(ancestor::dialog)]")), 8)
 
+    # Clients section: keep logos marquee, omit pause button and hover hint caption
+    def test_clients_section_hides_pause_button_and_hover_caption(self):
+        tree = self._home()
+        section = tree.xpath('//section[@id="clientes"]')
+        self.assertEqual(len(section), 1)
+        self.assertTrue(section[0].xpath('.//*[contains(@class, "aei-client-logo")]'))
+        self.assertFalse(section[0].xpath('.//*[@data-aei-client-motion]'))
+        self.assertFalse(section[0].xpath('.//*[contains(@class, "aei-clients-pause")]'))
+        self.assertFalse(section[0].xpath('.//*[contains(@class, "aei-clients-caption")]'))
+        section_text = section[0].text_content()
+        self.assertNotIn("Pausar logos", section_text)
+        self.assertNotIn("Pasa el cursor sobre un logo", section_text)
+
     # Profile tabs: three tabs, three panels, only the first one visible
     def test_profile_tabs_render_all_panels_with_one_visible(self):
         tree = self._home()
