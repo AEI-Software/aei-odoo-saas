@@ -86,3 +86,46 @@ class TestLandingDialogs(HttpCase):
             self.assertTrue(dialog.get("aria-labelledby"))
             self.assertTrue(dialog.xpath('.//button[@data-aei-dialog-close]'))
 
+    def test_plan_buttons_match_rendered_dialogs_on_home_and_pricing(self):
+        for path in ("/", "/pricing"):
+            response = self.url_open(path)
+            self.assertEqual(response.status_code, 200, path)
+            tree = html.fromstring(response.content)
+            for key in PLAN_LEVELS:
+                buttons = tree.xpath('//button[@data-aei-plan-details="%s"]' % key)
+                self.assertEqual(len(buttons), 1, "%s button on %s" % (key, path))
+                self.assertIn("Ver módulos y procesos", buttons[0].text_content())
+                self._dialog(tree, "aei-plan-dialog-" + key)
+
+    def test_plan_dialog_supports_billing_cycles_and_csrf_cta(self):
+        dialog = self._dialog(self._home(), "aei-plan-dialog-pro")
+        summary = dialog.xpath('.//*[contains(@class, "aei-dialog-summary")]')[0]
+        monthly = summary.xpath('.//*[@data-aei-cycle="monthly"]')
+        annual = summary.xpath('.//*[@data-aei-cycle="annual"]')
+        self.assertTrue(monthly)
+        self.assertTrue(annual)
+        self.assertTrue(all(node.get("hidden") is None for node in monthly))
+        self.assertTrue(all(node.get("hidden") is not None for node in annual))
+
+        forms = dialog.xpath('.//div[contains(@class, "aei-dialog-footer")]//form[@action="/shop/cart/update"]')
+        self.assertEqual(len(forms), 1)
+        form = forms[0]
+        self.assertEqual(form.get("method").lower(), "post")
+        csrf = form.xpath('.//input[@name="csrf_token"]/@value')
+        self.assertTrue(csrf and csrf[0])
+        self.assertEqual(form.xpath('.//input[@name="aei_mode"]/@value'), ["paid"])
+        self.assertTrue(form.xpath('.//input[@name="aei_cycle"][@data-aei-cycle-input]'))
+        cta_text = " ".join(form.xpath('.//button[@type="submit"]')[0].text_content().split())
+        self.assertIn("Elegir Pro", cta_text)
+        self.assertIn("↗", cta_text)
+
+    def test_unpublished_plan_omits_its_dialog(self):
+        self.env.ref("aei_website.product_saas_plan_pro").website_published = False
+        for path in ("/", "/pricing"):
+            response = self.url_open(path)
+            self.assertEqual(response.status_code, 200, path)
+            tree = html.fromstring(response.content)
+            self.assertFalse(tree.xpath('//dialog[@id="aei-plan-dialog-pro"]'), path)
+            self._dialog(tree, "aei-plan-dialog-starter")
+            self._dialog(tree, "aei-plan-dialog-enterprise")
+

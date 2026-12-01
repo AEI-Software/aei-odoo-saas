@@ -39,7 +39,7 @@ This file adds the rules specific to this module.
   `website.page`. The shop, portal and backend keep Odoo's.
 
 ## Known debt (fix these, do not copy them)
-- Plan marketing copy (headline, highlights, report counts) lives in `views/home/plans.xml`.
+- Plan marketing copy (headline, highlights, descriptions) lives in `models/plans/plan_copy.py`.
   Numbers (price, users, storage, support) come from records. If the copy must become
   editable by non-developers, move it to fields on the product.
 - Top plan size is open (spec D1): the card shows the subscription template value (50 users

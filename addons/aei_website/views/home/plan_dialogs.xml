@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- "Ver módulos y procesos": one dialog per plan listing every module up to the plan's
-         level, with its price and capacities on top. -->
+    <!-- "Ver módulos y procesos": self-contained dialogs, one per published plan,
+         listing every module up to the plan's level with synced monthly/annual pricing. -->
 
     <template id="plan_dialogs" name="AEI Software home: plan dialogs">
+        <t t-set="aei_plans" t-value="request.env['product.template'].website_saas_plans()"/>
         <t t-set="aei_catalog" t-value="request.env['aei.website.catalog']"/>
         <t t-foreach="aei_plans" t-as="aei_plan">
             <t t-set="aei_level" t-value="aei_catalog.plan_level(aei_plan['key'])"/>
-            <t t-set="aei_copy" t-value="aei_plan_copy.get(aei_plan['key'])"/>
+            <t t-set="aei_copy" t-value="aei_plan.get('copy')"/>
             <t t-if="aei_copy" t-call="aei_website.dialog_frame">
                 <t t-set="aei_dialog_id" t-value="'aei-plan-dialog-' + aei_plan['key']"/>
                 <t t-set="aei_dialog_kicker" t-value="'MÓDULOS Y PROCESOS'"/>
@@ -18,13 +19,18 @@
                         <t t-set="aei_form_mode" t-value="'paid'"/>
                         <t t-set="aei_form_class" t-value="'aei-btn-primary'"/>
                         <t t-set="aei_form_label" t-value="'Elegir ' + aei_plan['name']"/>
+                        <t t-set="aei_form_arrow" t-value="True"/>
                     </t>
                 </t>
                 <p><t t-out="aei_copy['description']"/></p>
                 <t t-call="aei_website.invoice_badge"/>
                 <div class="aei-dialog-summary">
-                    <strong>Bs <t t-out="aei_plan['price_label']"/> / mes</strong>
-                    <span>Facturado mensualmente</span>
+                    <strong>
+                        <span data-aei-cycle="monthly">Bs <t t-out="aei_plan['price_label']"/> / mes</span>
+                        <span data-aei-cycle="annual" hidden="hidden">Bs <t t-out="aei_plan['annual_price_label']"/> / mes</span>
+                    </strong>
+                    <span data-aei-cycle="monthly">Facturado mensualmente</span>
+                    <span data-aei-cycle="annual" hidden="hidden"><t t-out="aei_plan['annual_detail']"/></span>
                     <span><t t-out="aei_plan['users']"/> usuarios</span>
                     <span><t t-out="aei_plan['storage_gi']"/> GB</span>
                     <span><t t-out="aei_plan['support_hours']"/> h de soporte/mes</span>

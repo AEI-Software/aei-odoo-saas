@@ -14,7 +14,7 @@
             <input type="hidden" name="aei_mode" t-att-value="aei_form_mode"/>
             <input type="hidden" name="aei_cycle" value="monthly" data-aei-cycle-input=""/>
             <button type="submit" t-attf-class="aei-btn #{aei_form_class}">
-                <t t-out="aei_form_label"/><t t-if="aei_form_mode == 'trial'"> <span aria-hidden="true">↗</span></t>
+                <t t-out="aei_form_label"/><t t-if="aei_form_mode == 'trial' or aei_form_arrow"> <span aria-hidden="true">↗</span></t>
             </button>
         </form>
     </template>
