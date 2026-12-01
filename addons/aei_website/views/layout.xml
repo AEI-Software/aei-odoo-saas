@@ -49,7 +49,8 @@
                     <div>
                         <h3>Conversemos</h3>
                         <a href="/contactus">Contáctanos</a>
-                        <a href="mailto:ebendek@ribentek.com">ebendek@ribentek.com</a>
+                        <t t-set="aei_contact_email" t-value="request.env['website'].aei_public_contact_email()"/>
+                        <a t-attf-href="mailto:#{aei_contact_email}"><t t-out="aei_contact_email"/></a>
                         <a href="https://wa.me/59178081947" target="_blank" rel="noopener">+591 78081947 · WhatsApp ↗</a>
                         <p>Oficinas en Santa Cruz y atención en línea.<br/>Lunes a viernes · 08:30 a 18:00</p>
                         <a href="https://maps.app.goo.gl/YAR3N2eSuXYH6h4A6" target="_blank" rel="noopener">Ver ubicación ↗</a>

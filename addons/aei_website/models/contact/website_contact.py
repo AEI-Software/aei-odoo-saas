@@ -3,9 +3,9 @@ import re
 
 from markupsafe import Markup, escape
 
-from odoo import models
+from odoo import api, models
 
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+EMAIL_PATTERN = re.compile(r"^[^@\s\"'<>?&]+@[^@\s\"'<>?&]+\.[^@\s\"'<>?&]{2,}$")
 FIELD_MAX_LENGTHS = {
     "name": 120,
     "phone": 40,
@@ -47,6 +47,16 @@ class WebsiteContact(models.Model):
             }
         )
         return True, cleaned
+
+    @api.model
+    def aei_public_contact_email(self):
+        """Return the primary validated contact email for public mailto links.
+
+        Reads ``aei_website.contact_recipient`` so footer and /contactus links stay
+        in sync with Settings > Website even when multiple recipients are listed.
+        """
+        primary = self._aei_contact_recipient().split(",")[0].strip()
+        return primary or DEFAULT_CONTACT_RECIPIENT
 
     def _aei_contact_recipient(self):
         """Return the address(es) that receive the inquiries.

@@ -1,5 +1,7 @@
 """Recipient of the /contactus inquiries: configurable, defaulting to the commercial mailbox."""
-from odoo.tests import TransactionCase, tagged
+from lxml import html
+
+from odoo.tests import HttpCase, TransactionCase, tagged
 
 PARAM = "aei_website.contact_recipient"
 DEFAULT_RECIPIENT = "ebendek@ribentek.com"
@@ -63,3 +65,32 @@ class TestContactRecipient(TransactionCase):
     def test_settings_form_shows_the_field(self):
         arch = self.env["res.config.settings"].get_view(view_type="form")["arch"]
         self.assertIn("aei_contact_recipient", arch)
+
+
+@tagged("post_install", "-at_install")
+class TestPublicContactEmailLinks(HttpCase):
+    """Public mailto links in the footer and /contactus follow Settings > Website."""
+
+    def setUp(self):
+        super().setUp()
+        self.params = self.env["ir.config_parameter"].sudo()
+
+    def test_footer_and_contactus_display_configured_recipient(self):
+        self.params.set_param(PARAM, "ventas@nuevaempresa.bo")
+        for path in ("/", "/contactus"):
+            response = self.url_open(path)
+            self.assertEqual(response.status_code, 200, path)
+            tree = html.fromstring(response.content)
+            links = tree.xpath('//a[@href="mailto:ventas@nuevaempresa.bo"]')
+            self.assertTrue(links, "missing dynamic mailto link on %s" % path)
+            self.assertFalse(tree.xpath('//a[@href="mailto:%s"]' % DEFAULT_RECIPIENT), path)
+
+    def test_multiple_recipients_display_only_first_address_in_public_links(self):
+        self.params.set_param(PARAM, "primero@empresa.bo, segundo@empresa.bo")
+        self.assertEqual(self.env["website"].aei_public_contact_email(), "primero@empresa.bo")
+        tree = html.fromstring(self.url_open("/contactus").content)
+        self.assertEqual(len(tree.xpath('//a[@href="mailto:primero@empresa.bo"]')), 2)
+
+    def test_mailto_query_injection_falls_back_to_default(self):
+        self.params.set_param(PARAM, "evil@empresa.bo?subject=phish")
+        self.assertEqual(self.env["website"].aei_public_contact_email(), DEFAULT_RECIPIENT)

@@ -83,7 +83,8 @@
                                         <b>Ver ubicación en Google Maps ↗</b>
                                     </a>
                                     <a href="https://wa.me/59178081947" target="_blank" rel="noopener noreferrer">WhatsApp · +591 78081947 ↗</a>
-                                    <a href="mailto:ebendek@ribentek.com">ebendek@ribentek.com</a>
+                                    <t t-set="aei_contact_email" t-value="request.env['website'].aei_public_contact_email()"/>
+                                    <a t-attf-href="mailto:#{aei_contact_email}"><t t-out="aei_contact_email"/></a>
                                 </aside>
                             </div>
                         </section>
