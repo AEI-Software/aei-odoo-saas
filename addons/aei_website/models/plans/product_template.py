@@ -5,6 +5,7 @@ reads them from the product, its subscription template and the module catalog.
 """
 from odoo import api, models
 
+from .plan_copy import get_plan_copy
 from .plan_pricing import annual_amounts, format_money, format_number
 
 SAAS_CATEGORY_XMLID = "odoo_k8s_saas.product_category_odoo_saas"
@@ -70,6 +71,7 @@ class ProductTemplate(models.Model):
             "support_hours": int(template.support_hours_included),
             "report_count": catalog.report_count(catalog.plan_level(template.plan)),
             "variant_id": product.product_variant_id.id,
+            "copy": get_plan_copy(template.plan),
         }
         values.update(
             annual_price_label=format_number(annual["monthly_equivalent"]),

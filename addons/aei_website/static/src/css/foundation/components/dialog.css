@@ -75,6 +75,7 @@
 }
 
 .aei-detail-dialog {
+  margin: auto;
   border: 1px solid #dce5ef;
   border-radius: 15px;
   background: #fff;
