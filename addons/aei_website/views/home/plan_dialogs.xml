@@ -7,7 +7,7 @@
         <t t-set="aei_plans" t-value="request.env['product.template'].website_saas_plans()"/>
         <t t-set="aei_catalog" t-value="request.env['aei.website.catalog']"/>
         <t t-foreach="aei_plans" t-as="aei_plan">
-            <t t-set="aei_level" t-value="aei_catalog.plan_level(aei_plan['key'])"/>
+            <t t-set="aei_level" t-value="aei_plan['level']"/>
             <t t-set="aei_copy" t-value="aei_plan.get('copy')"/>
             <t t-if="aei_copy" t-call="aei_website.dialog_frame">
                 <t t-set="aei_dialog_id" t-value="'aei-plan-dialog-' + aei_plan['key']"/>
@@ -23,7 +23,10 @@
                     </t>
                 </t>
                 <p><t t-out="aei_copy['description']"/></p>
-                <t t-call="aei_website.invoice_badge"/>
+                <t t-call="aei_website.invoice_badge">
+                    <t t-set="aei_badge_title" t-value="aei_plan['badge_title']"/>
+                    <t t-set="aei_badge_subtitle" t-value="aei_plan['badge_subtitle']"/>
+                </t>
                 <div class="aei-dialog-summary">
                     <strong>
                         <span data-aei-cycle="monthly">Bs <t t-out="aei_plan['price_label']"/> / mes</span>

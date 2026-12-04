@@ -1,4 +1,4 @@
-# Auditoría Completa del Proyecto y Backlog de Historias de Usuario (`HU-01` a `HU-15`)
+# Auditoría Completa del Proyecto y Backlog de Historias de Usuario (`HU-01` a `HU-16`)
 
 - **Proyecto:** AEI Software — Plataforma Odoo 18 SaaS Multi-Tenant + Pasarela QR Banco Ganadero v1.17.4
 - **Fecha de actualización:** 16/11/2026
@@ -51,7 +51,7 @@ El módulo `addons/aei_website` (`v18.0.1.3.0`) está estructurado separando est
 
 ---
 
-## PARTE 2 — BACKLOG COMPLETO DE HISTORIAS DE USUARIO (`HU-01` A `HU-15`)
+## PARTE 2 — BACKLOG COMPLETO DE HISTORIAS DE USUARIO (`HU-01` A `HU-16`)
 
 | Código | Historia de Usuario | Horas Estimadas | Estado |
 | :--- | :--- | :---: | :---: |
@@ -70,7 +70,8 @@ El módulo `addons/aei_website` (`v18.0.1.3.0`) está estructurado separando est
 | **HU-13** | Pantalla de confirmación con resumen de acceso y entrega de credenciales al cliente | **8 h** | `[x]` |
 | **HU-14** | Diseño de marca AEI Software en el Portal de Clientes (`/my`) | **12 h** | `[ ]` |
 | **HU-15** | Ciclo de vida de suscripciones (renovación, suspensión por mora y reactivación en K8s) | **12 h** | `[ ]` |
-| **TOTAL** | **15 Historias de Usuario (162 h completadas / 24 h pendientes)** | **186 h** | — |
+| **HU-16** | Catálogo de módulos editable y seleccionable por plan desde Odoo *(Siguiente Sprint)* | **16 h** | `[ ]` |
+| **TOTAL** | **16 Historias de Usuario (162 h completadas / 40 h pendientes)** | **202 h** | — |
 
 ---
 
@@ -420,6 +421,37 @@ Escenario: Suscripción vencida se suspende automáticamente y se reactiva al re
   Cuando se ejecuta la tarea programada de control de vencimientos
   Entonces la instancia del cliente en Kubernetes pasa a estado suspendido
   Y cuando el Cliente realiza el pago de su factura de renovación, la instancia vuelve a activarse automáticamente
+```
+
+---
+
+### HU-16: Catálogo de módulos editable y seleccionable por plan desde Odoo — (16 horas) *(Siguiente Sprint — Post-Producción)*
+
+**Como** Administrador de la plataforma AEI Software,  
+**Quiero** administrar el catálogo de módulos y procesos desde el backend de Odoo y seleccionar con casillas individuales qué módulos incluye cada plan SaaS (en lugar de elegir uno de los 3 paquetes fijos de `modules.json`),  
+**Para** lanzar nuevos planes comerciales o ajustar ofertas a la carta sin depender de cambios de código ni afectar a clientes con suscripciones vigentes.
+
+**Base ya implementada (`aei_website 18.0.1.6.0`):**
+- La pestaña **SaaS Plan** en **Ventas → Productos** ya permite editar textos comerciales, insignia SIAT, `Highlights` 1:1, orden, estilo visual, capacidades (usuarios, GB, soporte) y publicar nuevos planes sin tocar código, seleccionando uno de los 3 niveles de alcance (`Starter / Pro / Advanced`).
+
+**Criterios de Aceptación:**
+- [ ] Migrar el catálogo estático `addons/aei_website/data/catalog/modules.json` a modelos persistentes de Odoo (catálogo de módulos y sus procesos/extras), precargando de forma idempotente los 15 módulos actuales sin pérdida de contenido.
+- [ ] Agregar vistas y menú en el backend con permisos de acceso (`ir.model.access.csv`) para crear, editar, reordenar o archivar módulos, iconos y procesos desde la interfaz.
+- [ ] Incorporar una relación `Many2many` en la pestaña **SaaS Plan** de `product.template` para seleccionar módulo por módulo qué incluye cada plan.
+- [ ] Conectar todas las vistas públicas a los registros del catálogo: modales *"Ver módulos y procesos +"* en `/` y `/pricing`, sección `#procesos`, matriz comparativa `/pricing#modulos` y sección `/pricing#reportes`.
+- [ ] Aplicar política de **versionado de planes (*grandfathering*)**: nunca desinstalar módulos en clientes existentes al quitar un módulo de una oferta; crear una nueva versión de plan para ventas nuevas y despublicar la versión anterior.
+- [ ] *(Extensión opcional de infraestructura)* Permitir definir perfiles de recursos K8s (workers, CPU, RAM) desde la plantilla de suscripción y sincronizar los módulos seleccionados con `install_modules` al aprovisionar nuevos tenants.
+- [ ] Cubrir los flujos y reglas estáticas con pruebas automatizadas TDD (`TransactionCase` + `HttpCase`) y aprobar `structure_gate.py`, `flake8` y `bandit`.
+
+**Escenario Gherkin:**
+```gherkin
+Escenario: Administrador arma un plan nuevo seleccionando módulos individuales desde Odoo
+  Dado que el Administrador ingresa a "Ventas > Productos" y crea un nuevo plan SaaS publicado
+  Cuando abre la pestaña "SaaS Plan" y selecciona individualmente 6 módulos del catálogo de Odoo
+  Y guarda los cambios
+  Entonces la portada ("/") y "/pricing" muestran el nuevo plan
+  Y al presionar "Ver módulos y procesos +" el modal lista exactamente esos 6 módulos con sus procesos
+  Y los clientes con planes anteriores conservan intactos sus módulos y datos sin alteraciones
 ```
 
  

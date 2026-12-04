@@ -1,8 +1,7 @@
-"""Marketing copy for the public SaaS plan cards and detail modals.
+"""Default content of the three launch plans, used to seed the product fields.
 
-Single source of truth shared by plan cards and plan dialogs so neither
-template relies on QWeb caller-scope variables. Numeric data (prices, users,
-storage, support hours, report counts) stays in Odoo records and the catalog.
+After seeding, the product form is the source of truth: this file is only read when a
+field is still empty, so edits made from Sales > Products are never overwritten.
 """
 
 PLAN_COPY = {
@@ -21,6 +20,7 @@ PLAN_COPY = {
             "Compras, gastos y pagos",
             "Caja, bancos y contabilidad",
             "Impuestos y reportes financieros",
+            "7 reportes financieros y fiscales",
         ],
     },
     "pro": {
@@ -38,6 +38,7 @@ PLAN_COPY = {
             "Inventario y entregas parciales",
             "Proyectos, horas y margen directo",
             "Centros de costos y multimoneda",
+            "15 reportes financieros y fiscales",
         ],
     },
     "enterprise": {
@@ -55,12 +56,15 @@ PLAN_COPY = {
             "Listas de materiales de un nivel",
             "Fabricación, consumos y mermas",
             "Costos y producción en curso",
+            "15 reportes financieros y fiscales",
         ],
     },
 }
 
+# Invoicing badge shown on every plan card and detail window until a plan overrides it.
+DEFAULT_BADGE_TITLE = "Facturación electrónica incluida"
+DEFAULT_BADGE_SUBTITLE = "SIAT · Integrada con tus ventas"
 
-def get_plan_copy(plan_key):
-    """Return a copy of the marketing dictionary for a plan key, or None."""
-    entry = PLAN_COPY.get(plan_key)
-    return dict(entry) if entry else None
+# Card style stored on the product for each legacy css class.
+STYLE_BY_CSS = {"": "normal", "aei-plan-featured": "featured", "aei-plan-star": "star"}
+CSS_BY_STYLE = {style: css for css, style in STYLE_BY_CSS.items()}

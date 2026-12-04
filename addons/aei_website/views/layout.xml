@@ -47,12 +47,13 @@
                         <a href="https://www.ribentek.com/nosotros">Nosotros</a>
                     </div>
                     <div>
+                        <t t-set="aei_contact" t-value="request.env['website'].aei_public_contact_info()"/>
                         <h3>Conversemos</h3>
                         <a href="/contactus">Contáctanos</a>
-                        <a href="mailto:ebendek@ribentek.com">ebendek@ribentek.com</a>
-                        <a href="https://wa.me/59178081947" target="_blank" rel="noopener">+591 78081947 · WhatsApp ↗</a>
-                        <p>Oficinas en Santa Cruz y atención en línea.<br/>Lunes a viernes · 08:30 a 18:00</p>
-                        <a href="https://maps.app.goo.gl/YAR3N2eSuXYH6h4A6" target="_blank" rel="noopener">Ver ubicación ↗</a>
+                        <a t-attf-href="mailto:#{aei_contact['email']}"><t t-out="aei_contact['email']"/></a>
+                        <a t-att-href="aei_contact['whatsapp_url']" target="_blank" rel="noopener noreferrer"><t t-out="aei_contact['whatsapp']"/> · WhatsApp ↗</a>
+                        <p>Oficinas en Santa Cruz y atención en línea.<br/><t t-out="aei_contact['days']"/> · <t t-out="aei_contact['hours']"/></p>
+                        <a t-att-href="aei_contact['maps_url']" target="_blank" rel="noopener noreferrer">Ver ubicación ↗</a>
                     </div>
                 </div>
                 <div class="aei-footer-bottom">
@@ -67,8 +68,8 @@
         <div class="aei-invoice-badge aei-invoice-plan">
             <i class="fa fa-file-text-o" aria-hidden="true"></i>
             <div>
-                <strong>Facturación electrónica incluida</strong>
-                <span>SIAT · Integrada con tus ventas</span>
+                <strong><t t-out="aei_badge_title or 'Facturación electrónica incluida'"/></strong>
+                <span><t t-out="aei_badge_subtitle or 'SIAT · Integrada con tus ventas'"/></span>
             </div>
             <i class="fa fa-check-circle" aria-hidden="true"></i>
         </div>

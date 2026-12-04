@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- noupdate: the commercial mailbox is created once (also on existing databases) and
-         then edited from Settings > Website, so an upgrade never overwrites it. -->
+    <!-- noupdate: default contact channels are created once and then managed from
+         Settings > Website so module upgrades never overwrite admin edits. -->
     <data noupdate="1">
         <record id="param_contact_recipient" model="ir.config_parameter">
             <field name="key">aei_website.contact_recipient</field>
             <field name="value">ebendek@ribentek.com</field>
+        </record>
+        <record id="param_contact_whatsapp" model="ir.config_parameter">
+            <field name="key">aei_website.contact_whatsapp</field>
+            <field name="value">+591 78081947</field>
+        </record>
+        <record id="param_contact_maps_url" model="ir.config_parameter">
+            <field name="key">aei_website.contact_maps_url</field>
+            <field name="value">https://maps.app.goo.gl/YAR3N2eSuXYH6h4A6</field>
+        </record>
+        <record id="param_contact_days" model="ir.config_parameter">
+            <field name="key">aei_website.contact_days</field>
+            <field name="value">Lunes a viernes</field>
+        </record>
+        <record id="param_contact_hours" model="ir.config_parameter">
+            <field name="key">aei_website.contact_hours</field>
+            <field name="value">08:30 a 18:00</field>
         </record>
     </data>
 </odoo>
