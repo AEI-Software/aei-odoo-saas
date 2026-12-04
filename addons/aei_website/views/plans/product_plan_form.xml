@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Sales > Products: "SaaS Plan" tab. Everything the landing shows about a plan is
+         configured here, or shown here as an automatic line. Capacities are stored in the
+         plan's subscription template. -->
+
+    <record id="product_template_form_view_aei_plan" model="ir.ui.view">
+        <field name="name">product.template.form.aei.plan</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page name="aei_plan" string="SaaS Plan" invisible="not subscribable">
+                    <group name="aei_plan_state">
+                        <field name="aei_plan_status" string="Landing status"/>
+                    </group>
+                    <group>
+                        <group name="aei_plan_website" string="Website">
+                            <field name="aei_plan_public"/>
+                            <field name="aei_plan_code" invisible="not aei_plan_public" groups="base.group_no_one"/>
+                            <field name="aei_plan_sequence"/>
+                            <field name="aei_plan_style"/>
+                            <field name="aei_plan_module_level"/>
+                        </group>
+                        <group name="aei_plan_capacity" string="Capacities">
+                            <field name="subscription_template_id"/>
+                            <field name="aei_plan_users"/>
+                            <field name="aei_plan_storage_gi"/>
+                            <field name="aei_plan_support_hours"/>
+                            <field name="aei_plan_extra_user_price"/>
+                        </group>
+                    </group>
+                    <group name="aei_plan_copy" string="Plan card">
+                        <field name="aei_plan_ribbon"/>
+                        <field name="aei_plan_symbol"/>
+                        <field name="aei_plan_headline"/>
+                        <field name="aei_plan_description"/>
+                        <field name="aei_plan_badge_title" placeholder="Facturación electrónica incluida"/>
+                        <field name="aei_plan_badge_subtitle" placeholder="SIAT · Integrada con tus ventas"/>
+                        <field name="aei_plan_scope"/>
+                        <field name="aei_plan_highlights" placeholder="One highlight per line"/>
+                    </group>
+                </page>
+            </notebook>
+        </field>
+    </record>
+
+    <!-- Search: one click lists only the products that are plans of the landing page. -->
+    <record id="product_template_search_view_aei_plan" model="ir.ui.view">
+        <field name="name">product.template.search.aei.plan</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="aei_landing_plans" string="Landing plans"
+                        domain="[('aei_plan_public', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- List: a column that tells which products are landing plans. -->
+    <record id="product_template_tree_view_aei_plan" model="ir.ui.view">
+        <field name="name">product.template.list.aei.plan</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="aei_plan_public" string="Landing plan" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Idempotent seed: populates the launch plans without overwriting manual edits. -->
+    <function model="product.template" name="aei_seed_launch_plans"/>
+</odoo>

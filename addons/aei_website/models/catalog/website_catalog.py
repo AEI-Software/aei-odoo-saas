@@ -10,8 +10,6 @@ from odoo import api, models, tools
 from odoo.tools import file_open
 
 CATALOG_PATH = "aei_website/data/catalog/modules.json"
-# Technical plan key -> level. "enterprise" is the plan the site shows as "Advanced".
-PLAN_LEVELS = {"starter": 0, "pro": 1, "enterprise": 2}
 # Label of the first plan that includes something of a given level.
 SCOPE_LABELS = ("En todos los planes", "Desde Pro", "En Advanced")
 REPORTS_MODULE_ID = "reports"
@@ -81,11 +79,6 @@ class WebsiteCatalog(models.AbstractModel):
     def scope_label(self, level):
         """Return the label of the first plan that includes the given level."""
         return SCOPE_LABELS[level]
-
-    @api.model
-    def plan_level(self, plan_key):
-        """Return the level of a plan from its technical key (0 when unknown)."""
-        return PLAN_LEVELS.get(plan_key, 0)
 
     @api.model
     def report_count(self, level):

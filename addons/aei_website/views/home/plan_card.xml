@@ -42,7 +42,10 @@
             </p>
             <p class="aei-saving" data-aei-cycle="annual" data-aei-field="saving" hidden="hidden"><t t-out="aei_plan['annual_saving']"/></p>
             <p class="aei-plan-description"><t t-out="aei_copy['description']"/></p>
-            <t t-call="aei_website.invoice_badge"/>
+            <t t-call="aei_website.invoice_badge">
+                <t t-set="aei_badge_title" t-value="aei_plan['badge_title']"/>
+                <t t-set="aei_badge_subtitle" t-value="aei_plan['badge_subtitle']"/>
+            </t>
             <div class="aei-capacity">
                 <span data-plan-users=""><i class="fa fa-users" aria-hidden="true"></i><t t-out="aei_plan['users']"/> usuarios</span>
                 <span data-plan-storage=""><i class="fa fa-database" aria-hidden="true"></i><t t-out="aei_plan['storage_gi']"/> GB</span>
@@ -52,10 +55,6 @@
             <ul class="aei-plan-highlights">
                 <li t-foreach="aei_copy['highlights']" t-as="aei_highlight">
                     <i class="fa fa-check" aria-hidden="true"></i><span><t t-out="aei_highlight"/></span>
-                </li>
-                <li>
-                    <i class="fa fa-check" aria-hidden="true"></i>
-                    <span><t t-out="aei_plan['report_count']"/> reportes financieros y fiscales</span>
                 </li>
             </ul>
             <div class="aei-plan-actions">
