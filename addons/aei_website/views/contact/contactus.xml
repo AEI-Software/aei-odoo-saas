@@ -65,26 +65,26 @@
                                     </form>
                                 </div>
                                 <aside class="aei-contact-aside aei-reveal aei-reveal-right aei-delay-1">
+                                    <t t-set="aei_contact" t-value="request.env['website'].aei_public_contact_info()"/>
                                     <span class="aei-eyebrow">TAMBIÉN EN PERSONA</span>
                                     <h2>Nos vemos en<br/>Santa Cruz.</h2>
                                     <p>Contamos con oficinas en Santa Cruz de la Sierra, Bolivia, además de nuestra atención virtual.</p>
                                     <div class="aei-contact-info">
                                         <i class="fa fa-clock-o" aria-hidden="true"></i>
                                         <div>
-                                            <strong>Lunes a viernes</strong>
-                                            <span>08:30 a 18:00 · Hora de Bolivia</span>
+                                            <strong><t t-out="aei_contact['days']"/></strong>
+                                            <span><t t-out="aei_contact['hours']"/> · Hora de Bolivia</span>
                                         </div>
                                     </div>
-                                    <a class="aei-map-card" href="https://maps.app.goo.gl/YAR3N2eSuXYH6h4A6"
+                                    <a class="aei-map-card" t-att-href="aei_contact['maps_url']"
                                        target="_blank" rel="noopener noreferrer">
                                         <span class="aei-map-art" aria-hidden="true"><i class="fa fa-map-marker"></i></span>
                                         <strong>Oficinas AEI Software</strong>
                                         <span>Santa Cruz de la Sierra</span>
                                         <b>Ver ubicación en Google Maps ↗</b>
                                     </a>
-                                    <a href="https://wa.me/59178081947" target="_blank" rel="noopener noreferrer">WhatsApp · +591 78081947 ↗</a>
-                                    <t t-set="aei_contact_email" t-value="request.env['website'].aei_public_contact_email()"/>
-                                    <a t-attf-href="mailto:#{aei_contact_email}"><t t-out="aei_contact_email"/></a>
+                                    <a t-att-href="aei_contact['whatsapp_url']" target="_blank" rel="noopener noreferrer">WhatsApp · <t t-out="aei_contact['whatsapp']"/> ↗</a>
+                                    <a t-attf-href="mailto:#{aei_contact['email']}"><t t-out="aei_contact['email']"/></a>
                                 </aside>
                             </div>
                         </section>

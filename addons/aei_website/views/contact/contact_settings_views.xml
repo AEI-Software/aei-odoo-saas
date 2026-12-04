@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Settings > Website: adds the "Contact form recipient" field under Website Info. -->
+    <!-- Settings > Website: exposes AEI public contact fields under Website Info. -->
 
     <record id="res_config_settings_view_form_aei_contact" model="ir.ui.view">
         <field name="name">res.config.settings.view.form.aei.contact</field>
@@ -11,6 +11,22 @@
                 <setting id="aei_contact_recipient_setting" string="Contact form recipient"
                          help="Mailbox that receives the inquiries sent from /contactus. Separate several addresses with commas.">
                     <field name="aei_contact_recipient" placeholder="ventas@empresa.bo"/>
+                </setting>
+                <setting id="aei_contact_whatsapp_setting" string="WhatsApp number"
+                         help="Public WhatsApp number displayed in the footer and /contactus (wa.me link is built automatically).">
+                    <field name="aei_contact_whatsapp" placeholder="+591 78081947"/>
+                </setting>
+                <setting id="aei_contact_maps_url_setting" string="Google Maps URL"
+                         help="HTTPS link to the office location used in the footer and /contactus.">
+                    <field name="aei_contact_maps_url" placeholder="https://maps.app.goo.gl/..."/>
+                </setting>
+                <setting id="aei_contact_days_setting" string="Business days"
+                         help="Attention days shown in the footer and /contactus.">
+                    <field name="aei_contact_days" placeholder="Lunes a viernes"/>
+                </setting>
+                <setting id="aei_contact_hours_setting" string="Business hours"
+                         help="Attention schedule shown in the footer and /contactus.">
+                    <field name="aei_contact_hours" placeholder="08:30 a 18:00"/>
                 </setting>
             </xpath>
         </field>
