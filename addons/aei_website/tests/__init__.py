@@ -8,3 +8,4 @@ from . import test_plan_pricing
 from . import test_plan_product_config
 from . import test_pricing_page
 from . import test_static_rules
+from . import test_white_label
