@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- White label: the public site must not name Odoo anywhere a visitor, a crawler or a
+         chat app can see it. SEO text is handled by website.page.aei_apply_seo_defaults. -->
+
+    <!-- The generator tag names the software behind the site. Keep the tag, change its value. -->
+    <template id="layout_generator_tag" inherit_id="website.layout" name="AEI Software: neutral generator tag">
+        <xpath expr="//meta[@name='generator']" position="attributes">
+            <attribute name="content">AEI Software</attribute>
+        </xpath>
+    </template>
+
+    <!-- "Powered by Odoo" footer badge, shown by the website and shop footers and the login page. -->
+    <template id="brand_promotion_hidden" inherit_id="web.brand_promotion" name="AEI Software: no brand promotion">
+        <xpath expr="//div[hasclass('o_brand_promotion')]" position="replace"/>
+    </template>
+</odoo>

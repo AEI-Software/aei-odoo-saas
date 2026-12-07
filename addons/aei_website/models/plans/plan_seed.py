@@ -21,6 +21,15 @@ TEXT_FIELDS = {
 }
 
 
+# Sales description without the Odoo name, for databases that still carry the old text.
+BRANDLESS_SALES_DESCRIPTION = {
+    "starter": (
+        "ERP en la nube con facturación electrónica SIAT incluida. "
+        "Para ordenar finanzas y prestar servicios a precio fijo."
+    ),
+}
+
+
 def seed_plan_fields(env):
     """Fill the plan configuration of the launch plans without overwriting edits."""
     for key, (code, sequence, level) in LAUNCH_PLANS.items():
@@ -48,5 +57,8 @@ def seed_plan_fields(env):
         current_highlights = (product.aei_plan_highlights or "").strip()
         if not current_highlights or current_highlights == legacy_four:
             values["aei_plan_highlights"] = "\n".join(content["highlights"])
+        brandless = BRANDLESS_SALES_DESCRIPTION.get(key)
+        if brandless and "odoo" in (product.description_sale or "").lower():
+            values["description_sale"] = brandless
         if values:
             product.write(values)

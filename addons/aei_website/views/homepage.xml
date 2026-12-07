@@ -27,5 +27,12 @@
          would be skipped on upgrade and the result would depend on how the module was
          installed. The method also reaches the per-website copies of the page. -->
     <function model="website.page" name="aei_use_own_chrome_on_homepage"/>
+
+    <!-- Brand-neutral SEO metadata (link previews). Runs last so every page and the
+         /pricing template already exist. Marketing edits without "Odoo" are kept. -->
+    <function model="website.page" name="aei_apply_seo_defaults"/>
+
+    <!-- Odoo's own social profiles come as defaults and leak into twitter:site. -->
+    <function model="website" name="aei_clear_odoo_social_accounts"/>
 </odoo>
 
