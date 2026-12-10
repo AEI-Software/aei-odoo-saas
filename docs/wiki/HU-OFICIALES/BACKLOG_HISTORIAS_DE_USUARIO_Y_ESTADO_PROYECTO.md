@@ -1,7 +1,7 @@
-# Auditoría Completa del Proyecto y Backlog de Historias de Usuario (`HU-01` a `HU-30`)
+# Auditoría Completa del Proyecto y Backlog de Historias de Usuario (`HU-01` a `HU-31`)
 
-- **Proyecto:** AEI Software — Plataforma Odoo 18 SaaS Multi-Tenant + Pasarela QR Banco Ganadero v1.17.4
-- **Fecha de actualización:** 10/12/2026 (re-auditado contra el código de la rama `ronald`, con `HU-05` (`aei_website` `18.0.1.8.0`) y `HU-07` (`saas_security_hardening` `18.0.1.1.0`) cerradas y las decisiones del dueño sobre `v1.0` incorporadas; los cambios de esta revisión se resumen en la PARTE 3)
+- **Proyecto:** AEI Software — Plataforma Odoo 18 SaaS Multi-Tenant + Pasarela QR Banco Ganadero v1.17.4 + MCP Claude (K3s)
+- **Fecha de actualización:** 10/12/2026 (con `HU-05` (`aei_website` `18.0.1.8.0`), `HU-07` (`saas_security_hardening` `18.0.1.1.0`), código de `HU-08` (`aei_website` `18.0.1.9.0`), nueva `HU-31` de integración MCP Claude en Kubernetes K3s y calendario objetivo de lanzamiento 08/01/2027)
 - **Leyenda de estado para tu Backlog:**
   - `[x]` = **Completado, implementado y verificado en código**
   - `[~]` = **Parcial: hay una base funcional, pero la auditoría encontró huecos verificados (se listan como criterios pendientes)**
@@ -53,10 +53,11 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **Paquete del Tenant (Módulos por Plan)** | [saas_plans.xml](file:///home/ronald/proyectos/odoo-lab/aeiSoftware/aei-odoo-saas/addons/aei_website/data/saas_plans.xml), [manifests.py](file:///home/ronald/proyectos/odoo-lab/aeiSoftware/aei-odoo-saas/portal/k8s_utils/manifests.py) | **Hueco crítico:** en código, `Starter`, `Pro` y `Advanced` tienen vacíos `install_modules`, `addons_repos_json` y `custom_image`. Salvo carga manual en la base de datos, cada cliente nuevo se inicializa solo con `--init=base` sobre `odoo:18.0` (sin Ventas, Contabilidad ni los módulos de su plan). `v1.0` instala `aei-l10n-bo` pero con la emisión SIAT inactiva, por decisión del dueño del 09/12/2026, porque requiere trámites fiscales de AEI y de cada cliente. Ver `HU-24`, `HU-29` y `HU-30`. | `[ ]` |
 | **Documentación de Despliegue (`DEPLOY.md`)** | [DEPLOY.md](file:///home/ronald/proyectos/odoo-lab/aeiSoftware/aei-odoo-saas/DEPLOY.md), [Branch-Strategy-and-Promotion.md](file:///home/ronald/proyectos/odoo-lab/aeiSoftware/aei-odoo-saas/docs/wiki/Branch-Strategy-and-Promotion.md) | `DEPLOY.md` está desactualizado: todavía lista `portal:latest` y comandos `odoo -u payment_qr_mercantil,...` **omitiendo `payment_qr_ganadero`**. Ver `HU-25`. | `[~]` |
 | **Entorno de Producción y ramas de código** | `docs/wiki/Environment-Status.md` *(rama `feat/cloud-portability`)*, [Branch-Strategy-and-Promotion.md](file:///home/ronald/proyectos/odoo-lab/aeiSoftware/aei-odoo-saas/docs/wiki/Branch-Strategy-and-Promotion.md), [Production-Cloud-Environment.md](file:///home/ronald/proyectos/odoo-lab/aeiSoftware/aei-odoo-saas/docs/wiki/Production-Cloud-Environment.md) | **Hueco crítico:** la documentación de `main` describe un entorno de producción en `10.40.2.x` que, según la de la rama `feat/cloud-portability`, fue desmantelado el 28/07/2026 («no hay entorno productivo activo»). `www.aeisoftware.com` se sirve hoy desde el laboratorio `cruzoil`. Además `main` y `18.0` divergieron (12 y 6 commits propios) y `feat/cloud-portability` tiene 42 commits que `main` no tiene. Ver `HU-26` y `HU-27`. | `[ ]` |
+| **Asistente IA / MCP de Claude por Tenant en K3s (`AEI Assistant`)** | `agent/` y `docs/wiki/AEI-Assistant.md` *(en `origin/feat/cloud-portability`)*, `AEI-Software/aei-odoo-saas-agent@18.0` *(rama confirmada `e9e1007`)* | Ya existe diseñado y probado en `feat/cloud-portability` un pod `agent/` dedicado por tenant en Kubernetes K3s (FastAPI + Claude Agent SDK + `muk_mcp` + `saas_ai_agent` + `NetworkPolicy` + BYOK/trial + guardrails ORM/`PreToolUse`), pero **todavía no está portado a `main` (Odoo 18)**. Por decisión del dueño (10/12/2026) entra en `v1.0` como **`HU-31`**. | `[ ]` |
 
 ---
 
-## PARTE 2 — BACKLOG COMPLETO DE HISTORIAS DE USUARIO (`HU-01` A `HU-30`)
+## PARTE 2 — BACKLOG COMPLETO DE HISTORIAS DE USUARIO (`HU-01` A `HU-31`)
 
 > **Cómo leer esta tabla.** El estado refleja lo que se verificó leyendo el código (auditorías del 08–09/12/2026), no lo que se declaró en revisiones anteriores. Las historias con `[~]` ya tienen una base funcional, pero la auditoría encontró huecos que se listan como criterios pendientes dentro de cada historia. Las horas reflejan el **esfuerzo técnico estimado con apoyo de IA** (recalibradas al 50% el 09/12/2026); los tiempos de espera de terceros (banco, trámites fiscales, proveedor de infraestructura y aprobación legal) corren aparte.
 >
@@ -79,7 +80,7 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **HU-11A** | Confirmación automática del pago por consulta de estado (Punto 5 v1.17.4) *(antes parte de HU-11)* | **6 h** | P0 | `v1.0` | `[~]` |
 | **HU-11B** | Pantalla de espera de pago con avance automático en `/checkout` *(antes parte de HU-11)* | **3 h** | P1 | `v1.0` | `[~]` |
 | **HU-11C** | Conciliación diaria de cobros con el Banco Ganadero (Punto 4 v1.17.4) *(antes parte de HU-11)* | **7 h** | P1 | `v1.1` | `[~]` |
-| **HU-12** | Facturación automática, activación de suscripción y aprovisionamiento de instancia Odoo 18 en Kubernetes | **17 h** | P0 | `v1.0` | `[~]` |
+| **HU-12** | Facturación automática, activación de suscripción y aprovisionamiento de instancia Odoo 18 en Kubernetes | **10 h** | P0 | `v1.0` | `[~]` |
 | **HU-13** | Pantalla de confirmación con resumen de acceso y entrega de credenciales al cliente | **7 h** | P1 | `v1.0` | `[~]` |
 | **HU-14** | Diseño de marca AEI Software en el Portal de Clientes (`/my`) | **8 h** | P2 | `v1.1` | `[~]` |
 | **HU-15** | Ciclo de vida de suscripciones (renovación, suspensión por mora y reactivación en K8s) | **14 h** | P0 | `v1.0` | `[~]` |
@@ -98,9 +99,10 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **HU-28** | **NUEVA** — Operación y soporte del lanzamiento: alertas, prueba tras cada alta, página de estado, runbook y condiciones de servicio | **12 h** | P1 | `v1.0*` | `[ ]` |
 | **HU-29** | **NUEVA** — Habilitación fiscal SIAT: trámites de AEI y del cliente, servicio SBA y activación de la emisión *(después de `v1.0`)* | **12 h** | Post | `v1.1` | `[ ]` |
 | **HU-30** | **NUEVA** — Promesa comercial de `v1.0`: SIAT instalado pero sujeto a la habilitación fiscal (sitio, SEO, términos y correos) | **4 h** | P0 | `v1.0` | `[ ]` |
-| **SUBTOTAL `v1.0`** | **26 historias para la 1ra versión oficial (46 h cerradas · 89 h parciales · 103 h sin iniciar)** | **238 h** | — | `v1.0` | — |
+| **HU-31** | **NUEVA** — Integración MCP de Claude (`AEI Assistant`) en cada instancia de cliente sobre Kubernetes K3s | **18 h** | P1 | `v1.0` | `[ ]` |
+| **SUBTOTAL `v1.0`** | **27 historias para la 1ra versión oficial (46 h cerradas · 82 h parciales · 121 h sin iniciar)** | **249 h** | — | `v1.0` | — |
 | **SUBTOTAL `v1.1`** | **6 historias post-producción (0 h cerradas · 15 h parciales · 45 h sin iniciar)** | **60 h** | — | `v1.1` | — |
-| **TOTAL** | **32 historias (HU-11 dividida en 3 y 14 historias nuevas) — 46 h cerradas · 104 h parciales · 148 h sin iniciar** | **298 h** | — | — | — |
+| **TOTAL** | **33 historias (HU-11 dividida en 3 y 15 historias nuevas) — 46 h cerradas · 97 h parciales · 166 h sin iniciar** | **309 h** | — | — | — |
 
 ---
 
@@ -209,13 +211,13 @@ Escenario: Cliente filtra la matriz comparativa de módulos en la página de pre
 **Para** completar mi registro, cargar los datos de mi negocio y activar mi suscripción o prueba gratuita en una sola experiencia clara y en Bolivianos.
 
 **Criterios de Aceptación:**
-- [x] Cada tarjeta de plan presenta dos botones de acción claros: «Probar 15 días gratis ↗» y «Elegir <Nombre del Plan>».
+- [x] Cada tarjeta de plan presenta dos botones de acción claros: «Probar 15 días gratis ↗» y «Elegir `<Nombre del Plan>`».
 - [x] Al presionar cualquiera de los botones (o al intentar abrir `/shop/cart`), el sistema redirige automáticamente al asistente `/checkout?plan=<plan>&cycle=<ciclo>&mode=<modo>` ocultando la barra superior nativa de Odoo (`YourLogo`).
 - [x] El panel derecho «TU SELECCIÓN» muestra en todo momento el plan elegido, permite alternar en vivo entre Mensual y Anual (-20%) o entre Prueba gratuita y Comprar ahora, calcula el total en Bolivianos (`Bs`) y permite aplicar el cupón de descuento `AEI10` (10 % adicional).
 - [x] El Paso 1 («01 / TU CUENTA») permite crear una cuenta nueva o iniciar sesión; el Paso 2 («02 / TU EMPRESA») registra el tipo de cuenta, rubro, nombre de la empresa, NIT, teléfono y ciudad directamente en la ficha del cliente (`res.partner`); y el Paso 3 («03 / PAGO POR QR» o «03 / TU PRUEBA GRATUITA») presenta el código QR del Banco Ganadero o la activación directa de los 15 días sin tarjeta.
 - [x] La creación del pedido y de la transacción QR no ocurre en una petición `GET`: `GET /checkout` es de solo lectura, el pedido del checkout queda aislado en sesión sin tocar otros borradores del cliente y la creación/reintento del QR corre en `POST /checkout/company` y `POST /checkout/prepare-qr` con `csrf_token` (`10/12/2026`).
 - [x] El asistente no falla cuando no hay planes publicados: responde HTTP 200 con estado vacío claro (`.aei-checkout-empty`) y enlace a `/contactus` (`10/12/2026`).
-- [x] El cupón (`aei_website.coupon_code`, `coupon_discount_percent`, `coupon_expires_at`) y el descuento anual (`annual_discount_percent`) se leen de parámetros del sistema editables en **Ajustes → Sitio web**, con fecha de vencimiento opcional evaluada en hora de Bolivia (`10/12/2026`).
+- [x] El cupón (`aei_website.coupon_code`, `coupon_discount_percent`, `coupon_expires_at`) y el descuento anual (`annual_discount_percent`) se leen de parámetros del sistema editables en **Ajustes → Sitio web**, con fecha de vencimiento opcional evaluada en hora de Bolivia; si el cupón se deja vacío o en `0%`, la caja de cupón se oculta en `/checkout` (`10/12/2026`).
 - [x] Pruebas automatizadas TDD (`test_checkout_flow.py`, `test_checkout_confirm_and_cart.py`, `test_checkout_pricing_settings.py`, `test_checkout_qr_payment.py`) cubriendo `GET` de solo lectura, `POST /checkout/company`, `/checkout/prepare-qr`, `/checkout/coupon`, `/checkout/confirm` (prueba con arreglo de fecha a +15 días y pago) y redirección desde `/shop/cart` (`10/12/2026`).
 
 **Escenario Gherkin:**
@@ -464,7 +466,7 @@ Escenario: El administrador financiero concilia los cobros del día
 
 ---
 
-### HU-12: Facturación automática, activación de suscripción y aprovisionamiento de instancia Odoo 18 en Kubernetes — (17 horas)
+### HU-12: Facturación automática, activación de suscripción y aprovisionamiento de instancia Odoo 18 en Kubernetes — (10 horas)
 
 **Como** Cliente que acaba de confirmar su pago por QR o su prueba gratuita de 15 días,  
 **Quiero** que el sistema confirme mi pedido, emita mi factura como pagada, active mi suscripción y cree automáticamente mi propio ambiente Odoo 18 aislado en la nube,  
@@ -631,7 +633,7 @@ Escenario: Administrador arma un plan nuevo seleccionando módulos individuales 
 
 ---
 
-## HISTORIAS NUEVAS (`HU-17` a `HU-30`) — surgidas de las auditorías del 08 y 09/12/2026
+## HISTORIAS NUEVAS (`HU-17` a `HU-31`) — surgidas de las auditorías del 08–10/12/2026
 
 ### HU-17: Endurecimiento de seguridad y aislamiento entre Staging y Producción — (20 horas) *(NUEVA — Prioridad P0)*
 
@@ -913,20 +915,20 @@ Escenario: Aprobación del pase a Producción v1.0
 **Quiero** dejar por escrito y aplicar la decisión de lanzar `v1.0` con Odoo 18 sobre la rama `main`, y ordenar las demás ramas,  
 **Para** que lo que se prueba en Staging sea exactamente lo que se despliega en Producción.
 
-**Decisión del dueño (09/12/2026):** `v1.0` es **Odoo 18**, línea `main`.
+**Decisión del dueño (09–10/12/2026):** `v1.0` es **Odoo 18**, línea `main`, e **incorpora AEI Assistant (MCP de Claude por instancia en K3s, `HU-31`)** portando selectivamente sus piezas desde `feat/cloud-portability`.
 
 **Consecuencias verificadas:**
-- `main` no incluye AEI Assistant, PostgreSQL por cliente (CloudNativePG) ni la imagen de producto Odoo 19. Esas piezas viven en la rama `feat/cloud-portability` (42 commits que `main` no tiene) y quedan **fuera de `v1.0`**, salvo que el dueño diga lo contrario.
+- `main` no incluye hoy AEI Assistant, PostgreSQL por cliente (CloudNativePG) ni la imagen de producto Odoo 19. Esas piezas viven en la rama `feat/cloud-portability` (42 commits que `main` no tiene). **Odoo 19 y CloudNativePG quedan fuera de `v1.0`**; **AEI Assistant (MCP de Claude) sí se porta selectivamente a `main` en `HU-31`**.
 - `main` solo soporta un clúster de PostgreSQL compartido (Patroni y HAProxy), que es lo que `HU-27` debe proveer.
 - `main` y `18.0` divergieron: `main` tiene 12 commits que `18.0` no tiene y `18.0` tiene 6 que `main` no tiene (casi todos de promoción). La fusión de prueba de `main` hacia `18.0` no da conflictos.
-- Fusionar `feat/cloud-portability` con `main` daría conflictos en `CLAUDE.md`, `addons/odoo_k8s_saas/models/saas_sale.py` y `portal/k8s_utils/manifests.py`; por eso no se fusiona.
+- Fusionar `feat/cloud-portability` completo con `main` daría conflictos en `CLAUDE.md`, `addons/odoo_k8s_saas/models/saas_sale.py` y `portal/k8s_utils/manifests.py`; por eso se porta selectivamente solo lo necesario (`HU-31` e inventario/almacenamiento para `HU-27`).
 
 **Criterios de Aceptación:**
 - [x] La versión de Odoo del producto `v1.0` es la 18 (decisión del dueño, 09/12/2026).
 - [x] La rama base de lanzamiento es `main` (Odoo 18) y `18.0` sigue siendo la rama de Producción.
-- [ ] El dueño confirma por escrito que el asistente de IA (AEI Assistant) y PostgreSQL por cliente (CloudNativePG) quedan fuera de `v1.0`.
+- [ ] El dueño confirma por escrito que PostgreSQL por cliente (CloudNativePG) y Odoo 19 quedan fuera de `v1.0`, mientras que AEI Assistant (MCP de Claude en K3s) entra en `v1.0` vía `HU-31`.
 - [ ] Se promueve `main` a `18.0` por Pull Request, revisando antes los 6 commits propios de `18.0` para no perder cambios hechos directamente en Producción.
-- [ ] `feat/cloud-portability` se conserva sin fusionar (etiqueta o archivo) y se decide qué piezas de infraestructura pasan a `main` para `HU-27` (inventario por entorno, Longhorn, almacenamiento S3 genérico), sin traer Odoo 19, el asistente ni CloudNativePG.
+- [ ] `feat/cloud-portability` se conserva sin fusionar completa (etiqueta o archivo) y se portan selectivamente a `main` el stack de AEI Assistant (`HU-31`) y las piezas de infraestructura necesarias para `HU-27` (inventario por entorno, Longhorn, almacenamiento S3 genérico), sin traer Odoo 19 ni CloudNativePG.
 - [ ] `Branch-Strategy-and-Promotion.md`, `CLAUDE.md` y `DEPLOY.md` describen el flujo real y la versión de Odoo del lanzamiento.
 - [ ] La rama definitiva se despliega y prueba en Staging antes de continuar con `HU-25`.
 
@@ -1060,7 +1062,49 @@ Escenario: El visitante entiende que la facturación SIAT se activa con la habil
 
 ---
 
-## PARTE 3 — REGISTRO DE CAMBIOS Y HOJA DE RUTA OFICIAL `v1.0` (09/12/2026)
+### HU-31: Integración MCP de Claude (`AEI Assistant`) en cada instancia de cliente sobre Kubernetes K3s — (18 horas) *(NUEVA — Prioridad P1 / `v1.0`)*
+
+**Como** Cliente que acaba de adquirir un plan en AEI Software,  
+**Quiero** que mi instancia Odoo 18 aprovisionada automáticamente en Kubernetes (K3s) incluya de fábrica el asistente de IA conectado por MCP (Claude Agent SDK + `muk_mcp`) en mi propio namespace aislado,  
+**Para** consultar y operar los datos de mi empresa desde el chat de Discuss respetando exactamente los permisos de cada usuario, sin configuraciones manuales de infraestructura.
+
+**Diferencia clave frente a un despliegue común en Docker (2 contenedores + dominio):**
+
+| Aspecto | Despliegue clásico Docker (2 contenedores) | Arquitectura SaaS en Kubernetes K3s (`AEI Assistant`) |
+| :--- | :--- | :--- |
+| **Aislamiento** | 2 contenedores (`odoo` + `mcp/agent`) en una red bridge compartida | 1 **Namespace dedicado** por cliente (`odoo-<tenant>`) con **2 `Deployment` independientes** (`odoo` y `agent`, nunca sidecar ni servicio compartido) |
+| **Comunicación interna** | DNS de Docker Compose (`http://odoo:8069`) | `Service` ClusterIP interno (`http://odoo:8069/mcp` y `http://agent:8000/hook`) dentro del mismo namespace, **sin exponer el agente ni `/mcp` al `Ingress` público** |
+| **Seguridad de red** | Red local abierta entre contenedores | **`NetworkPolicy` estricta:** `odoo` → `agent:8000`, `agent` → `odoo:8069`, `agent` → egress HTTPS (`443`) al proveedor LLM; **bloquea acceso a otros namespaces y a PostgreSQL** |
+| **Secretos y BYOK** | `.env` estático montado al contenedor | `Secret` K8s `agent-secret` (`AGENT_WEBHOOK_SECRET` + clave de prueba opcional); el cliente pega su propia API key (**BYOK**: Anthropic/Claude, DeepSeek, Kimi u Ollama) en **Ajustes → AEI Assistant** sin redeploy |
+| **Permisos por usuario** | A menudo 1 API key/usuario admin fijo | **`muk_mcp` por turno:** cada mensaje genera un token efímero ligado al `res.users` real que chatea + 2 capas de guardrails (`ORM` y `PreToolUse`) que bloquean crear usuarios o instalar/desinstalar apps |
+| **Recursos y almacenamiento** | Sin cuota por cliente | `ResourceQuota` del namespace dimensionada para ambos pods (`odoo` + `agent`), `PVC` del agente con `fsGroup` no-root (`uid 1000`) |
+
+**Evidencia verificada (10/12/2026):**
+- El stack completo ya existe construido y probado en vivo sobre la rama `origin/feat/cloud-portability` (`agent/` FastAPI + Claude Agent SDK, `portal/` endpoints `enable`/`disable`, `docs/wiki/AEI-Assistant.md`), pero **no está en `main`**.
+- El repositorio de addons del lado del tenant **`AEI-Software/aei-odoo-saas-agent`** **sí tiene rama `18.0`** confirmada en GitHub (commit `e9e1007`, además de `19.0`).
+
+**Criterios de Aceptación:**
+- [ ] Se porta selectivamente desde `origin/feat/cloud-portability` hacia `main` (Odoo 18) el contenedor `agent/` (imagen versionada en GHCR, nunca `:latest`), los manifiestos K3s de `portal/k8s_utils/manifests.py` (`Deployment`, `Service`, `Secret`, `PVC` con `fsGroup`, `NetworkPolicy` y ajuste de `ResourceQuota`), y los endpoints `POST /api/v1/instances/{tenant_id}/agent/{enable,disable}` de `portal/` (sin arrastrar Odoo 19 ni CloudNativePG).
+- [ ] Se verifica y fija en `odoo_k8s_saas` la entrega de `saas_ai_agent`, `muk_mcp` y `muk_web_utils` desde `AEI-Software/aei-odoo-saas-agent@18.0` (vía `addons_repos_json` / init container `clone-addons`, compatible con la lista blanca de seguridad de `HU-17`).
+- [ ] Al pasar una nueva instancia de cliente a estado `ready` tras la compra o prueba gratuita, el sistema activa automáticamente el pod `agent` en su namespace (`action_enable_ai_agent()`) dentro de su propio `try/except` independiente del envío de correo de credenciales (evitando el fallo encadenado documentado el 08/08/2026).
+- [ ] **Seguridad y guardrails verificados en K3s:** `tools=[]` + `allowed_tools=["mcp__odoo__*"]`, hook `PreToolUse` activo (nunca `can_use_tool`), guardrails ORM bloqueando `res.users.create/write` e `ir.module.module.button_*` bajo contexto `mcp_name`, lectura del `AGENT_WEBHOOK_SECRET` real desde `read_namespaced_secret()` tras aplicar manifiestos, y manejo limpio de PVCs en terminación (`deletion_timestamp`).
+- [ ] **BYOK y bienvenida proactiva:** en el primer inicio de sesión aparece el canal **AEI Assistant** con saludo en español (`_on_webclient_bootstrap`, patrón OdooBot), funciona con cuota de prueba inicial (`aei_assistant_trial_cap_usd`, clave solo en `agent-secret` K8s) y permite configurar API key propia en **Ajustes → AEI Assistant** sin reiniciar el pod.
+- [ ] Se dimensiona el consumo adicional de CPU/RAM del pod `agent` por tenant dentro de `ResourceQuota` y del clúster productivo de `HU-27`, y se verifica que `Ingress` no exponga `/mcp` ni el puerto `8000` públicamente.
+- [ ] Pruebas automatizadas en `portal/` y `odoo_k8s_saas` (manifiestos K3s, `NetworkPolicy`, aislamiento de errores al auto-habilitar, lectura de `Secret`) más 1 prueba en vivo en Staging K3s: compra/alta → tenant `ready` → 2 pods saludables (`odoo` + `agent`) → consulta real en Discuss vía MCP y bloqueo de intento de crear usuario o instalar módulo.
+
+**Escenario Gherkin:**
+```gherkin
+Escenario: Nueva instancia en K3s nace con el asistente MCP de Claude aislado y operativo
+  Dado que un Cliente completa la compra o prueba gratuita de su plan en "/checkout"
+  Cuando el aprovisionador despliega su namespace aislado "odoo-<subdominio>" en K3s y la instancia llega a estado "ready"
+  Entonces dentro del namespace corren dos Deployments saludables ("odoo" y "agent") aislados por NetworkPolicy y sin exponer "/mcp" al exterior
+  Y al iniciar sesión en Odoo 18 el Cliente visualiza el chat "AEI Assistant" en Discuss
+  Y al realizar una consulta de negocio el agente responde por MCP usando únicamente los permisos del usuario conectado y bloqueando acciones administrativas restringidas
+```
+
+---
+
+## PARTE 3 — REGISTRO DE CAMBIOS Y HOJA DE RUTA OFICIAL `v1.0` (10/12/2026)
 
 | Tipo | Historias | Qué cambió |
 | :--- | :--- | :--- |
@@ -1070,9 +1114,9 @@ Escenario: El visitante entiende que la facturación SIAT se activa con la habil
 | **Corregidas** | `HU-04`, `HU-06`, tabla `1.2` (Puntos 4 y 5) y encabezados de `HU-01` a `HU-10` | `HU-04` listaba filtros inexistentes (`Comercial`, `RRHH`; los reales son `Finanzas`, `Operación` y `Plataforma`); `HU-06` ahora refleja la pestaña **SaaS Plan**; se corrigieron las columnas de la tabla `1.2` y se alinearon las horas de los encabezados con la tabla. |
 | **Cerradas (`10/12/2026`)** | `HU-05`, `HU-07` *(y código de `HU-08`)* | `HU-05` (`aei_website` `18.0.1.8.0`): `GET /checkout` de solo lectura, pedido aislado por sesión, `POST /checkout/prepare-qr` con CSRF, estado vacío sin planes, descuento anual y cupón con vencimiento desde `ir.config_parameter`, corrección `+15 días` en prueba y suite TDD. `HU-07` (`saas_security_hardening` `18.0.1.1.0`): corrección del cambio de contraseña con token (`not token`), `cr.savepoint()`, reCAPTCHA, headers anti-clickjacking, cookies `Secure/HttpOnly/SameSite` normalizadas con `inspect.signature`, botón submit oculto en token inválido y suite TDD completa (`22/22`). `HU-08` (`aei_website` `18.0.1.9.0`): cerrados los 6 criterios técnicos (`rubro`, `asunto` opcional, anti-CRLF, remitente corporativo, entrega SMTP honesta `503`, anti-spam en 3 capas y TDD); solo resta el criterio externo de clave SMTP en Staging. |
 | **Sin cambios** | `HU-01`, `HU-02`, `HU-03` | Verificadas como completas (`v1.0`). |
-| **Decisión del dueño (09/12/2026)** | `HU-24`, `HU-26`, `HU-29`, `HU-30` | `v1.0` es **Odoo 18** sobre la rama `main`. El módulo `aei-l10n-bo` (`18.0`, rama confirmada en GitHub en `eab3b4b`) **se instala en `v1.0` pero queda inactivo**, porque la emisión de facturas SIAT requiere trámites de gestión fiscal de AEI y de cada cliente. `HU-26` pasa a `[~]` (6 h). `HU-24` (10 h) empaqueta e instala el módulo junto con los módulos estándar. `HU-29` (`v1.1`, 12 h) cubre los trámites, el servicio SBA y la activación. `HU-30` (4 h) ajusta la promesa comercial, que hoy dice «incluida» sin condición en unos 15 archivos. |
-| **Recalibración de horas (09/12/2026)** | Todas (`HU-01` a `HU-30`) | Por decisión del dueño, todas las estimaciones de esfuerzo técnico se redujeron al **50%** para reflejar el desarrollo asistido por IA (`596 h` → `298 h` totales; `v1.0`: `476 h` → `238 h`; `v1.1`: `120 h` → `60 h`). Los tiempos de espera de terceros no se ven afectados por esta reducción. |
-| **Nuevas (`v1.0` obligatorias)** | `HU-17`, `HU-18`, `HU-19*`, `HU-20*`, `HU-21`, `HU-24`, `HU-25`, `HU-26`, `HU-27`, `HU-28*`, `HU-30` | Seguridad y aislamiento, respaldos verificables, pruebas/CI y `db_maxconn`, marca blanca y `/terms` legal, banco simulado, paquete del tenant con módulos estándar y SIAT inactivo, certificación/pase oficial a Producción (`18.0`), línea de producto, entorno de producción real, operación del lanzamiento y promesa comercial de SIAT sujeta a la habilitación fiscal. |
+| **Decisión del dueño (09–10/12/2026)** | `HU-24`, `HU-26`, `HU-29`, `HU-30`, `HU-31` | `v1.0` es **Odoo 18** sobre `main` con lanzamiento objetivo el **08/01/2027**. El módulo `aei-l10n-bo@18.0` (`eab3b4b`) **se instala en `v1.0` pero queda inactivo** hasta trámites fiscales (`HU-24` `10 h`, `HU-29` `v1.1` `12 h`, `HU-30` `4 h`). Además, el 10/12/2026 el dueño decidió **incorporar la integración MCP de Claude (`AEI Assistant`) en Kubernetes K3s dentro de `v1.0`** como **`HU-31` (`18 h`)**, portándola selectivamente desde `feat/cloud-portability` (rama `18.0` de `aei-odoo-saas-agent` confirmada en `e9e1007`), dejando fuera de `v1.0` solo Odoo 19 y CloudNativePG (`HU-26`). |
+| **Recalibración de horas (09–10/12/2026)** | Todas (`HU-01` a `HU-31`) | Por decisión del dueño, todas las estimaciones de esfuerzo técnico se recalibraron al **50%** por desarrollo asistido con IA (y `HU-12` ajustada a `10 h`; total `309 h`: `v1.0` = `249 h`, `v1.1` = `60 h`). Los tiempos de espera de terceros no se ven afectados por esta reducción. |
+| **Nuevas (`v1.0` obligatorias)** | `HU-17`, `HU-18`, `HU-19*`, `HU-20*`, `HU-21`, `HU-24`, `HU-25`, `HU-26`, `HU-27`, `HU-28*`, `HU-30`, `HU-31` | Seguridad y aislamiento, respaldos verificables, pruebas/CI y `db_maxconn`, marca blanca y `/terms` legal, banco simulado, paquete del tenant con módulos estándar y SIAT inactivo, certificación/pase oficial a Producción (`18.0`), línea de producto, entorno de producción real, operación del lanzamiento, promesa comercial SIAT e integración MCP de Claude (`AEI Assistant`) por instancia en K3s. |
 | **Nuevas (`v1.1` post-producción)** | `HU-22`, `HU-23`, `HU-29` | Rendimiento del sitio público (fuentes WOFF2/imágenes), refactor de deuda técnica heredada (76 ítems congelados) y habilitación fiscal SIAT (trámites de AEI y del cliente, servicio SBA y activación de la emisión). |
 
 ### Hoja de ruta oficial de ejecución para salir con `v1.0` (`18.0`)
@@ -1081,12 +1125,12 @@ Escenario: El visitante entiende que la facturación SIAT se activa con la habil
 | :---: | :--- | :--- |
 | **A** | `HU-26`, `HU-27` | **Prerrequisito de todo lo demás:** la línea ya está decidida (Odoo 18 sobre `main`, 09/12/2026); promover `main` a `18.0`, ordenar `feat/cloud-portability` y elegir e instalar el entorno de producción real. |
 | **0** | `HU-24`, `HU-30` | Versionar los módulos que recibe cada cliente (incluido el módulo SIAT instalado pero inactivo) y ajustar la promesa de SIAT en el sitio, el SEO, los términos y los correos. |
-| **1** | `HU-17`, `HU-07` | Cerrar bloqueantes críticos de seguridad (`portal/`, K8s, ACLs, retiro de `payment_qr_mercantil`) y reparar el cambio de contraseña. |
-| **2** | `HU-18`, `HU-19*` | Corregir ruta `filestore` + `pipefail` + Restore Drill #1, fijar `db_maxconn` y corregir `gc.py`. |
+| **1** | `HU-17`, `HU-07` *(cerrada)* | Cerrar bloqueantes críticos de seguridad (`portal/`, K8s, ACLs, retiro de `payment_qr_mercantil`) y reparar el cambio de contraseña. |
+| **2** | `HU-18`, `HU-31`, `HU-19*` | Corregir ruta `filestore` + `pipefail` + Restore Drill #1, portar MCP de Claude (`AEI Assistant`) por instancia en K3s (`HU-31`), fijar `db_maxconn` y corregir `gc.py`. |
 | **3** | `HU-21`, `HU-09`, `HU-10`, `HU-11A`, `HU-11B` | Levantar banco simulado, arreglar JWT de 5 min y `gloss`, desacoplar polling HTTP del lock DB, proteger rutas QR con `access_token` y endurecer webhooks. |
-| **4** | `HU-05`, `HU-12`, `HU-13`, `HU-15` | Quitar escrituras en `GET /checkout`, subdominio desde nombre de empresa, 1 prueba gratis por cuenta, pantalla `step=done` real, y reparar mora/reactivación. |
-| **5** | `HU-08`, `HU-20*`, `HU-28*` | SMTP productivo operativo, campo `rubro` + anti-spam en `/contactus`, `/terms` legal real, footer `/pricing` y correos/plantillas sin Odoo ni Banco Mercantil. |
-| **6** | `HU-25` *(Staging)* | Actualizar `DEPLOY.md`, activar tests críticos en CI y aprobar las 7 pruebas de punta a punta en Staging. |
-| **7** | `HU-25` *(Producción)* | Firmar Go/No-Go, promover `main` → `18.0`, ejecutar compra real de control y abrir beta controlada (3–5 clientes). |
+| **4** | `HU-05` *(cerrada)*, `HU-12`, `HU-13`, `HU-15` | Quitar escrituras en `GET /checkout`, subdominio desde nombre de empresa, 1 prueba gratis por cuenta, pantalla `step=done` real, y reparar mora/reactivación. |
+| **5** | `HU-08` *(código listo)*, `HU-20*`, `HU-28*` | SMTP productivo operativo, `/terms` legal real, footer `/pricing` y correos/plantillas sin Odoo ni Banco Mercantil, más alertas y runbook. |
+| **6** | `HU-25` *(Staging)* | Actualizar `DEPLOY.md`, activar tests críticos en CI y aprobar las 7 pruebas de punta a punta en Staging (incluido MCP Claude en K3s). |
+| **7** | `HU-25` *(Producción — objetivo 08/01/2027)* | Firmar Go/No-Go, promover `main` → `18.0`, ejecutar compra real de control y abrir beta controlada (3–5 clientes). |
 
 > **Después de `v1.0` (paquete `v1.1` — 60 h):** `HU-29` (trámites fiscales, servicio SBA y activación de la emisión SIAT), `HU-11C` (conciliación diaria en pantalla), `HU-14` (marca AEI en `/my`), `HU-22` (fuentes WOFF2 e imágenes), `HU-16` (catálogo editable módulo por módulo) y `HU-23` (refactorización completa de módulos heredados).
