@@ -48,8 +48,20 @@
                                                 <input name="company" type="text" maxlength="120"
                                                        autocomplete="organization" t-att-value="aei_vals.get('company') or request.params.get('company', '')"/>
                                             </label>
-                                            <label class="aei-full">Asunto
-                                                <input name="subject" type="text" required="required" maxlength="180"
+                                            <label>Rubro
+                                                <t t-set="aei_rubro_val" t-value="aei_vals.get('rubro') or request.params.get('rubro', '')"/>
+                                                <select name="rubro" required="required" aria-label="Rubro">
+                                                    <option value="" disabled="disabled" t-att-selected="'selected' if not aei_rubro_val else None">Selecciona tu rubro</option>
+                                                    <t t-foreach="request.env['website'].aei_contact_rubro_options()" t-as="aei_opt">
+                                                        <option t-att-value="aei_opt[0]" t-att-selected="'selected' if aei_rubro_val == aei_opt[0] else None">
+                                                            <t t-out="aei_opt[1]"/>
+                                                        </option>
+                                                    </t>
+                                                </select>
+                                            </label>
+                                            <label>Asunto <span>(opcional)</span>
+                                                <input name="subject" type="text" maxlength="180"
+                                                       placeholder="Ej. Consulta sobre planes"
                                                        t-att-value="aei_vals.get('subject') or request.params.get('subject', '')"/>
                                             </label>
                                             <label class="aei-full">¿En qué podemos ayudarte?

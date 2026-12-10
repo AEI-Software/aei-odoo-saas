@@ -145,9 +145,10 @@ BLOCK_RULE=$(jq -n --arg e "$BLOCK_EXPR" --arg d "$BLOCK_DESC" \
   '{action:"block", expression:$e, description:$d, enabled:true}')
 apply_rule "http_request_firewall_custom" "$BLOCK_DESC" "$BLOCK_RULE"
 
-# ── Rule 2: rate-limit auth endpoints (rate-limit phase) ────────────────────
+# ── Rule 2: rate-limit auth and public contact endpoints (rate-limit phase) ─
 RL_EXPR="${HOST_EXPR} and "
-RL_EXPR+='(http.request.uri.path in {"/web/login" "/web/signup" "/web/reset_password"})'
+RL_EXPR+='(http.request.uri.path in {"/web/login" "/web/signup" "/web/reset_password" "/contactus/submit"})'
+# Keep RL_DESC stable so apply_rule PATCHes the existing Cloudflare Free-plan rule in place.
 RL_DESC="AEI SaaS: rate-limit auth endpoints (VULN-0007)"
 # period/mitigation_timeout of 10s are the only values allowed on the Cloudflare
 # Free plan ("not entitled to use the period 60, can only use a period among [10]").
