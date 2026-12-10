@@ -1,7 +1,7 @@
 # Auditoría Completa del Proyecto y Backlog de Historias de Usuario (`HU-01` a `HU-30`)
 
 - **Proyecto:** AEI Software — Plataforma Odoo 18 SaaS Multi-Tenant + Pasarela QR Banco Ganadero v1.17.4
-- **Fecha de actualización:** 10/12/2026 (re-auditado contra el código de la rama `ronald`, con `HU-05` cerrada en `aei_website` `18.0.1.8.0` y las decisiones del dueño sobre `v1.0` incorporadas; los cambios de esta revisión se resumen en la PARTE 3)
+- **Fecha de actualización:** 10/12/2026 (re-auditado contra el código de la rama `ronald`, con `HU-05` (`aei_website` `18.0.1.8.0`) y `HU-07` (`saas_security_hardening` `18.0.1.1.0`) cerradas y las decisiones del dueño sobre `v1.0` incorporadas; los cambios de esta revisión se resumen en la PARTE 3)
 - **Leyenda de estado para tu Backlog:**
   - `[x]` = **Completado, implementado y verificado en código**
   - `[~]` = **Parcial: hay una base funcional, pero la auditoría encontró huecos verificados (se listan como criterios pendientes)**
@@ -72,7 +72,7 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **HU-04** | Consulta detallada de módulos, procesos operativos y matriz comparativa (`/pricing`) | **7 h** | — | `v1.0` | `[x]` |
 | **HU-05** | Selección de plan y asistente de contratación en 3 pasos (`/checkout`) | **13 h** | — | `v1.0` | `[x]` |
 | **HU-06** | Administración centralizada del catálogo de planes y precios desde el panel interno | **4 h** | — | `v1.0` | `[x]` |
-| **HU-07** | Registro, inicio de sesión y recuperación de clave con botón de visualización de contraseña ("Ojito") | **7 h** | P0 | `v1.0` | `[~]` |
+| **HU-07** | Registro, inicio de sesión y recuperación de clave con botón de visualización de contraseña ("Ojito") | **7 h** | — | `v1.0` | `[x]` |
 | **HU-08** | Formulario de contacto comercial y solicitud de asesoría (`/contactus`) | **5 h** | P1 | `v1.0` | `[~]` |
 | **HU-09** | Generación de orden de cobro QR Empresarial con Banco Ganadero (Puntos 2 y 3 v1.17.4) | **10 h** | P0 | `v1.0` | `[~]` |
 | **HU-10** | Recepción de confirmación de pago del Banco Ganadero vía Webhook JWT (Puntos 6, 7 y 8 v1.17.4) | **11 h** | P0 | `v1.0` | `[~]` |
@@ -98,9 +98,9 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **HU-28** | **NUEVA** — Operación y soporte del lanzamiento: alertas, prueba tras cada alta, página de estado, runbook y condiciones de servicio | **12 h** | P1 | `v1.0*` | `[ ]` |
 | **HU-29** | **NUEVA** — Habilitación fiscal SIAT: trámites de AEI y del cliente, servicio SBA y activación de la emisión *(después de `v1.0`)* | **12 h** | Post | `v1.1` | `[ ]` |
 | **HU-30** | **NUEVA** — Promesa comercial de `v1.0`: SIAT instalado pero sujeto a la habilitación fiscal (sitio, SEO, términos y correos) | **4 h** | P0 | `v1.0` | `[ ]` |
-| **SUBTOTAL `v1.0`** | **26 historias para la 1ra versión oficial (39 h cerradas · 96 h parciales · 103 h sin iniciar)** | **238 h** | — | `v1.0` | — |
+| **SUBTOTAL `v1.0`** | **26 historias para la 1ra versión oficial (46 h cerradas · 89 h parciales · 103 h sin iniciar)** | **238 h** | — | `v1.0` | — |
 | **SUBTOTAL `v1.1`** | **6 historias post-producción (0 h cerradas · 15 h parciales · 45 h sin iniciar)** | **60 h** | — | `v1.1` | — |
-| **TOTAL** | **32 historias (HU-11 dividida en 3 y 14 historias nuevas) — 39 h cerradas · 111 h parciales · 148 h sin iniciar** | **298 h** | — | — | — |
+| **TOTAL** | **32 historias (HU-11 dividida en 3 y 14 historias nuevas) — 46 h cerradas · 104 h parciales · 148 h sin iniciar** | **298 h** | — | — | — |
 
 ---
 
@@ -266,10 +266,10 @@ Escenario: Administrador actualiza el precio de un plan y oculta temporalmente o
 - [x] Todos los campos de contraseña incluyen a la derecha el botón interactivo del "ojito" (`.aei-password-toggle` con ícono `.fa-eye`).
 - [x] Al presionar el botón del "ojito", el campo alterna entre texto oculto (`type="password"`) y texto visible (`type="text"`), cambiando el ícono a `.fa-eye-slash` y actualizando la etiqueta de accesibilidad (`Mostrar contraseña` / `Ocultar contraseña`).
 - [x] Todos los envíos de autenticación validan el token de seguridad `csrf_token` y almacenan la clave cifrada en el motor nativo de Odoo 18.
-- [ ] **Corrección urgente:** al guardar la nueva contraseña desde el enlace del correo de recuperación, la clave se cambia. Hoy el control de `saas_security_hardening` intercepta ese envío (porque trae el campo `login`) y vuelve a enviar otro correo en lugar de completar el cambio.
-- [ ] La recuperación responde siempre con el mismo mensaje (sin revelar si el correo existe), no deja la transacción de base de datos en error y conserva la verificación anti-robot de Odoo.
-- [ ] Las cookies de sesión siempre se emiten con `Secure`, `HttpOnly` y `SameSite` distinto de `None`, también cuando otro componente las define explícitamente.
-- [ ] Pruebas automatizadas del flujo completo: solicitar enlace, abrir el enlace y fijar nueva contraseña, e iniciar sesión con ella.
+- [x] **Corrección urgente:** al guardar la nueva contraseña desde el enlace del correo de recuperación, `saas_security_hardening` solo intercepta `POST` sin `token` ni `error` previo, permitiendo que el envío con `token` delegue a `super()` (`do_signup()`) y cambie la clave correctamente (`10/12/2026`).
+- [x] La recuperación responde siempre con el mismo mensaje sin revelar si el correo existe ni hacer eco de `login`, ejecuta `reset_password()` dentro de `cr.savepoint()`, conserva `reset_password_enabled` y `_verify_request_recaptcha_token('password_reset')`, omite datos sensibles en logs y mantiene los encabezados `X-Frame-Options: SAMEORIGIN` y `CSP frame-ancestors 'self'` (`10/12/2026`).
+- [x] Las cookies `session_id` y `frontend_lang` siempre se emiten con `Secure`, `HttpOnly` y `SameSite` distinto de `None` (`Lax` o `Strict`) en `FutureResponse` y `Response`, incluso con `samesite=None`/`"None"` o argumentos posicionales (`10/12/2026`).
+- [x] Pruebas automatizadas TDD en `addons/saas_security_hardening/tests/` (`test_password_reset.py` y `test_cookie_hardening.py`) cubriendo solicitar enlace → abrir enlace con token → fijar nueva contraseña → iniciar sesión con ella, anti-enumeración, `savepoint`, reCAPTCHA, token inválido y flags de cookies (`10/12/2026`).
 
 **Escenario Gherkin:**
 ```gherkin
@@ -1068,7 +1068,7 @@ Escenario: El visitante entiende que la facturación SIAT se activa con la habil
 | **Reabiertas o con criterios nuevos** | `HU-05`, `HU-07`, `HU-08`, `HU-09`, `HU-10`, `HU-12`, `HU-13` | Estaban marcadas como cerradas (`[x]`) y pasan a `[~]`: se agregaron los criterios que la auditoría demostró que faltaban o que estaban marcados como cumplidos sin estarlo. |
 | **Ampliadas (ya estaban pendientes)** | `HU-14`, `HU-15`, `HU-16` | `HU-14` incorpora las plantillas exactas por sobrescribir y el conflicto de estilos (`v1.1`); `HU-15` suma las dos fallas verificadas (la mora no se dispara —origen en `BUG-09` de `Auditoria-Produccion.md`— y la reactivación no funciona); `HU-16` suma la invalidación de caché y el cálculo único de planes (`v1.1`). |
 | **Corregidas** | `HU-04`, `HU-06`, tabla `1.2` (Puntos 4 y 5) y encabezados de `HU-01` a `HU-10` | `HU-04` listaba filtros inexistentes (`Comercial`, `RRHH`; los reales son `Finanzas`, `Operación` y `Plataforma`); `HU-06` ahora refleja la pestaña **SaaS Plan**; se corrigieron las columnas de la tabla `1.2` y se alinearon las horas de los encabezados con la tabla. |
-| **Cerrada (`10/12/2026`)** | `HU-05` | Cerrados los 4 criterios pendientes en `aei_website` `18.0.1.8.0` (`docs/specs/hu05-checkout.md`): `GET /checkout` de solo lectura, pedido borrador aislado por sesión, `POST /checkout/prepare-qr` con CSRF, estado vacío sin planes, descuento anual y cupón con vencimiento desde `ir.config_parameter`, corrección de `recurring_next_date` (+15 días en prueba) y suite TDD completa. |
+| **Cerradas (`10/12/2026`)** | `HU-05`, `HU-07` | `HU-05` (`aei_website` `18.0.1.8.0`): `GET /checkout` de solo lectura, pedido aislado por sesión, `POST /checkout/prepare-qr` con CSRF, estado vacío sin planes, descuento anual y cupón con vencimiento desde `ir.config_parameter`, corrección `+15 días` en prueba y suite TDD. `HU-07` (`saas_security_hardening` `18.0.1.1.0`): corrección del cambio de contraseña con token (`not token`), `cr.savepoint()`, reCAPTCHA, headers anti-clickjacking, cookies `Secure/HttpOnly/SameSite` normalizadas con `inspect.signature`, botón submit oculto en token inválido y suite TDD completa (`22/22`). |
 | **Sin cambios** | `HU-01`, `HU-02`, `HU-03` | Verificadas como completas (`v1.0`). |
 | **Decisión del dueño (09/12/2026)** | `HU-24`, `HU-26`, `HU-29`, `HU-30` | `v1.0` es **Odoo 18** sobre la rama `main`. El módulo `aei-l10n-bo` (`18.0`, rama confirmada en GitHub en `eab3b4b`) **se instala en `v1.0` pero queda inactivo**, porque la emisión de facturas SIAT requiere trámites de gestión fiscal de AEI y de cada cliente. `HU-26` pasa a `[~]` (6 h). `HU-24` (10 h) empaqueta e instala el módulo junto con los módulos estándar. `HU-29` (`v1.1`, 12 h) cubre los trámites, el servicio SBA y la activación. `HU-30` (4 h) ajusta la promesa comercial, que hoy dice «incluida» sin condición en unos 15 archivos. |
 | **Recalibración de horas (09/12/2026)** | Todas (`HU-01` a `HU-30`) | Por decisión del dueño, todas las estimaciones de esfuerzo técnico se redujeron al **50%** para reflejar el desarrollo asistido por IA (`596 h` → `298 h` totales; `v1.0`: `476 h` → `238 h`; `v1.1`: `120 h` → `60 h`). Los tiempos de espera de terceros no se ven afectados por esta reducción. |
