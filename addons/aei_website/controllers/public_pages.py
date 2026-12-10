@@ -5,6 +5,11 @@ from odoo import http
 from odoo.http import request
 
 GENERIC_CONTACT_ERROR = "Revisa los datos ingresados e inténtalo nuevamente."
+RECAPTCHA_CONTACT_ERROR = "No pudimos validar tu envío. Inténtalo nuevamente."
+RATE_LIMIT_CONTACT_ERROR = "Has enviado demasiadas consultas en poco tiempo. Inténtalo en unos minutos."
+DELIVERY_CONTACT_ERROR = (
+    "No pudimos entregar tu consulta en este momento. Inténtalo más tarde o escríbenos por WhatsApp."
+)
 
 
 class AeiPublicPagesController(http.Controller):
@@ -28,21 +33,33 @@ class AeiPublicPagesController(http.Controller):
 
     @http.route("/contactus/submit", type="http", auth="public", website=True, methods=["POST"])
     def submit_contact_form(self, **post):
-        """Validate and submit the public contact form with Odoo's built-in CSRF check."""
-        # TODO(security): Per-IP rate limiting is enforced at the Traefik ingress middleware
-        # layer in K8s; keep application-level validation fail-closed here.
+        """Validate, rate-limit, and deliver the public contact form with CSRF protection."""
+        cleaned_preview = request.website._clean_contact_payload(post)
+        if not request.env["ir.http"]._verify_request_recaptcha_token("contactus"):
+            return self._render_contact_error(RECAPTCHA_CONTACT_ERROR, cleaned_preview)
+        client_ip = request.httprequest.remote_addr or ""
+        if not request.website.aei_check_contact_rate_limit(client_ip):
+            return self._render_contact_error(RATE_LIMIT_CONTACT_ERROR, cleaned_preview, status=429)
         ok, cleaned = request.website.submit_aei_contact_form(post)
         if not ok:
-            return request.render(
-                "website.contactus",
-                {
-                    "aei_contact_error": GENERIC_CONTACT_ERROR,
-                    "aei_contact_values": cleaned,
-                },
-            )
+            if cleaned.get("_error") == "delivery":
+                return self._render_contact_error(DELIVERY_CONTACT_ERROR, cleaned, status=503)
+            return self._render_contact_error(GENERIC_CONTACT_ERROR, cleaned)
         return request.redirect("/contactus-thank-you", code=303)
 
     @http.route("/contactus-thank-you", type="http", auth="public", website=True, methods=["GET"])
     def contact_thank_you(self, **_kwargs):
         """Render the AEI-styled confirmation page after a valid contact submission."""
         return request.render("aei_website.contactus_thanks_page")
+
+    def _render_contact_error(self, message, values, status=200):
+        """Render /contactus preserving visitor inputs and returning the proper HTTP status."""
+        response = request.render(
+            "website.contactus",
+            {
+                "aei_contact_error": message,
+                "aei_contact_values": values,
+            },
+        )
+        response.status_code = status
+        return response
