@@ -40,7 +40,7 @@ A lower module never imports from a higher one.
 4. **Quality gate** before declaring done (see checklist below).
 5. **Verify, don't assume.** Run the check and report the real result. Say
    explicitly what was not verified.
-6. **Record** decisions and gotchas in Engram (project `aei-software`).
+6. **Record** decisions and gotchas in Engram (project `aei-odoo-saas`).
 
 ## Engineering principles
 
@@ -88,7 +88,7 @@ OWASP Top 10 and NIST SSDF are enforced in `.github/workflows/ci-cd.yml`.
 ## Memory (Engram)
 
 Every agent, the orchestrator and each module sub-agent, uses Engram project
-`aei-software` through MCP.
+`aei-odoo-saas` through MCP.
 
 - **Before working:** `mem_search` with the module name and the topic. Reuse what is
   already decided instead of rediscovering it.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- noupdate: default annual discount and promotional coupon are created once and then
+         managed from Settings > Website so module upgrades never overwrite admin edits. -->
+    <data noupdate="1">
+        <record id="param_annual_discount_percent" model="ir.config_parameter">
+            <field name="key">aei_website.annual_discount_percent</field>
+            <field name="value">20</field>
+        </record>
+        <record id="param_coupon_code" model="ir.config_parameter">
+            <field name="key">aei_website.coupon_code</field>
+            <field name="value">AEI10</field>
+        </record>
+        <record id="param_coupon_discount_percent" model="ir.config_parameter">
+            <field name="key">aei_website.coupon_discount_percent</field>
+            <field name="value">10</field>
+        </record>
+        <record id="param_coupon_expires_at" model="ir.config_parameter">
+            <field name="key">aei_website.coupon_expires_at</field>
+            <field name="value"></field>
+        </record>
+    </data>
+</odoo>

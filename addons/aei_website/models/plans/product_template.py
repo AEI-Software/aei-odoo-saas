@@ -87,7 +87,8 @@ class ProductTemplate(models.Model):
         """
         template = product.subscription_template_id
         catalog = self.env["aei.website.catalog"]
-        annual = annual_amounts(product.list_price)
+        discount_rate = self.env["website"].aei_annual_discount_rate()
+        annual = annual_amounts(product.list_price, discount_rate=discount_rate)
         level = int(product.aei_plan_module_level or 0)
         values = {
             "key": product.aei_plan_code or template.plan,

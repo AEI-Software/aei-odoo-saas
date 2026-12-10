@@ -27,7 +27,8 @@
                 <div class="aei-centered-link">
                     <a class="aei-btn aei-btn-outline" href="/pricing#modulos">Comparar todos los módulos <span aria-hidden="true">↗</span></a>
                 </div>
-                <p class="aei-fineprint aei-center">Precios en bolivianos. Plan anual con 20% de descuento; prueba gratuita de 15 días sin tarjeta. Facturación SIAT para Bolivia según la habilitación fiscal del emisor.</p>
+                <t t-set="aei_annual_pct" t-value="request.website.aei_annual_discount_percent_label()"/>
+                <p class="aei-fineprint aei-center">Precios en bolivianos. Plan anual con <t t-out="aei_annual_pct"/>% de descuento; prueba gratuita de 15 días sin tarjeta. Facturación SIAT para Bolivia según la habilitación fiscal del emisor.</p>
                 <t t-call="aei_website.plan_dialogs"/>
             </div>
         </section>

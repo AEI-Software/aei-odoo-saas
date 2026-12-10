@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Settings > Website: exposes AEI checkout annual discount and coupon settings. -->
+
+    <record id="res_config_settings_view_form_aei_checkout" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.aei.checkout</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='website_info_settings']" position="inside">
+                <setting id="aei_annual_discount_percent_setting" string="Annual billing discount (%)"
+                         help="Percentage discount applied to annual plan billing (0 to 90, default 20).">
+                    <field name="aei_annual_discount_percent" placeholder="20"/>
+                </setting>
+                <setting id="aei_coupon_code_setting" string="Checkout coupon code"
+                         help="Promotional coupon accepted on /checkout (leave blank to disable coupons).">
+                    <field name="aei_coupon_code" placeholder="AEI10"/>
+                </setting>
+                <setting id="aei_coupon_discount_percent_setting" string="Checkout coupon discount (%)"
+                         help="Additional percentage discount applied on the first period (0 to 90, default 10).">
+                    <field name="aei_coupon_discount_percent" placeholder="10"/>
+                </setting>
+                <setting id="aei_coupon_expires_at_setting" string="Checkout coupon expiration date"
+                         help="Optional ISO date (YYYY-MM-DD, Bolivia time) after which the coupon expires.">
+                    <field name="aei_coupon_expires_at" placeholder="2026-12-31"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

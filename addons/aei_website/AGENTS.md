@@ -7,6 +7,7 @@ This file adds the rules specific to this module.
 - The public landing page (homepage override), dedicated pricing page (`/pricing`), plan products, module explorer, 16-row comparison matrix, and plan dialogs.
 - Custom public auth templates (`/web/login`, `/web/signup`, `/web/reset_password`, and `/account` redirect) wired to Odoo's native authentication engine.
 - Custom Contact Us pages (`/contactus`, `/contactus-thank-you`, and CSRF-protected `POST /contactus/submit`).
+- 3-step SaaS checkout wizard (`/checkout`, `POST /checkout/company`, `POST /checkout/prepare-qr`, `POST /checkout/coupon`, `POST /checkout/confirm`, and `/shop/cart` redirect) with read-only `GET`, isolated session draft order, empty-plans fallback, and configurable annual discount + expiring coupon via `ir.config_parameter` (`Settings > Website`).
 - Static assets for the public site (`static/src/css/foundation`, `static/src/css/refinements`, `static/src/js/landing.js` including bidirectional scroll reveal/exit animations).
 - Everything is versioned in code. Do not design pages in the browser editor: that
   content lives only in the database and is lost.
@@ -60,16 +61,20 @@ This file adds the rules specific to this module.
 
 ## Testing
 `tests/test_landing.py`, `tests/test_landing_offers.py`, `tests/test_landing_dialogs.py`,
-`tests/test_plan_pricing.py`, `tests/test_pricing_page.py`, `tests/test_account_and_contact.py`
-(HTTP, records, auth/contact flows, pricing matrix, scroll motion) and `tests/test_static_rules.py`
-(no Bootstrap, prefixes, no unsafe DOM).
+`tests/test_plan_pricing.py`, `tests/test_pricing_page.py`, `tests/test_account_and_contact.py`,
+`tests/test_checkout_flow.py`, `tests/test_checkout_confirm_and_cart.py`,
+`tests/test_checkout_pricing_settings.py`, `tests/test_checkout_qr_payment.py`,
+`tests/test_white_label.py` (HTTP, records, auth/contact/checkout flows, pricing matrix, scroll motion)
+and `tests/test_static_rules.py` (no Bootstrap, prefixes, no unsafe DOM).
 Run with the command in the root `AGENTS.md` (in multi-DB environments pass `--db-filter=^aei_test$`
 and `--workers=0 --max-cron-threads=0 --http-interface=127.0.0.1 --http-port=8099`).
 
 ## Key files
 - `controllers/public_pages.py` (`/pricing`, `/account` redirect, and `/contactus/submit`)
+- `controllers/checkout.py` (`/checkout`, `/checkout/{company,prepare-qr,coupon,confirm}`, `/shop/cart` redirects)
+- `models/checkout/` (`website_checkout.py`, `website_checkout_qr.py`, `website_checkout_order.py`, `checkout_pricing_config.py`, `checkout_settings.py`)
 - `models/plans/`, `models/catalog/`, `models/contact/website_contact.py`, `models/pages/website_page.py`
-- `views/layout.xml`, `views/home/*.xml`, `views/pricing/*.xml`, `views/homepage.xml`, `views/account/*.xml`, `views/contact/contactus.xml`
+- `views/layout.xml`, `views/home/*.xml`, `views/pricing/*.xml`, `views/checkout/*.xml`, `views/homepage.xml`, `views/account/*.xml`, `views/contact/contactus.xml`
 - `static/src/css/{foundation,refinements}/**`, `static/src/js/landing.js`, `migrations/`
 
 ## Structure (root `AGENTS.md`: size, models layout, comments, names)

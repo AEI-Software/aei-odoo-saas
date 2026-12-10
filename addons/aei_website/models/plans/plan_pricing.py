@@ -18,14 +18,15 @@ def _cents(value):
     return value.quantize(CENTS, rounding=ROUND_HALF_UP)
 
 
-def annual_amounts(monthly_price):
+def annual_amounts(monthly_price, discount_rate=None):
     """Return the annual amounts of a plan as Decimals.
 
     Keys: ``total`` (billed per year), ``saving`` (discount against twelve monthly
     payments) and ``monthly_equivalent`` (the total spread over twelve months).
     """
+    rate = ANNUAL_DISCOUNT if discount_rate is None else Decimal(str(discount_rate))
     base = _cents(Decimal(str(monthly_price)) * MONTHS_PER_YEAR)
-    saving = _cents(base * ANNUAL_DISCOUNT)
+    saving = _cents(base * rate)
     total = _cents(base - saving)
     return {
         "total": total,

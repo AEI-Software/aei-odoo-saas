@@ -41,24 +41,42 @@ class TestCheckoutQrPayment(HttpCase):
             self.skipTest("payment_qr_ganadero is not installed")
         self.authenticate("admin", "admin")
 
-    def _step3(self):
-        response = self.url_open(STEP3)
+    def _open_loopback(self, path, data=None, allow_redirects=True):
+        """Run url_open with Secure cookies relaxed on loopback HTTP."""
+        for cookie in self.opener.cookies:
+            cookie.secure = False
+        response = self.url_open(path, data=data, allow_redirects=allow_redirects)
+        for cookie in self.opener.cookies:
+            cookie.secure = False
+        return response
+
+    def _prepare_and_open_step3(self):
+        """Prepare the QR via CSRF-protected POST /checkout/prepare-qr and parse Step 3."""
+        page = self._open_loopback(STEP3)
+        self.assertEqual(page.status_code, 200)
+        tree = html.fromstring(page.content)
+        csrf = tree.xpath('//form[@action="/checkout/prepare-qr"]//input[@name="csrf_token"]/@value')[0]
+        response = self._open_loopback(
+            "/checkout/prepare-qr",
+            data={"csrf_token": csrf, "plan": "starter", "cycle": "monthly", "mode": "paid"},
+            allow_redirects=True,
+        )
         self.assertEqual(response.status_code, 200)
         return html.fromstring(response.content)
 
     def test_step3_offers_a_retry_when_the_bank_rejects_the_qr(self):
         self.provider.write(dict(FAKE_PROVIDER_VALUES, state="enabled"))
         with patch("requests.post", side_effect=_fake_bank_post), mute_logger("odoo.addons.payment_qr_ganadero"):
-            tree = self._step3()
+            tree = self._prepare_and_open_step3()
         text = " ".join(tree.text_content().split())
         self.assertIn("No pudimos generar el QR", text)
         self.assertFalse(tree.xpath('//img[@alt="Código QR Banco Ganadero"]'))
-        self.assertTrue(tree.xpath("//a[@data-aei-qr-retry]"))
+        self.assertTrue(tree.xpath('//form[@action="/checkout/prepare-qr" and @method="post"]//button[@data-aei-qr-retry]'))
         self.assertFalse(tree.xpath("//*[@data-aei-qr-poll]"))
 
     def test_step3_polls_the_payment_and_knows_where_to_go_when_paid(self):
         self.provider.write({"state": "test"})
-        polls = self._step3().xpath("//*[@data-aei-qr-poll]")
+        polls = self._prepare_and_open_step3().xpath("//*[@data-aei-qr-poll]")
         self.assertEqual(len(polls), 1)
         poll = polls[0]
         self.assertTrue(poll.get("data-aei-reference"))

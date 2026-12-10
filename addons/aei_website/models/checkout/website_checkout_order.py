@@ -1,99 +1,19 @@
-"""Order creation, Banco Ganadero v1.17.4 QR transaction setup, and checkout confirmation."""
+"""Checkout confirmation (demo QR / 15-day trial) and Step Done summary."""
 import logging
 from datetime import datetime, timedelta
+import re
 
 from odoo import fields, models
 
-_logger = logging.getLogger(__name__)
+from .website_checkout_qr import SESSION_ORDER_KEY
 
-# Public JSON route of payment_qr_ganadero that reports the state of a transaction.
-QR_STATUS_ROUTE = "/payment/qr_ganadero/status"
-# How often Step 3 asks for the payment state. The route itself throttles calls to the bank.
-QR_POLL_INTERVAL_MS = 3000
+_logger = logging.getLogger(__name__)
 
 
 class WebsiteCheckoutOrder(models.Model):
-    """Handles sale.order and payment.transaction wiring for the AEI 3-step checkout."""
+    """Confirms checkout trials/demo payments and builds the Step Done confirmation summary."""
 
     _inherit = "website"
-
-    def _aei_prepare_qr_transaction(self, plan, total_amount, company):
-        """Create or update the sale.order and payment.transaction for Banco Ganadero QR."""
-        partner = self.env.user.partner_id.sudo()
-        order = self._aei_get_or_create_checkout_order(partner, plan, total_amount, company.get("name"))
-        provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
-        if not provider:
-            return {"reference": order.name, "qr_image": "", "qr_id": "", "is_demo": True}
-        tx = self.env["payment.transaction"].sudo().search(
-            [
-                ("sale_order_ids", "in", order.ids),
-                ("provider_code", "=", "qr_ganadero"),
-                ("state", "in", ["draft", "pending"]),
-            ],
-            order="id desc",
-            limit=1,
-        )
-        if not tx:
-            pm = self.env["payment.method"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
-            if not pm and provider.payment_method_ids:
-                pm = provider.payment_method_ids[0]
-            ref = self.env["payment.transaction"].sudo()._compute_reference("qr_ganadero", prefix=order.name)
-            tx = self.env["payment.transaction"].sudo().create({
-                "provider_id": provider.id,
-                "payment_method_id": pm.id if pm else False,
-                "reference": ref,
-                "amount": order.amount_total,
-                "currency_id": order.currency_id.id,
-                "partner_id": partner.id,
-                "sale_order_ids": [(6, 0, [order.id])],
-                "state": "pending",
-            })
-        elif tx.amount != order.amount_total:
-            tx.write({"amount": order.amount_total, "qr_ganadero_qr_id": False})
-        if not tx.qr_ganadero_qr_id:
-            tx._get_specific_rendering_values({"reference": tx.reference, "amount": tx.amount})
-        return {
-            "tx_id": tx.id,
-            "reference": tx.reference,
-            "qr_id": tx.qr_ganadero_qr_id or tx.reference,
-            "qr_image": tx.qr_ganadero_image or "",
-            "is_demo": provider.state == "test",
-            # The bank rejected the QR: Step 3 offers a retry, which starts a new transaction.
-            "error": tx.state == "error",
-            "status_url": QR_STATUS_ROUTE,
-            "poll_interval_ms": QR_POLL_INTERVAL_MS,
-        }
-
-    def _aei_get_or_create_checkout_order(self, partner, plan, total_amount, instance_name):
-        """Ensure a draft sale.order exists for the partner and selected SaaS plan."""
-        SaleOrder = self.env["sale.order"].sudo()
-        order = SaleOrder.search(
-            [("partner_id", "=", partner.id), ("state", "=", "draft")],
-            order="id desc",
-            limit=1,
-        )
-        bob = self.env["res.currency"].sudo().search([("name", "=", "BOB")], limit=1)
-        if not order:
-            order = SaleOrder.create({"partner_id": partner.id})
-        if bob and order.pricelist_id.currency_id != bob:
-            pl = self.env["product.pricelist"].sudo().search([("currency_id", "=", bob.id)], limit=1)
-            if pl:
-                order.pricelist_id = pl.id
-        line_vals = {
-            "product_id": plan["variant_id"],
-            "product_uom_qty": 1.0,
-            "price_unit": total_amount,
-            "tax_id": [(5, 0, 0)],
-        }
-        if "saas_instance_name" in self.env["sale.order.line"]._fields and instance_name:
-            line_vals["saas_instance_name"] = instance_name
-        if len(order.order_line) == 1 and order.order_line.product_id.id == plan["variant_id"]:
-            order.order_line.sudo().write(line_vals)
-        else:
-            order.order_line.unlink()
-            line_vals["order_id"] = order.id
-            self.env["sale.order.line"].sudo().create(line_vals)
-        return order
 
     def aei_confirm_checkout(self, plan_key, cycle, mode, coupon, session):
         """Confirm either the QR payment (in test/demo mode) or the 15-day free trial."""
@@ -110,7 +30,7 @@ class WebsiteCheckoutOrder(models.Model):
         pricing = clean_self._aei_checkout_pricing(plan["price"], cycle, mode, coupon)
         partner = clean_self.env.user.partner_id.sudo()
         if mode == "paid":
-            qr_info = clean_self._aei_prepare_qr_transaction(plan, pricing["total_amount"], company)
+            qr_info = clean_self._aei_prepare_qr_transaction(plan, pricing["total_amount"], company, session)
             if not qr_info.get("is_demo"):
                 # Real provider: only the bank (Point 7 webhook) may mark the payment as done.
                 return False
@@ -124,14 +44,10 @@ class WebsiteCheckoutOrder(models.Model):
                 try:
                     tx._post_process()
                 except Exception:  # noqa: BLE001
-                    # The invoice e-mail PDF cannot render inside a website request (the
-                    # website qweb context overrides company_id with an int). The order is
-                    # already confirmed and invoiced; the "Payment: Post-process transactions"
-                    # cron re-sends the invoice later from a request-less context.
                     _logger.exception("AEI checkout: invoice e-mail deferred to cron for %s", tx.reference)
             order = tx.sale_order_ids[:1]
         else:
-            order = clean_self._aei_get_or_create_checkout_order(partner, plan, 0.0, company.get("name"))
+            order = clean_self._aei_get_or_create_checkout_order(partner, plan, 0.0, company.get("name"), session)
             if order.state == "draft":
                 order.action_confirm()
             sub = clean_self.env["sale.subscription"].sudo().search(
@@ -141,9 +57,37 @@ class WebsiteCheckoutOrder(models.Model):
                 "subscription_oca.subscription_stage_in_progress", raise_if_not_found=False
             )
             if sub and stage:
-                sub.write({
-                    "stage_id": stage.id,
-                    "recurring_next_date": fields.Date.today() + timedelta(days=15),
-                })
+                # Set stage first: subscription_oca.write() resets recurring_next_date to today on stage_id write.
+                sub.write({"stage_id": stage.id})
+                sub.write({"recurring_next_date": fields.Date.today() + timedelta(days=15)})
+        if order and session is not None:
+            session.pop(SESSION_ORDER_KEY, None)
         return order.id if order else False
 
+    def _aei_build_done_summary(self, mode, company):
+        """Build the confirmation summary shown on Step Done (.aei-success)."""
+        raw_name = company.get("name") or self.env.user.name or "mi-empresa"
+        slug = re.sub(r"[^a-z0-9]+", "-", raw_name.lower()).strip("-")[:32] or "mi-empresa"
+        partner = self.env.user.partner_id.sudo()
+        inst = self.env["saas.instance"].sudo().search(
+            [("partner_id", "=", partner.id)], order="id desc", limit=1
+        )
+        tenant_slug = (inst.tenant_id if inst and inst.tenant_id else slug)
+        if inst and inst.url:
+            domain = re.sub(r"^https?://", "", inst.url).rstrip("/")
+        else:
+            domain = f"{tenant_slug}.aeisoftware.com"
+        provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
+        # Demo only: with no SMTP the customer cannot receive the credentials e-mail, so the
+        # generated password is shown here. Never shown when the provider is enabled (production).
+        is_demo = not provider or provider.state == "test"
+        login_url = f"http://{tenant_slug}.localhost:8080/web/login" if is_demo else f"https://{domain}/web/login"
+        return {
+            "status_label": "En prueba" if mode == "trial" else "Activa",
+            "domain": domain,
+            "login_url": login_url,
+            "tenant_login": "admin",
+            "demo_password": (inst.admin_password or "") if (inst and is_demo) else "",
+            "email": self.env.user.email or self.env.user.login,
+            "user_first_name": (self.env.user.name or "Cliente").split()[0],
+        }

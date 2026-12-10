@@ -1,15 +1,12 @@
-"""Multi-step AEI SaaS checkout: context, Boliviano pricing, and company profile persistence."""
+"""Multi-step AEI SaaS checkout: read-only context, Boliviano pricing, and company persistence."""
 from datetime import datetime, timedelta
 from decimal import Decimal
-import re
 from urllib.parse import urlencode
 
 from odoo import models
 
 from ..plans.plan_pricing import annual_amounts, format_money
 
-COUPON_CODE = "AEI10"
-COUPON_RATE = Decimal("0.10")
 INDUSTRY_LABELS = {
     "commerce": "Comercial",
     "industry": "Industrial",
@@ -18,20 +15,23 @@ INDUSTRY_LABELS = {
 
 
 class WebsiteCheckout(models.Model):
-    """Extends website with context and company persistence for the 3-step AEI checkout."""
+    """Extends website with read-only context and company persistence for the 3-step AEI checkout."""
 
     _inherit = "website"
 
     def aei_checkout_context(self, params, session):
-        """Build the template rendering dictionary for GET /checkout."""
+        """Build the template rendering dictionary for GET /checkout without DB writes."""
         self.ensure_one()
         plans = self.env["product.template"].website_saas_plans()
         raw_key = (params.get("plan") or "starter").strip().lower()
         plan_key = "enterprise" if raw_key in ("advanced", "enterprise") else raw_key
         plan = next((p for p in plans if p["key"] == plan_key), plans[0] if plans else False)
+        if not plan:
+            return {"aei_has_plans": False, "aei_plan": False, "aei_step": "empty"}
         cycle = "annual" if params.get("cycle") == "annual" else "monthly"
         mode = "trial" if params.get("mode") == "trial" else "paid"
-        coupon = COUPON_CODE if (params.get("coupon") or "").strip().upper() == COUPON_CODE else ""
+        coupon_eval = self.aei_evaluate_coupon(params.get("coupon"))
+        coupon = coupon_eval["code"]
         is_public = self.env.user._is_public()
         auth_tab = "login" if params.get("auth") == "login" else "register"
 
@@ -53,25 +53,28 @@ class WebsiteCheckout(models.Model):
         else:
             step = "2"
 
-        pricing = self._aei_checkout_pricing(plan["price"] if plan else 349, cycle, mode, coupon)
+        pricing = self._aei_checkout_pricing(plan["price"], cycle, mode, coupon_eval["submitted"])
         now = datetime.utcnow()
         end_dt = now + (timedelta(days=15) if mode == "trial" else timedelta(days=365 if cycle == "annual" else 30))
         qr_info = {}
         done_info = {}
-        if not is_public and plan and step == "3" and mode == "paid":
-            qr_info = self._aei_prepare_qr_transaction(plan, pricing["total_amount"], company)
-        elif not is_public and plan and step == "done":
+        if not is_public and step == "3" and mode == "paid":
+            qr_info = self._aei_read_qr_transaction(plan, pricing["total_amount"], session)
+        elif not is_public and step == "done":
             done_info = self._aei_build_done_summary(mode, company)
 
         base_q = {"plan": "advanced" if plan_key == "enterprise" else plan_key, "cycle": cycle, "mode": mode}
         if coupon:
             base_q["coupon"] = coupon
         return {
+            "aei_has_plans": True,
             "aei_plan": plan,
             "aei_plan_param": base_q["plan"],
             "aei_cycle": cycle,
             "aei_mode": mode,
             "aei_coupon": coupon,
+            "aei_coupon_input": coupon_eval["submitted"],
+            "aei_coupon_feedback": coupon_eval,
             "aei_step": step,
             "aei_auth_tab": auth_tab,
             "aei_is_public": is_public,
@@ -94,8 +97,10 @@ class WebsiteCheckout(models.Model):
 
     def _aei_checkout_pricing(self, monthly_price, cycle, mode, coupon):
         """Compute Boliviano amounts for the right-hand TU SELECCIÓN summary card."""
+        annual_rate = self.aei_annual_discount_rate()
+        annual_pct_label = self.aei_annual_discount_percent_label()
         if cycle == "annual":
-            ann = annual_amounts(monthly_price)
+            ann = annual_amounts(monthly_price, discount_rate=annual_rate)
             base = ann["total"] + ann["saving"]
             annual_discount = ann["saving"]
             subtotal = ann["total"]
@@ -103,14 +108,22 @@ class WebsiteCheckout(models.Model):
             base = Decimal(str(monthly_price))
             annual_discount = Decimal("0.00")
             subtotal = base
-        coupon_discount = (subtotal * COUPON_RATE).quantize(Decimal("0.01")) if coupon == COUPON_CODE else Decimal("0.00")
+        coupon_eval = self.aei_evaluate_coupon(coupon)
+        coupon_discount = (
+            (subtotal * coupon_eval["rate"]).quantize(Decimal("0.01"))
+            if coupon_eval["status"] == "applied"
+            else Decimal("0.00")
+        )
         net_total = subtotal - coupon_discount
         payable = Decimal("0.00") if mode == "trial" else net_total
         return {
             "period_label": "12 mensualidades" if cycle == "annual" else "1 mensualidad",
             "base_label": format_money(base),
+            "annual_percent_label": annual_pct_label,
             "annual_discount_label": ("−" + format_money(annual_discount)) if annual_discount else False,
             "annual_saving_raw": format_money(annual_discount) if annual_discount else False,
+            "coupon_code": coupon_eval["code"],
+            "coupon_percent_label": coupon_eval["percent_label"],
             "coupon_discount_label": ("−" + format_money(coupon_discount)) if coupon_discount else False,
             "subtotal_label": format_money(net_total),
             "trial_discount_label": ("−" + format_money(net_total)) if mode == "trial" else False,
@@ -155,31 +168,3 @@ class WebsiteCheckout(models.Model):
                 vals["country_id"] = bolivia.id
             partner.write(vals)
         return True
-
-    def _aei_build_done_summary(self, mode, company):
-        """Build the confirmation summary shown on Step Done (.aei-success)."""
-        raw_name = company.get("name") or self.env.user.name or "mi-empresa"
-        slug = re.sub(r"[^a-z0-9]+", "-", raw_name.lower()).strip("-")[:32] or "mi-empresa"
-        partner = self.env.user.partner_id.sudo()
-        inst = self.env["saas.instance"].sudo().search(
-            [("partner_id", "=", partner.id)], order="id desc", limit=1
-        )
-        tenant_slug = (inst.tenant_id if inst and inst.tenant_id else slug)
-        if inst and inst.url:
-            domain = re.sub(r"^https?://", "", inst.url).rstrip("/")
-        else:
-            domain = f"{tenant_slug}.aeisoftware.com"
-        provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
-        # Demo only: with no SMTP the customer cannot receive the credentials e-mail, so the
-        # generated password is shown here. Never shown when the provider is enabled (production).
-        is_demo = not provider or provider.state == "test"
-        login_url = f"http://{tenant_slug}.localhost:8080/web/login" if is_demo else f"https://{domain}/web/login"
-        return {
-            "status_label": "En prueba" if mode == "trial" else "Activa",
-            "domain": domain,
-            "login_url": login_url,
-            "tenant_login": "admin",
-            "demo_password": (inst.admin_password or "") if (inst and is_demo) else "",
-            "email": self.env.user.email or self.env.user.login,
-            "user_first_name": (self.env.user.name or "Cliente").split()[0],
-        }
