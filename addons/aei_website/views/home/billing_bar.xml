@@ -5,6 +5,7 @@
          chosen period; no billing is wired to it yet. -->
 
     <template id="home_billing_bar" name="AEI Software home: billing period bar">
+        <t t-set="aei_annual_pct" t-value="request.website.aei_annual_discount_percent_label()"/>
         <div class="aei-billing-bar aei-reveal">
             <div>
                 <span class="aei-eyebrow">A TU RITMO</span>
@@ -12,7 +13,7 @@
             </div>
             <div class="aei-billing-choice" role="group" aria-label="Periodo de facturación">
                 <button type="button" data-billing="monthly" aria-pressed="true">Mensual</button>
-                <button type="button" data-billing="annual" aria-pressed="false">Anual <span>−20%</span></button>
+                <button type="button" data-billing="annual" aria-pressed="false">Anual <span>−<t t-out="aei_annual_pct"/>%</span></button>
             </div>
             <span class="aei-trial-caption">Sin tarjeta para empezar</span>
         </div>

@@ -1,4 +1,7 @@
 from . import test_account_and_contact
+from . import test_checkout_confirm_and_cart
+from . import test_checkout_flow
+from . import test_checkout_pricing_settings
 from . import test_checkout_qr_payment
 from . import test_contact_recipient
 from . import test_landing

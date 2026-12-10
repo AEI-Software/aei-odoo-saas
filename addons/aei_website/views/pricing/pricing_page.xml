@@ -50,7 +50,8 @@
                     <span><i class="fa fa-check" aria-hidden="true"></i> Roles y contador</span>
                     <span><i class="fa fa-check" aria-hidden="true"></i> Respaldos y exportación</span>
                 </div>
-                <p class="aei-fineprint aei-center">Precios en bolivianos. Plan anual con 20% de descuento; prueba gratuita de 15 días sin tarjeta. Los cupos incluyen los usuarios contratados; el acceso del contador se configura dentro de ellos.<br/>*La emisión fiscal requiere habilitación del emisor y un país y régimen cubiertos. El servicio acompaña el trabajo de tu contador.</p>
+                <t t-set="aei_annual_pct" t-value="request.website.aei_annual_discount_percent_label()"/>
+                <p class="aei-fineprint aei-center">Precios en bolivianos. Plan anual con <t t-out="aei_annual_pct"/>% de descuento; prueba gratuita de 15 días sin tarjeta. Los cupos incluyen los usuarios contratados; el acceso del contador se configura dentro de ellos.<br/>*La emisión fiscal requiere habilitación del emisor y un país y régimen cubiertos. El servicio acompaña el trabajo de tu contador.</p>
                 <t t-call="aei_website.plan_dialogs"/>
             </div>
         </section>

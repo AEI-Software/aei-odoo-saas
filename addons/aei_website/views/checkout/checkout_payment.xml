@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Checkout Step 3 (Trial activation or Banco Ganadero v1.17.4 QR payment)
-         and Step Done (.aei-success confirmation screen). -->
+    <!-- Checkout Step 3: 15-day free trial activation or Banco Ganadero v1.17.4 QR payment.
+         QR generation and retries are always triggered via CSRF-protected POST forms. -->
 
     <template id="checkout_step_payment" name="AEI Software checkout: step 3 payment or trial">
         <div>
@@ -42,7 +42,7 @@
                     Tu plan <t t-out="aei_plan['name']"/> ·
                     <t t-out="'Suscripción anual' if aei_cycle == 'annual' else 'Suscripción mensual'"/>
                 </p>
-                <!-- The bank rejected the QR: explain it and offer a fresh attempt. -->
+                <!-- The bank rejected the QR: explain it and offer a CSRF-protected POST retry. -->
                 <t t-if="aei_qr.get('error')">
                     <div class="aei-payment-status aei-payment-error" role="alert">
                         <span class="aei-status-dot"></span>
@@ -51,144 +51,101 @@
                             <span>El Banco Ganadero no respondió como esperábamos. Intenta nuevamente en unos segundos.</span>
                         </div>
                     </div>
-                    <a class="aei-btn aei-btn-primary aei-w100" t-att-href="aei_url_paid" data-aei-qr-retry="">
-                        Intentar nuevamente <span aria-hidden="true">↗</span>
-                    </a>
+                    <form action="/checkout/prepare-qr" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="plan" t-att-value="aei_plan_param"/>
+                        <input type="hidden" name="cycle" t-att-value="aei_cycle"/>
+                        <input type="hidden" name="coupon" t-att-value="aei_coupon"/>
+                        <button type="submit" class="aei-btn aei-btn-primary aei-w100" data-aei-qr-retry="">
+                            Intentar nuevamente <span aria-hidden="true">↗</span>
+                        </button>
+                    </form>
+                </t>
+                <!-- No matching QR generated yet (GET never mutates DB): request generation via POST. -->
+                <t t-elif="not aei_qr.get('ready')">
+                    <div class="aei-qr-prepare-box">
+                        <p>Tu selección está lista por <strong><t t-out="aei_pricing['total_label']"/></strong>. Genera tu código QR para realizar el pago con Banco Ganadero.</p>
+                        <form action="/checkout/prepare-qr" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="plan" t-att-value="aei_plan_param"/>
+                            <input type="hidden" name="cycle" t-att-value="aei_cycle"/>
+                            <input type="hidden" name="coupon" t-att-value="aei_coupon"/>
+                            <button type="submit" class="aei-btn aei-btn-primary aei-w100" data-aei-qr-generate="">
+                                Generar código QR <span aria-hidden="true">↗</span>
+                            </button>
+                        </form>
+                    </div>
                 </t>
                 <t t-else="">
-                <div class="aei-qr-layout">
-                    <div class="aei-qr-card">
-                        <div class="aei-bank-name">
-                            <span aria-hidden="true">▰</span>
-                            <strong>BANCO<br/>GANADERO</strong>
-                            <small t-if="aei_qr.get('is_demo')">QR DE PRUEBA</small>
-                            <small t-else="">QR SIMPLE</small>
+                    <div class="aei-qr-layout">
+                        <div class="aei-qr-card">
+                            <div class="aei-bank-name">
+                                <span aria-hidden="true">▰</span>
+                                <strong>BANCO<br/>GANADERO</strong>
+                                <small t-if="aei_qr.get('is_demo')">QR DE PRUEBA</small>
+                                <small t-else="">QR SIMPLE</small>
+                            </div>
+                            <div class="aei-qr-image">
+                                <img t-if="aei_qr.get('qr_image')"
+                                     t-att-src="('data:image/svg+xml;base64,' if aei_qr.get('is_demo') else 'data:image/png;base64,') + aei_qr.get('qr_image', '')"
+                                     width="220" height="220"
+                                     alt="Código QR Banco Ganadero"/>
+                                <span t-if="aei_qr.get('is_demo')">MODO PRUEBA · BANCO GANADERO</span>
+                            </div>
+                            <strong class="aei-qr-amount"><t t-out="aei_pricing['total_label']"/></strong>
+                            <span class="aei-qr-ref">AEI Software · <t t-out="aei_qr.get('reference', '')"/></span>
                         </div>
-                        <div class="aei-qr-image">
-                            <img t-if="aei_qr.get('qr_image')"
-                                 t-att-src="('data:image/svg+xml;base64,' if aei_qr.get('is_demo') else 'data:image/png;base64,') + aei_qr.get('qr_image', '')"
-                                 width="220" height="220"
-                                 alt="Código QR Banco Ganadero"/>
-                            <span t-if="aei_qr.get('is_demo')">MODO PRUEBA · BANCO GANADERO</span>
+                        <div class="aei-qr-instructions">
+                            <h3>Así de simple será.</h3>
+                            <ol>
+                                <li>
+                                    <strong>Abre tu app bancaria.</strong>
+                                    <span>Lee el QR desde GanaMóvil o el banco de tu preferencia.</span>
+                                </li>
+                                <li>
+                                    <strong>Espera la confirmación.</strong>
+                                    <span>El pago se valida automáticamente con el Banco Ganadero.</span>
+                                </li>
+                                <li>
+                                    <strong>Revisa tu correo.</strong>
+                                    <span>Recibirás el enlace de tu ambiente y tus credenciales.</span>
+                                </li>
+                            </ol>
+                            <p class="aei-demo-note" t-if="aei_qr.get('is_demo')">
+                                Entorno en modo prueba: puedes completar el recorrido con el botón de simulación.
+                            </p>
                         </div>
-                        <strong class="aei-qr-amount"><t t-out="aei_pricing['total_label']"/></strong>
-                        <span class="aei-qr-ref">AEI Software · <t t-out="aei_qr.get('reference', '')"/></span>
                     </div>
-                    <div class="aei-qr-instructions">
-                        <h3>Así de simple será.</h3>
-                        <ol>
-                            <li>
-                                <strong>Abre tu app bancaria.</strong>
-                                <span>Lee el QR desde GanaMóvil o el banco de tu preferencia.</span>
-                            </li>
-                            <li>
-                                <strong>Espera la confirmación.</strong>
-                                <span>El pago se valida automáticamente con el Banco Ganadero.</span>
-                            </li>
-                            <li>
-                                <strong>Revisa tu correo.</strong>
-                                <span>Recibirás el enlace de tu ambiente y tus credenciales.</span>
-                            </li>
-                        </ol>
-                        <p class="aei-demo-note" t-if="aei_qr.get('is_demo')">
-                            Entorno en modo prueba: puedes completar el recorrido con el botón de simulación.
-                        </p>
+                    <!-- Polls the payment state (checkout_payment_poll.js) and opens step=done when paid. -->
+                    <div class="aei-payment-status" role="status"
+                         t-att-data-aei-qr-poll="'' if aei_qr.get('tx_id') else None"
+                         t-att-data-aei-reference="aei_qr.get('reference')"
+                         t-att-data-aei-status-url="aei_qr.get('status_url')"
+                         t-att-data-aei-done-url="aei_step_done_url"
+                         t-att-data-aei-poll-interval="aei_qr.get('poll_interval_ms')">
+                        <span class="aei-status-dot"></span>
+                        <div>
+                            <strong>Esperando la confirmación del pago</strong>
+                            <span>El importe y la referencia QR (<t t-out="aei_qr.get('qr_id', '')"/>) están listos.</span>
+                        </div>
                     </div>
-                </div>
-                <!-- Polls the payment state (checkout_payment_poll.js) and opens step=done when paid. -->
-                <div class="aei-payment-status" role="status"
-                     t-att-data-aei-qr-poll="'' if aei_qr.get('tx_id') else None"
-                     t-att-data-aei-reference="aei_qr.get('reference')"
-                     t-att-data-aei-status-url="aei_qr.get('status_url')"
-                     t-att-data-aei-done-url="aei_step_done_url"
-                     t-att-data-aei-poll-interval="aei_qr.get('poll_interval_ms')">
-                    <span class="aei-status-dot"></span>
-                    <div>
-                        <strong>Esperando la confirmación del pago</strong>
-                        <span>El importe y la referencia QR (<t t-out="aei_qr.get('qr_id', '')"/>) están listos.</span>
-                    </div>
-                </div>
-                <form t-if="aei_qr.get('is_demo')" action="/checkout/confirm" method="post">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <input type="hidden" name="plan" t-att-value="aei_plan_param"/>
-                    <input type="hidden" name="cycle" t-att-value="aei_cycle"/>
-                    <input type="hidden" name="mode" value="paid"/>
-                    <input type="hidden" name="coupon" t-att-value="aei_coupon"/>
-                    <label class="aei-checkbox">
-                        <input type="checkbox" name="accept_terms" value="1" required="required" checked="checked"/>
-                        Entiendo que se simulará el pago QR en modo prueba, sin transferencia bancaria real.
-                    </label>
-                    <button type="submit" class="aei-btn aei-btn-primary aei-w100">
-                        Simular pago desde mi banco <span aria-hidden="true">↗</span>
-                    </button>
-                </form>
+                    <form t-if="aei_qr.get('is_demo')" action="/checkout/confirm" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="plan" t-att-value="aei_plan_param"/>
+                        <input type="hidden" name="cycle" t-att-value="aei_cycle"/>
+                        <input type="hidden" name="mode" value="paid"/>
+                        <input type="hidden" name="coupon" t-att-value="aei_coupon"/>
+                        <label class="aei-checkbox">
+                            <input type="checkbox" name="accept_terms" value="1" required="required" checked="checked"/>
+                            Entiendo que se simulará el pago QR en modo prueba, sin transferencia bancaria real.
+                        </label>
+                        <button type="submit" class="aei-btn aei-btn-primary aei-w100">
+                            Simular pago desde mi banco <span aria-hidden="true">↗</span>
+                        </button>
+                    </form>
                 </t>
             </t>
             <a class="aei-text-button aei-step-back" t-att-href="aei_step2_url">← Volver al paso anterior</a>
         </div>
     </template>
-
-    <template id="checkout_step_done" name="AEI Software checkout: step done">
-        <div class="aei-success">
-            <div class="aei-success-icon" aria-hidden="true">✓</div>
-            <span class="aei-eyebrow">
-                <t t-out="'TU PRUEBA ESTÁ LISTA' if aei_mode == 'trial' else 'PAGO CONFIRMADO · BANCO GANADERO'"/>
-            </span>
-            <h2>
-                <t t-out="'Tu próximo capítulo empieza hoy.' if aei_mode == 'trial' else 'Bienvenido a una gestión más simple.'"/>
-            </h2>
-            <p>
-                <t t-out="'Activamos tus 15 días gratis.' if aei_mode == 'trial' else 'El pago se confirmó correctamente.'"/>
-                Enviamos el enlace de tu ambiente y tus credenciales a
-                <strong><t t-out="aei_done.get('email', '')"/></strong>.
-            </p>
-            <div class="aei-success-details">
-                <span><small>PLAN</small><strong><t t-out="aei_plan['name']"/></strong></span>
-                <span><small>ESTADO</small><strong><t t-out="aei_done.get('status_label', 'Activa')"/></strong></span>
-                <span><small>HASTA EL</small><strong><t t-out="aei_end_date"/></strong></span>
-            </div>
-            <p class="aei-delivery-check">✓ Suscripción y ambiente registrados en tu cuenta.</p>
-            <div class="aei-email-preview">
-                <div class="aei-email-head">
-                    <i class="fa fa-envelope-o" aria-hidden="true"></i>
-                    <div>
-                        <strong>Tu ambiente AEI ya está listo</strong>
-                        <span>Para: <t t-out="aei_done.get('email', '')"/></span>
-                    </div>
-                    <span class="aei-demo-tag">RESUMEN DE ACCESO</span>
-                </div>
-                <div class="aei-email-body">
-                    <p>
-                        Hola, <t t-out="aei_done.get('user_first_name', 'Cliente')"/>.
-                        <t t-out="'Tu prueba de ' + aei_plan['name'] + ' ya está activa.' if aei_mode == 'trial' else 'Tu plan ' + aei_plan['name'] + ' ya está activo.'"/>
-                    </p>
-                    <dl>
-                        <div>
-                            <dt>Ambiente asignado</dt>
-                            <dd>
-                                <a t-att-href="aei_done.get('login_url', '#')" target="_blank" rel="noopener">
-                                    <code><t t-out="aei_done.get('domain', '')"/></code> ↗
-                                </a>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt>Usuario</dt>
-                            <dd><code><t t-out="aei_done.get('tenant_login', 'admin')"/></code></dd>
-                        </div>
-                        <div t-if="aei_done.get('demo_password')">
-                            <dt>Contraseña (modo demo)</dt>
-                            <dd><code><t t-out="aei_done.get('demo_password')"/></code></dd>
-                        </div>
-                    </dl>
-                    <p class="aei-demo-note" t-if="aei_done.get('demo_password')">
-                        Modo demo: en producción esta contraseña llega solo por correo.
-                    </p>
-                </div>
-            </div>
-            <a class="aei-btn aei-btn-primary" t-att-href="aei_done.get('login_url', '/my')" target="_blank" rel="noopener">Abrir mi ambiente <span aria-hidden="true">↗</span></a>
-            <a class="aei-btn aei-btn-outline" href="/my">Ir a mi portal</a>
-            <a class="aei-btn aei-btn-outline" href="/pricing#planes">Seguir explorando</a>
-        </div>
-    </template>
 </odoo>
-

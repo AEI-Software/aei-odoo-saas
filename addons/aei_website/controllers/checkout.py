@@ -11,33 +11,47 @@ class AeiCheckoutController(WebsiteSale):
 
     @http.route(["/checkout", "/checkout/"], type="http", auth="public", website=True, methods=["GET"])
     def aei_checkout_page(self, **params):
-        """Render the 3-step AEI SaaS checkout screen (Account -> Company -> QR / Trial)."""
+        """Render the 3-step AEI SaaS checkout screen (read-only: never mutates DB or calls bank)."""
         ctx = request.website.aei_checkout_context(params, request.session)
         return request.render("aei_website.checkout_page", ctx)
 
     @http.route("/checkout/company", type="http", auth="user", website=True, methods=["POST"])
     def aei_checkout_company_submit(self, **post):
-        """Persist Step 2 company details to res.partner and advance to Step 3."""
+        """Persist Step 2 company details, prepare QR when in paid mode, and advance to Step 3."""
         plan = (post.get("plan") or "starter").strip().lower()
         cycle = "annual" if post.get("cycle") == "annual" else "monthly"
         mode = "trial" if post.get("mode") == "trial" else "paid"
         coupon = (post.get("coupon") or "").strip().upper()
         ok = request.website.aei_save_checkout_company(post, request.session)
+        if ok and mode == "paid":
+            request.website.aei_prepare_checkout_qr(plan, cycle, coupon, request.session)
         step = "3" if ok else "2"
         query = {"plan": plan, "cycle": cycle, "mode": mode, "step": step}
         if coupon:
             query["coupon"] = coupon
         return request.redirect("/checkout?" + urlencode(query), code=303)
 
+    @http.route("/checkout/prepare-qr", type="http", auth="user", website=True, methods=["POST"])
+    def aei_checkout_prepare_qr_submit(self, **post):
+        """Generate or retry the Banco Ganadero QR transaction via a CSRF-protected POST."""
+        plan = (post.get("plan") or "starter").strip().lower()
+        cycle = "annual" if post.get("cycle") == "annual" else "monthly"
+        coupon = (post.get("coupon") or "").strip().upper()
+        request.website.aei_prepare_checkout_qr(plan, cycle, coupon, request.session)
+        query = {"plan": plan, "cycle": cycle, "mode": "paid", "step": "3"}
+        if coupon:
+            query["coupon"] = coupon
+        return request.redirect("/checkout?" + urlencode(query), code=303)
+
     @http.route("/checkout/coupon", type="http", auth="public", website=True, methods=["POST"])
     def aei_checkout_coupon_submit(self, **post):
-        """Apply or remove the AEI10 discount coupon and re-render the current checkout step."""
+        """Apply or remove a promotional discount coupon and re-render the current checkout step."""
         plan = (post.get("plan") or "starter").strip().lower()
         cycle = "annual" if post.get("cycle") == "annual" else "monthly"
         mode = "trial" if post.get("mode") == "trial" else "paid"
         step = (post.get("step") or "1").strip()
         action = post.get("coupon_action") or "apply"
-        raw_coupon = "" if action == "clear" else (post.get("coupon") or "").strip().upper()
+        raw_coupon = "" if action == "clear" else (post.get("coupon") or "").strip().upper()[:30]
         query = {"plan": plan, "cycle": cycle, "mode": mode, "step": step}
         if raw_coupon:
             query["coupon"] = raw_coupon
@@ -66,7 +80,7 @@ class AeiCheckoutController(WebsiteSale):
                     no_variant_attribute_value_ids=None, **kw):
         """Redirect SaaS plan buttons from / and /pricing into the AEI /checkout flow."""
         if "aei_mode" in kw or "aei_cycle" in kw:
-            plan_key = self._aei_plan_key_from_product(product_id)
+            plan_key = self._aei_plan_key_from_product(product_id) or "starter"
             cycle = "annual" if kw.get("aei_cycle") == "annual" else "monthly"
             mode = "trial" if kw.get("aei_mode") == "trial" else "paid"
             return request.redirect(
@@ -97,14 +111,17 @@ class AeiCheckoutController(WebsiteSale):
         return super().cart(access_token=access_token, revive=revive, **post)
 
     def _aei_plan_key_from_product(self, product_id):
-        """Return 'starter', 'pro', or 'advanced' if product_id belongs to a SaaS plan."""
+        """Return the checkout plan key if product_id belongs to a SaaS plan, else False."""
         try:
             pid = int(product_id)
         except (TypeError, ValueError):
-            return "starter"
+            return False
         product = request.env["product.product"].sudo().browse(pid)
         if not product.exists():
-            return "starter"
+            return False
+        code = (product.product_tmpl_id.aei_plan_code or "").strip().lower()
+        if code:
+            return "advanced" if code == "enterprise" else code
         tmpl = product.product_tmpl_id.subscription_template_id
         if tmpl and tmpl.plan:
             return "advanced" if tmpl.plan == "enterprise" else tmpl.plan
@@ -112,4 +129,3 @@ class AeiCheckoutController(WebsiteSale):
         if name in ("starter", "pro", "advanced"):
             return name
         return False
-

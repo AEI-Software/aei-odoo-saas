@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <!-- Dedicated /checkout page: renders the 3-step AEI SaaS onboarding wizard
-         (1. Tu cuenta, 2. Tu empresa, 3. Activación / Pago QR) and the right-hand
-         TU SELECCIÓN summary card in Bolivianos. -->
+         (1. Tu cuenta, 2. Tu empresa, 3. Activación / Pago QR), the right-hand
+         TU SELECCIÓN summary card in Bolivianos, and a safe empty state when no
+         SaaS plans are published. -->
 
     <template id="checkout_order_summary" name="AEI Software checkout: order summary">
         <aside class="aei-order-summary">
@@ -28,7 +29,7 @@
                    class="aei-cycle-link">Mensual</a>
                 <a t-att-href="aei_url_annual"
                    t-att-aria-pressed="'true' if aei_cycle == 'annual' else 'false'"
-                   class="aei-cycle-link">Anual <span>−20%</span></a>
+                   class="aei-cycle-link">Anual <span>−<t t-out="aei_pricing['annual_percent_label']"/>%</span></a>
             </div>
             <div class="aei-mode-choice" role="group" aria-label="Modalidad de inicio">
                 <a t-att-href="aei_url_trial"
@@ -44,11 +45,11 @@
                     <strong><t t-out="aei_pricing['base_label']"/></strong>
                 </p>
                 <p class="aei-discount-line" t-if="aei_pricing['annual_discount_label']">
-                    <span>Ahorro anual · 20%</span>
+                    <span>Ahorro anual · <t t-out="aei_pricing['annual_percent_label']"/>%</span>
                     <strong><t t-out="aei_pricing['annual_discount_label']"/></strong>
                 </p>
                 <p class="aei-discount-line" t-if="aei_pricing['coupon_discount_label']">
-                    <span>Cupón AEI10 · 10%</span>
+                    <span>Cupón <t t-out="aei_pricing['coupon_code']"/> · <t t-out="aei_pricing['coupon_percent_label']"/>%</span>
                     <strong><t t-out="aei_pricing['coupon_discount_label']"/></strong>
                 </p>
                 <p>
@@ -77,12 +78,12 @@
                 <label for="aei-coupon">¿Tienes un cupón?</label>
                 <div>
                     <input id="aei-coupon" name="coupon" maxlength="30" placeholder="Código de descuento"
-                           t-att-value="aei_coupon"/>
+                           t-att-value="aei_coupon_input"/>
                     <button type="submit"><t t-out="'Quitar' if aei_coupon else 'Aplicar'"/></button>
                 </div>
-                <p t-attf-class="aei-coupon-message #{'aei-is-valid' if aei_coupon else ''}" role="status">
-                    <t t-if="aei_coupon">Cupón aplicado: 10% adicional en el primer periodo.</t>
-                    <t t-else="">Prueba AEI10: 10% adicional en el primer periodo.</t>
+                <p t-attf-class="aei-coupon-message #{'aei-is-valid' if aei_coupon_feedback['status'] == 'applied' else ('aei-is-error' if aei_coupon_feedback['status'] in ('invalid', 'expired') else '')}"
+                   role="status">
+                    <t t-out="aei_coupon_feedback['message']"/>
                 </p>
             </form>
             <div class="aei-order-invoice">
@@ -110,46 +111,60 @@
                     <section class="aei-section aei-checkout-section">
                         <div class="aei-container">
                             <a class="aei-back-link" href="/pricing#planes">← Volver a los planes</a>
-                            <div class="aei-checkout-heading aei-reveal">
-                                <span class="aei-eyebrow">TU NUEVO ESPACIO DE TRABAJO</span>
-                                <h1>Ya casi es tuyo.</h1>
-                                <p>Elige tu periodo, crea tu cuenta y da el siguiente paso.</p>
-                            </div>
-                            <t t-if="aei_step == 'done'">
-                                <t t-call="aei_website.checkout_step_done"/>
+                            <!-- Safe empty state when no SaaS plans are published in the backend. -->
+                            <t t-if="not aei_has_plans">
+                                <div class="aei-checkout-empty" role="status">
+                                    <span class="aei-eyebrow">PLANES NO DISPONIBLES</span>
+                                    <h1>En este momento no hay planes publicados.</h1>
+                                    <p>Estamos actualizando nuestra oferta comercial. Escríbenos y nuestro equipo comercial te ayudará a activar tu ambiente.</p>
+                                    <div class="aei-checkout-empty-actions">
+                                        <a class="aei-btn aei-btn-primary" href="/contactus">Contactar a nuestro equipo <span aria-hidden="true">↗</span></a>
+                                        <a class="aei-btn aei-btn-outline" href="/">Volver al inicio</a>
+                                    </div>
+                                </div>
                             </t>
                             <t t-else="">
-                                <ol class="aei-checkout-steps">
-                                    <li t-attf-class="#{'aei-is-current' if aei_step == '1' else 'aei-is-done'}">
-                                        <a t-att-href="aei_step1_url" class="aei-step-link">
-                                            <span><t t-out="'1' if aei_step == '1' else '✓'"/></span>Tu cuenta
-                                        </a>
-                                    </li>
-                                    <li t-attf-class="#{'aei-is-current' if aei_step == '2' else ('aei-is-done' if aei_step == '3' else '')}">
-                                        <a t-att-href="aei_step2_url if not aei_is_public else '#'" class="aei-step-link">
-                                            <span><t t-out="'✓' if aei_step == '3' else '2'"/></span>Tu empresa
-                                        </a>
-                                    </li>
-                                    <li t-attf-class="#{'aei-is-current' if aei_step == '3' else ''}">
-                                        <span class="aei-step-link">
-                                            <span>3</span><t t-out="'Activación' if aei_mode == 'trial' else 'Pago QR'"/>
-                                        </span>
-                                    </li>
-                                </ol>
-                                <div class="aei-checkout-grid">
-                                    <div class="aei-checkout-panel" id="aei-current-step" tabindex="-1">
-                                        <t t-if="aei_step == '1'">
-                                            <t t-call="aei_website.checkout_step_account"/>
-                                        </t>
-                                        <t t-elif="aei_step == '2'">
-                                            <t t-call="aei_website.checkout_step_company"/>
-                                        </t>
-                                        <t t-else="">
-                                            <t t-call="aei_website.checkout_step_payment"/>
-                                        </t>
-                                    </div>
-                                    <t t-call="aei_website.checkout_order_summary"/>
+                                <div class="aei-checkout-heading aei-reveal">
+                                    <span class="aei-eyebrow">TU NUEVO ESPACIO DE TRABAJO</span>
+                                    <h1>Ya casi es tuyo.</h1>
+                                    <p>Elige tu periodo, crea tu cuenta y da el siguiente paso.</p>
                                 </div>
+                                <t t-if="aei_step == 'done'">
+                                    <t t-call="aei_website.checkout_step_done"/>
+                                </t>
+                                <t t-else="">
+                                    <ol class="aei-checkout-steps">
+                                        <li t-attf-class="#{'aei-is-current' if aei_step == '1' else 'aei-is-done'}">
+                                            <a t-att-href="aei_step1_url" class="aei-step-link">
+                                                <span><t t-out="'1' if aei_step == '1' else '✓'"/></span>Tu cuenta
+                                            </a>
+                                        </li>
+                                        <li t-attf-class="#{'aei-is-current' if aei_step == '2' else ('aei-is-done' if aei_step == '3' else '')}">
+                                            <a t-att-href="aei_step2_url if not aei_is_public else '#'" class="aei-step-link">
+                                                <span><t t-out="'✓' if aei_step == '3' else '2'"/></span>Tu empresa
+                                            </a>
+                                        </li>
+                                        <li t-attf-class="#{'aei-is-current' if aei_step == '3' else ''}">
+                                            <span class="aei-step-link">
+                                                <span>3</span><t t-out="'Activación' if aei_mode == 'trial' else 'Pago QR'"/>
+                                            </span>
+                                        </li>
+                                    </ol>
+                                    <div class="aei-checkout-grid">
+                                        <div class="aei-checkout-panel" id="aei-current-step" tabindex="-1">
+                                            <t t-if="aei_step == '1'">
+                                                <t t-call="aei_website.checkout_step_account"/>
+                                            </t>
+                                            <t t-elif="aei_step == '2'">
+                                                <t t-call="aei_website.checkout_step_company"/>
+                                            </t>
+                                            <t t-else="">
+                                                <t t-call="aei_website.checkout_step_payment"/>
+                                            </t>
+                                        </div>
+                                        <t t-call="aei_website.checkout_order_summary"/>
+                                    </div>
+                                </t>
                             </t>
                         </div>
                     </section>
@@ -159,4 +174,3 @@
         </t>
     </template>
 </odoo>
-
