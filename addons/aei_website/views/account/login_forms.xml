@@ -169,7 +169,7 @@
                     <p class="aei-form-error" t-if="error" role="alert"><t t-esc="error"/></p>
                     <input type="hidden" name="redirect" t-att-value="redirect"/>
                     <input type="hidden" name="token" t-att-value="token"/>
-                    <div class="aei-auth-actions">
+                    <div class="aei-auth-actions" t-if="not invalid_token">
                         <button type="submit" class="aei-btn aei-btn-primary aei-w100">
                             Restablecer contraseña <span aria-hidden="true">↗</span>
                         </button>

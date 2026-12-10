@@ -1,4 +1,7 @@
+"""Hardened password-reset controller preventing user enumeration without breaking token redemption."""
 import logging
+
+import werkzeug.exceptions
 
 from odoo import _, http
 from odoo.http import request
@@ -6,30 +9,52 @@ from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 
 _logger = logging.getLogger(__name__)
 
+GENERIC_RESET_MESSAGE = (
+    "If an account matches that email address, a password reset link has been sent."
+)
+
+
 class SaasAuthSignupHome(AuthSignupHome):
+    """Extends AuthSignupHome to normalize reset-link responses while preserving token redemption."""
 
     @http.route()
     def web_auth_reset_password(self, *args, **kw):
-        """Normalize the reset-password response to prevent user enumeration.
-
-        For GET (rendering the form) and non-login POSTs, defer to the stock
-        controller. For a login-bearing POST, always send the reset silently
-        and render the same generic confirmation regardless of outcome.
-        """
+        """Prevent account enumeration on reset requests without intercepting token-bearing POSTs."""
         qcontext = self.get_auth_signup_qcontext()
 
-        if request.httprequest.method == "POST" and qcontext.get("login"):
+        if not qcontext.get("token") and not qcontext.get("reset_password_enabled"):
+            raise werkzeug.exceptions.NotFound()
+
+        # Only intercept initial email-reset requests (no token, no prior error).
+        # Token-bearing POSTs must delegate to super() so do_signup() actually updates the password.
+        if (
+            request.httprequest.method == "POST"
+            and not qcontext.get("token")
+            and "error" not in qcontext
+            and qcontext.get("login")
+        ):
+            if not request.env["ir.http"]._verify_request_recaptcha_token("password_reset"):
+                qcontext["error"] = _("Suspicious activity detected by Google reCaptcha.")
+                return self._render_reset_response(qcontext)
+            login = qcontext["login"]
             try:
-                request.env["res.users"].sudo().reset_password(qcontext.get("login"))
+                with request.env.cr.savepoint():
+                    request.env["res.users"].sudo().reset_password(login)
             except Exception as exc:  # noqa: BLE001 — intentionally swallow to avoid disclosure
                 _logger.info(
-                    "saas_security_hardening: reset_password detail suppressed (%s)", exc
+                    "saas_security_hardening: reset_password exception suppressed (%s)",
+                    type(exc).__name__,
                 )
-            # Uniform message so existing accounts are indistinguishable from
-            # non-existing ones (VULN-0005, CWE-204).
-            qcontext["message"] = _(
-                "If an account matches that email address, a password reset link has been sent."
-            )
-            return request.render("auth_signup.reset_password", qcontext)
+            # Uniform message without echoing login (VULN-0005, CWE-204).
+            qcontext.pop("login", None)
+            qcontext["message"] = _(GENERIC_RESET_MESSAGE)
+            return self._render_reset_response(qcontext)
 
         return super().web_auth_reset_password(*args, **kw)
+
+    def _render_reset_response(self, qcontext):
+        """Render the reset-password page with Odoo's anti-clickjacking headers."""
+        response = request.render("auth_signup.reset_password", qcontext)
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+        return response

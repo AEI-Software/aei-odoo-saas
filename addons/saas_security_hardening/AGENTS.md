@@ -29,7 +29,9 @@ This file adds the rules specific to this module.
 - Cookies carry the three flags even without a forwarded-proto header.
 
 ## Key files
-- `__init__.py` (cookie hardening), `controllers/auth_reset.py` (reset flow)
+- `__init__.py` (cookie hardening via `inspect.signature` on `FutureResponse` / `Response`)
+- `controllers/auth_reset.py` (anti-enumeration reset flow with `savepoint()`, reCAPTCHA and anti-clickjacking headers)
+- `tests/test_password_reset.py`, `tests/test_cookie_hardening.py` (regression tests for HU-07 / VULN-0005/0006/0008/0011)
 
 
 ## Structure (root `AGENTS.md`: size, models layout, comments, names)
