@@ -68,7 +68,7 @@
             <div class="aei-saving-box" t-if="aei_pricing['annual_saving_raw']">
                 ✦ Ahorras <strong><t t-out="aei_pricing['annual_saving_raw']"/></strong> al año.
             </div>
-            <form class="aei-coupon-form" action="/checkout/coupon" method="post">
+            <form class="aei-coupon-form" action="/checkout/coupon" method="post" t-if="aei_coupon_enabled">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <input type="hidden" name="plan" t-att-value="aei_plan_param"/>
                 <input type="hidden" name="cycle" t-att-value="aei_cycle"/>

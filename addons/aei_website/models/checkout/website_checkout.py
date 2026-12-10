@@ -73,6 +73,7 @@ class WebsiteCheckout(models.Model):
             "aei_cycle": cycle,
             "aei_mode": mode,
             "aei_coupon": coupon,
+            "aei_coupon_enabled": coupon_eval["is_configured"],
             "aei_coupon_input": coupon_eval["submitted"],
             "aei_coupon_feedback": coupon_eval,
             "aei_step": step,

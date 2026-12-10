@@ -94,6 +94,7 @@ class WebsiteCheckoutPricingConfig(models.Model):
             "percent_label": format_number(percent),
             "expires_at": expires_at,
             "is_expired": is_expired,
+            "is_configured": bool(code) and percent > Decimal("0"),
             "is_active": bool(code) and not is_expired and percent > Decimal("0"),
         }
 
@@ -113,6 +114,7 @@ class WebsiteCheckoutPricingConfig(models.Model):
                 "submitted": "",
                 "rate": Decimal("0.00"),
                 "percent_label": cfg["percent_label"],
+                "is_configured": cfg["is_configured"],
                 "status": "none",
                 "message": hint,
             }
@@ -123,6 +125,7 @@ class WebsiteCheckoutPricingConfig(models.Model):
                 "submitted": submitted,
                 "rate": Decimal("0.00"),
                 "percent_label": cfg["percent_label"],
+                "is_configured": cfg["is_configured"],
                 "status": "expired",
                 "message": "El cupón ingresado ya venció.",
             }
@@ -132,6 +135,7 @@ class WebsiteCheckoutPricingConfig(models.Model):
                 "submitted": submitted,
                 "rate": cfg["rate"],
                 "percent_label": cfg["percent_label"],
+                "is_configured": cfg["is_configured"],
                 "status": "applied",
                 "message": f"Cupón aplicado: {cfg['percent_label']}% adicional en el primer periodo.",
             }
@@ -140,6 +144,7 @@ class WebsiteCheckoutPricingConfig(models.Model):
             "submitted": submitted,
             "rate": Decimal("0.00"),
             "percent_label": cfg["percent_label"],
+            "is_configured": cfg["is_configured"],
             "status": "invalid",
             "message": "El código de cupón no es válido.",
         }
