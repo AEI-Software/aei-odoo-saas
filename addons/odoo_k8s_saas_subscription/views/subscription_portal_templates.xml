@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo>
-    <!-- Google Fonts for AEI portal brand identity -->
-    <template id="portal_aei_fonts" inherit_id="web.layout" name="AEI Portal Fonts">
-        <xpath expr="//head" position="inside">
-            <link rel="preconnect" href="https://fonts.googleapis.com"/>
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
-            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap"/>
-        </xpath>
-    </template>
+    <!-- Fonts come from aei_website (local files). The portal never loads Google Fonts. -->
 
     <!-- ═══════════════════════════════════════════════════════════
          Breadcrumbs
@@ -62,7 +55,7 @@
                 <t t-set="icon" t-value="'/odoo_k8s_saas_subscription/static/src/img/subscription_icon.svg'" />
                 <t t-set="title">Suscripciones</t>
                 <t t-set="url" t-value="'/my/subscriptions'" />
-                <t t-set="text">Gestiona tu plan, sistema Odoo y horas de soporte</t>
+                <t t-set="text">Gestiona tu plan, sistema AEI y horas de soporte</t>
                 <t t-set="placeholder_count" t-value="'subscription_count'" />
             </t>
         </div>
@@ -166,7 +159,7 @@
                         <!-- Header oscuro con nombre y plan -->
                         <div class="aei-instance-header">
                             <span class="aei-instance-title">
-                                <i class="fa fa-server me-2"/>Tu Sistema Odoo
+                                <i class="fa fa-server me-2"/>Tu Sistema AEI
                             </span>
                             <span class="aei-plan-chip">
                                 <t t-esc="(inst.plan or 'starter').upper()"/>

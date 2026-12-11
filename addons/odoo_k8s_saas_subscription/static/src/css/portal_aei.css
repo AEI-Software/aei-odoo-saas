@@ -7,11 +7,12 @@
  */
 
 /* ── Variables de diseño ─────────────────────────────────────────────── */
+/* --aei-cyan and the other site colors come from aei_website tokens.css, so the portal
+   and the public site share one palette. Only portal-specific variables live here. */
 :root {
-  --aei-midnight:   #1A2238;
-  --aei-cyan:       #00D2FF;
-  --aei-cyan-dark:  #00A8CC;
-  --aei-nebula:     #F4F7FA;
+  --aei-midnight:   #152a4b;
+  --aei-cyan-dark:  #205fe2;
+  --aei-nebula:     #f1f7ff;
   --aei-purple:     #6C63FF;
   --aei-purple-light: #EEF0FF;
   --aei-success:    #00C896;
@@ -40,7 +41,8 @@ body.o_portal_wrap {
   background-color: var(--aei-nebula);
 }
 
-h1, h2, h3, h4, h5, h6,
+.o_portal_wrap h1, .o_portal_wrap h2, .o_portal_wrap h3,
+.o_portal_wrap h4, .o_portal_wrap h5, .o_portal_wrap h6,
 .aei-heading {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 600;
