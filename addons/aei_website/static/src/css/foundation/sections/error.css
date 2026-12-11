@@ -1,0 +1,39 @@
+/* error
+   Branded HTTP error pages (400, 403, 404, generic): one centered card inside the AEI chrome. */
+
+.aei-error-section {
+  padding: 96px 0 120px;
+  background: var(--aei-soft);
+}
+
+.aei-error-card {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 40px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--aei-line);
+  border-radius: 20px;
+  box-shadow: 0 18px 48px rgba(21, 42, 75, 0.08);
+}
+
+.aei-error-card h1 {
+  margin: 12px 0 16px;
+  color: var(--aei-ink);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.15;
+}
+
+.aei-error-card p {
+  margin: 0 0 28px;
+  color: var(--aei-muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.aei-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}

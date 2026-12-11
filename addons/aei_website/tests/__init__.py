@@ -1,4 +1,5 @@
 from . import test_account_and_contact
+from . import test_branding_guard
 from . import test_checkout_confirm_and_cart
 from . import test_checkout_flow
 from . import test_checkout_pricing_settings
@@ -10,6 +11,7 @@ from . import test_landing_offers
 from . import test_landing_dialogs
 from . import test_plan_pricing
 from . import test_plan_product_config
+from . import test_portal_and_errors
 from . import test_pricing_page
 from . import test_static_rules
 from . import test_white_label
