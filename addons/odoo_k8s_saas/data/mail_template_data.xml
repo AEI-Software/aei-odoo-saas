@@ -6,7 +6,7 @@
         <record id="email_template_saas_credentials" model="mail.template">
             <field name="name">SaaS: Credenciales de Acceso</field>
             <field name="model_id" ref="odoo_k8s_saas.model_saas_instance"/>
-            <field name="subject">¡Tu sistema Odoo está listo! — Credenciales de acceso</field>
+            <field name="subject">¡Tu sistema AEI está listo! — Credenciales de acceso</field>
             <!-- object.env.company / user depend on the request's resolved user context, which
                  is EMPTY when this template is sent from the auth='none' portal webhook
                  (controllers/webhook.py uses request.env(su=True) with no logged-in user, so
@@ -22,14 +22,14 @@
     <table width="600" style="margin: 20px auto; font-family: Arial, sans-serif; border-collapse: collapse;">
         <tr>
             <td style="background-color: #1A2238; padding: 20px; color: #fff; text-align: center; border-radius: 8px 8px 0 0;">
-                <h1 style="margin: 0; font-size: 22px;">&#127881; ¡Tu sistema Odoo está listo!</h1>
+                <h1 style="margin: 0; font-size: 22px;">&#127881; ¡Tu sistema AEI está listo!</h1>
             </td>
         </tr>
         <tr>
             <td style="padding: 30px; background-color: #f9f9f9; border: 1px solid #ddd;">
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
-                <p>Tu sistema Odoo ya está aprovisionado y funcionando.
+                <p>Tu sistema AEI ya está aprovisionado y funcionando.
                 Aquí tienes todo lo necesario para empezar:</p>
 
                 <table style="width: 100%; margin: 20px 0; border-collapse: collapse; border: 1px solid #ddd;">
