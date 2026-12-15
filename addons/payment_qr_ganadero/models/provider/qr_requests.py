@@ -2,17 +2,16 @@
 """Outbound QR generation, status check, and daily transactions (Points 3, 4, and 5)."""
 
 import base64
-from datetime import datetime, timedelta
-import logging
-import requests
+from datetime import datetime
 
 from odoo import _, models
 from odoo.exceptions import ValidationError
 
-_logger = logging.getLogger(__name__)
+from .bank_formats import (
+    default_expiration_date, demo_qr_id, is_valid_ddmmyyyy, sanitize_gloss, strip_image_prefix,
+)
 
 _MAX_AMOUNT_BOB = 69000.00
-_BASE_SERVICE_PATH = '/ws-servicio-codigo-qr-empresas/service/v1/qrcode'
 
 _DEMO_QR_SVG = """\
 <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
@@ -40,43 +39,69 @@ class PaymentProviderGanaderoQrRequests(models.Model):
     ):
         """Generate a payment QR via Point 3 (/qrcode/collections) or return demo SVG in test mode."""
         self.ensure_one()
-        numeric_amount = round(float(amount), 2)
-        if currency_name == 'BOB' and numeric_amount > _MAX_AMOUNT_BOB:
-            raise ValidationError(
-                _('QR Banco Ganadero: el monto (%.2f Bs) supera el máximo permitido de 69.000,00 Bs.')
-                % numeric_amount
-            )
-        if currency_name not in ('BOB', 'USD'):
-            raise ValidationError(
-                _('QR Banco Ganadero: moneda %s no soportada (solo BOB o USD).') % currency_name
-            )
-
+        numeric_amount, single_use_flag = self._qr_ganadero_validate_qr_request(
+            amount, currency_name, expiration_date, single_use
+        )
         if self.state == 'test':
             suffix = reference or datetime.now().strftime('%H%M%S')
             return {
                 'result': 'COD000',
                 'message': 'Modo Demo Banco Ganadero',
-                'qrId': f'TEST-{suffix}'[:20],
+                'qrId': demo_qr_id(suffix),
                 'qrImage': _DEMO_QR_B64,
             }
 
         token = self._qr_ganadero_get_token()
-        if not expiration_date:
-            expiration_date = (datetime.now() + timedelta(days=1)).strftime('%d%m%Y')
-
         # Point 8 requires all keys to be present in the JSON payload even if optional.
         api_key = ''.join((self.qr_ganadero_api_key or '').split())
         payload = {
             'accountReference': (self.qr_ganadero_account_ref or '').strip()[:20],
             'amount': numeric_amount,
             'currency': currency_name,
-            'gloss': (gloss or '')[:60],
-            'expirationDate': expiration_date,
-            'singleUse': int(single_use),
+            'gloss': sanitize_gloss(gloss),
+            'expirationDate': expiration_date or default_expiration_date(),
+            'singleUse': single_use_flag,
             'userName': (self.qr_ganadero_username or '').strip()[:50],
             'apiKey': api_key,
         }
-        return self._qr_ganadero_post_with_jwt('/collections', token, payload)
+        reply = self._qr_ganadero_post_with_jwt('/collections', token, payload)
+        return self._qr_ganadero_clean_qr_reply(reply)
+
+    @staticmethod
+    def _qr_ganadero_validate_qr_request(amount, currency_name, expiration_date, single_use):
+        """Validate the Point 3 inputs and return (rounded amount, singleUse flag); fail before any HTTP call."""
+        numeric_amount = round(float(amount), 2)
+        if numeric_amount <= 0:
+            raise ValidationError(_('QR Banco Ganadero: el monto debe ser mayor a cero.'))
+        if currency_name not in ('BOB', 'USD'):
+            raise ValidationError(
+                _('QR Banco Ganadero: moneda %s no soportada (solo BOB o USD).') % currency_name
+            )
+        if currency_name == 'BOB' and numeric_amount > _MAX_AMOUNT_BOB:
+            raise ValidationError(
+                _('QR Banco Ganadero: el monto (%.2f Bs) supera el máximo permitido de 69.000,00 Bs.')
+                % numeric_amount
+            )
+        if expiration_date and not is_valid_ddmmyyyy(expiration_date):
+            raise ValidationError(_('QR Banco Ganadero: la fecha de vencimiento debe tener formato ddmmyyyy.'))
+        try:
+            single_use_flag = int(single_use)
+        except (TypeError, ValueError):
+            single_use_flag = None
+        if single_use_flag not in (0, 1):
+            raise ValidationError(_('QR Banco Ganadero: singleUse debe ser 0 o 1.'))
+        return numeric_amount, single_use_flag
+
+    @staticmethod
+    def _qr_ganadero_clean_qr_reply(reply):
+        """Return the bank reply with a bare base64 image; COD000 without qrId or image is an error."""
+        qr_id = (reply.get('qrId') or '').strip()
+        image = strip_image_prefix(reply.get('qrImage'))
+        if not qr_id or not image:
+            raise ValidationError(
+                _('QR Banco Ganadero: el banco respondió COD000 sin qrId o sin imagen del QR.')
+            )
+        return dict(reply, qrId=qr_id, qrImage=image)
 
     def _qr_ganadero_get_status(self, qr_id):
         """Query order status by qrId via Point 5 (/qrcode/status)."""
@@ -113,47 +138,3 @@ class PaymentProviderGanaderoQrRequests(models.Model):
             'apiKey': api_key,
         }
         return self._qr_ganadero_post_with_jwt('/transactions', token, payload)
-
-    def _qr_ganadero_post_with_jwt(self, sub_path, token, payload, raise_on_error=True):
-        """Send an authenticated POST request to Banco Ganadero QR endpoints."""
-        self.ensure_one()
-        base_url = (self.qr_ganadero_base_url or '').rstrip('/')
-        url = f'{base_url}{_BASE_SERVICE_PATH}{sub_path}'
-        api_key = ''.join((self.qr_ganadero_api_key or '').split())
-        headers = {
-            'Authorization': f'Bearer {token}',
-            'X-Api-Key': api_key,
-            'Content-Type': 'application/json',
-        }
-        try:
-            resp = requests.post(
-                url,
-                headers=headers,
-                json=payload,
-                timeout=15,
-                verify=bool(self.qr_ganadero_ssl_verify),
-            )
-            resp.raise_for_status()
-            data = resp.json() if resp.content else {}
-        except requests.exceptions.RequestException as exc:
-            _logger.error('QR Banco Ganadero: error HTTP en %s: %s', sub_path, type(exc).__name__)
-            if raise_on_error:
-                raise ValidationError(
-                    _('Error de comunicación con Banco Ganadero en %s.') % sub_path
-                ) from exc
-            return {}
-        except ValueError as exc:
-            _logger.warning('QR Banco Ganadero: %s devolvió una respuesta que no es JSON.', sub_path)
-            if raise_on_error:
-                raise ValidationError(
-                    _('El Banco Ganadero devolvió una respuesta inesperada en %s.') % sub_path
-                ) from exc
-            return {}
-
-        if raise_on_error and (data.get('result') or '').strip() != 'COD000':
-            raise ValidationError(
-                _('QR Banco Ganadero (%s): %s')
-                % (data.get('result', 'ERR'), data.get('message', 'Error en servicio QR'))
-            )
-        return data
-

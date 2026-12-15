@@ -2,7 +2,7 @@
 # Manifest for the Banco Ganadero QR Empresarial v1.17.4 payment provider.
 {
     'name': 'Payment Provider: QR Banco Ganadero',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'category': 'Accounting/Payment Providers',
     'summary': 'Pago por QR Empresarial v1.17.4 — Banco Ganadero (Bolivia)',
     'description': """

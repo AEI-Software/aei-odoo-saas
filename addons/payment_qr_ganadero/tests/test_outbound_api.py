@@ -41,7 +41,7 @@ class TestGanaderoOutboundApi(TransactionCase):
             'message': 'Resultado satisfactorio',
             'token': 'jwt-banco-ganadero-123',
         }
-        with patch('requests.post', return_value=mock_resp) as mocked_post:
+        with patch('requests.Session.post', return_value=mock_resp) as mocked_post:
             token1 = self.provider._qr_ganadero_get_token()
             token2 = self.provider._qr_ganadero_get_token()
             self.assertEqual(token1, 'jwt-banco-ganadero-123')
@@ -64,7 +64,7 @@ class TestGanaderoOutboundApi(TransactionCase):
             'qrId': 'QR9876543210',
             'qrImage': 'iVBORw0KGgoAAAANSUhEUgAAAAUA',
         }
-        with patch('requests.post', return_value=mock_resp) as mocked_post:
+        with patch('requests.Session.post', return_value=mock_resp) as mocked_post:
             res = self.provider._qr_ganadero_generate_qr(
                 amount=349.00,
                 currency_name='BOB',
@@ -90,7 +90,7 @@ class TestGanaderoOutboundApi(TransactionCase):
     def test_s3_demo_mode_generates_svg_without_http(self):
         """S3: In test mode, QR generation returns demo SVG without calling the bank."""
         self.provider.write({'state': 'test'})
-        with patch('requests.post') as mocked_post:
+        with patch('requests.Session.post') as mocked_post:
             data = self.provider._qr_ganadero_generate_qr(
                 amount=349.00,
                 currency_name='BOB',
@@ -130,7 +130,7 @@ class TestGanaderoOutboundApi(TransactionCase):
             'payHour': '16:30',
             'transactionNumber': 1234567890,
         }
-        with patch('requests.post', return_value=mock_resp):
+        with patch('requests.Session.post', return_value=mock_resp):
             self.env['payment.transaction']._cron_qr_ganadero_poll_pending()
         self.assertEqual(tx.state, 'done')
         self.assertEqual(tx.qr_ganadero_transaction_id, '1234567890')

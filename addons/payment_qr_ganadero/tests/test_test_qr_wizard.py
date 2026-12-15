@@ -36,8 +36,8 @@ class TestGanaderoTestQr(GanaderoProviderMixin, TransactionCase):
         ))
 
     def _generate(self, wizard, collections=QR_OK):
-        """Run the wizard against the fake bank; return the mocked requests.post."""
-        with patch('requests.post', side_effect=fake_bank(access=ACCESS_OK, collections=collections)) as post:
+        """Run the wizard against the fake bank; return the mocked Session.post."""
+        with patch('requests.Session.post', side_effect=fake_bank(access=ACCESS_OK, collections=collections)) as post:
             wizard.action_generate()
         return post
 
@@ -51,7 +51,7 @@ class TestGanaderoTestQr(GanaderoProviderMixin, TransactionCase):
         self.assertFalse(tx.sale_order_ids)
         body = post.call_args.kwargs['json']
         self.assertEqual(body['accountReference'], self.provider.qr_ganadero_account_ref)
-        self.assertEqual(body['gloss'], 'PRUEBA-AEI')
+        self.assertEqual(body['gloss'], 'PRUEBA AEI')
         self.assertEqual(body['amount'], 1.0)
         self.assertEqual(base64.b64decode(wizard.qr_file), PNG_BYTES)
         self.assertTrue(wizard.qr_filename.endswith('.png'))
@@ -59,7 +59,7 @@ class TestGanaderoTestQr(GanaderoProviderMixin, TransactionCase):
     def test_q2_demo_mode_does_not_call_the_bank_and_names_the_file_svg(self):
         self.provider.state = 'test'
         wizard = self._wizard()
-        with patch('requests.post') as post:
+        with patch('requests.Session.post') as post:
             wizard.action_generate()
         post.assert_not_called()
         self.assertTrue(wizard.qr_filename.endswith('.svg'))

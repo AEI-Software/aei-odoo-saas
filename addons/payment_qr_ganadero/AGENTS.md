@@ -36,6 +36,15 @@ This file adds the rules specific to this module.
     HS256 signature and `exp` check. Must be **idempotent** on `qrId` (repeated notification
     returns `COD000` without double confirmation).
 - The simulate route (`/payment/qr_ganadero/simulate`) only works when `provider.state == 'test'`.
+- `/login` and `/payments` only answer while the provider is `enabled` (never in demo `test` mode),
+  are rate-limited per address (`controllers/bank_rate_limit.py`, plus Traefik `qr-bank-ratelimit`
+  and the Cloudflare rule) and log every rejected attempt without credentials or tokens.
+- `/payments` locks the transaction row before confirming; cancelled or errored transactions are
+  never confirmed and a different `transactionId` on a closed payment only logs a warning.
+- Outbound calls go through `models/provider/bank_http_client.py` (shared session, 3 s connect /
+  8 s read). The bank token lives 5 minutes: cache it by its `exp` claim and renew once on HTTP 401/500.
+- `gloss` is sanitized to letters, digits and spaces; dates use the Bolivia calendar; a `qrId` is
+  unique per transaction (partial unique index).
 - Never log tokens, API keys, passwords, or JWT secrets.
 - Every file under `addons/payment_qr_ganadero/` must stay under 200 lines (hard cap 250) and
   keep models inside logic sub-folders (`models/provider/`, `models/transaction/`,
