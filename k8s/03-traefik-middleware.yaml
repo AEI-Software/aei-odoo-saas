@@ -126,3 +126,17 @@ spec:
     burst: 5
     period: 1m
 
+---
+# Rate limiting for the Banco Ganadero inbound endpoints /payment/qr_ganadero/login and
+# /payment/qr_ganadero/payments (HU-10). Reference it from the Odoo ingress router
+# that serves these paths; Odoo also counts attempts per address as a second layer.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: qr-bank-ratelimit
+  namespace: kube-system
+spec:
+  rateLimit:
+    average: 30
+    burst: 20
+    period: 1m
