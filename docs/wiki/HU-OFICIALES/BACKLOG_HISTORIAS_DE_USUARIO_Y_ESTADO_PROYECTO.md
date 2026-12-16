@@ -1,7 +1,7 @@
 # Auditoría Completa del Proyecto y Backlog de Historias de Usuario (`HU-01` a `HU-31`)
 
 - **Proyecto:** AEI Software — Plataforma Odoo 18 SaaS Multi-Tenant + Pasarela QR Banco Ganadero v1.17.4 + MCP Claude (K3s)
-- **Fecha de actualización:** 16/12/2026 (las 28 historias primordiales de `v1.0` fueron reescritas en lenguaje natural de negocio con notas técnicas separadas en bloques plegables; incluye cierre técnico de `HU-09` y `HU-10`, avance de `HU-14`/`HU-20`/`HU-13`, `HU-31` MCP Opción A y calendario objetivo de lanzamiento 08/01/2027)
+- **Fecha de actualización:** 16/12/2026 (las 28 historias primordiales de `v1.0` fueron reescritas en lenguaje natural de negocio con notas técnicas separadas en bloques plegables; incluye cierre técnico de `HU-09` y `HU-10`, avance de `HU-21`/`HU-11A`/`HU-11B`/`HU-12`, avance de `HU-14`/`HU-20`/`HU-13`, `HU-31` MCP Opción A y calendario objetivo de lanzamiento 08/01/2027)
 - **Leyenda de estado para tu Backlog:**
   - `[x]` = **Completado, implementado y verificado en código**
   - `[~]` = **Parcial: hay una base funcional, pero la auditoría encontró huecos verificados (se listan como criterios pendientes)**
@@ -91,7 +91,7 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **HU-18** | **NUEVA** — Respaldos verificables de cada cliente y simulacro de restauración | **10 h** | P0 | `v1.0` | `[ ]` |
 | **HU-19** | **NUEVA** — Pruebas automáticas continuas y estabilidad del servicio ante alta demanda | **14 h** | P1 | `v1.0*` | `[ ]` |
 | **HU-20** | **NUEVA** — Marca blanca total (sin menciones a terceros) y términos legales propios | **10 h** | P1 | `v1.0*` | `[~]` |
-| **HU-21** | **NUEVA** — Banco Ganadero simulado para pruebas completas sin depender del banco | **7 h** | P1 | `v1.0` | `[ ]` |
+| **HU-21** | **NUEVA** — Banco Ganadero simulado para pruebas completas sin depender del banco | **7 h** | P1 | `v1.0` | `[~]` |
 | **HU-22** | **NUEVA** — Rendimiento del sitio público (fuentes, imágenes y consultas repetidas) | **5 h** | P2 | `v1.1` | `[ ]` |
 | **HU-23** | **NUEVA** — Deuda técnica: modularización de los módulos heredados y corrección de dependencias entre capas | **20 h** | Post | `v1.1` | `[ ]` |
 | **HU-24** | **NUEVA** — Ambiente del cliente listo en español de Bolivia con los módulos de su plan y SIAT preinstalado | **10 h** | P0 | `v1.0` | `[ ]` |
@@ -102,9 +102,9 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **HU-29** | **NUEVA** — Habilitación fiscal SIAT: trámites de AEI y del cliente, servicio SBA y activación de la emisión *(después de `v1.0`)* | **12 h** | Post | `v1.1` | `[ ]` |
 | **HU-30** | **NUEVA** — Promesa comercial transparente sobre la facturación SIAT en `v1.0` | **4 h** | P0 | `v1.0` | `[ ]` |
 | **HU-31** | **NUEVA** — Conexión segura del asistente de inteligencia artificial (Claude) con permisos por rol | **6 h** | P1 | `v1.0` | `[ ]` |
-| **SUBTOTAL `v1.0`** | **28 historias para la 1ra versión oficial (46 h cerradas · 90 h parciales · 109 h sin iniciar)** | **245 h** | — | `v1.0` | — |
+| **SUBTOTAL `v1.0`** | **28 historias para la 1ra versión oficial (46 h cerradas · 97 h parciales · 102 h sin iniciar)** | **245 h** | — | `v1.0` | — |
 | **SUBTOTAL `v1.1`** | **5 historias post-producción (0 h cerradas · 7 h parciales · 45 h sin iniciar)** | **52 h** | — | `v1.1` | — |
-| **TOTAL** | **33 historias (HU-11 dividida en 3 y 15 historias nuevas) — 46 h cerradas · 97 h parciales · 154 h sin iniciar** | **297 h** | — | — | — |
+| **TOTAL** | **33 historias (HU-11 dividida en 3 y 15 historias nuevas) — 46 h cerradas · 104 h parciales · 147 h sin iniciar** | **297 h** | — | — | — |
 
 ---
 
@@ -448,11 +448,11 @@ Escenario: Banco Ganadero autentica su sesión y notifica el pago de un código 
 **Criterios de Aceptación:**
 - [x] El sistema puede consultar el estado individual de un código QR en el Banco Ganadero e interpretar si sigue pendiente, si ya fue pagado (confirmando el cobro y guardando el comprobante bancario) o si fue anulado (cancelando la transacción).
 - [x] Existe una revisión automática cada 2 minutos para los cobros QR pendientes generados en las últimas 24 horas.
-- [ ] La tarea automática tiene un nombre claro en español («QR Banco Ganadero: verificar pagos pendientes»), revisa solo medios de pago activos en producción, procesa un lote acotado por turno empezando por los cobros más antiguos sin revisar y aísla los errores para que una falla individual nunca revierta pagos ya confirmados.
-- [ ] Al confirmar un pago mediante esta consulta periódica, se completan de inmediato el pedido, la factura y la activación de la suscripción del cliente, igual que cuando llega el aviso instantáneo del banco.
-- [ ] Si el banco devuelve un estado inesperado o un error de comunicación, el evento queda visible en el historial de la transacción en lugar de ignorarse en silencio.
-- [ ] Consultar al banco no bloquea la atención de otros clientes ni depende de la zona horaria del servidor para respetar el intervalo mínimo de 10 segundos entre consultas de un mismo cobro.
-- [ ] Si más tarde llega una confirmación duplicada o tardía, nunca borra ni sobrescribe el número real de comprobante bancario ya guardado.
+- [x] La tarea automática tiene un nombre claro en español («QR Banco Ganadero: verificar pagos pendientes»), revisa solo medios de pago activos en producción, procesa un lote acotado por turno empezando por los cobros más antiguos sin revisar y aísla los errores para que una falla individual nunca revierta pagos ya confirmados.
+- [x] Al confirmar un pago mediante esta consulta periódica, se completan de inmediato el pedido, la factura y la activación de la suscripción del cliente, igual que cuando llega el aviso instantáneo del banco.
+- [x] Si el banco devuelve un estado inesperado o un error de comunicación, el evento queda visible en el historial de la transacción en lugar de ignorarse en silencio.
+- [x] Consultar al banco no bloquea la atención de otros clientes ni depende de la zona horaria del servidor para respetar el intervalo mínimo de 10 segundos entre consultas de un mismo cobro.
+- [x] Si más tarde llega una confirmación duplicada o tardía, nunca borra ni sobrescribe el número real de comprobante bancario ya guardado.
 - [ ] Todos los escenarios de verificación (pagado, pendiente, anulado, estado desconocido, sesión vencida, respuesta lenta, límite de 24 horas, proveedor deshabilitado y fallos aislados) se validan de extremo a extremo contra el banco simulado (`HU-21`).
 
 **Escenario Gherkin:**
@@ -480,6 +480,7 @@ Escenario: El banco no responde durante la verificación
 > - Liberar el bloqueo `FOR UPDATE SKIP LOCKED` y no retener transacción DB durante la llamada HTTP a `_qr_ganadero_get_status`; comparar `qr_ganadero_last_polled` en UTC (evitar `.timestamp()` sobre `datetime` naive en hora local).
 > - Proteger `qr_ganadero_transaction_id` en `_process_notification_data` para no sobrescribir un comprobante real con `'POLL'` ni con otro valor tardío.
 > - Depende de `HU-09` (renovación de JWT de 5 min, ya cerrada) y se prueba con `HU-21`.
+> - Avance `16/12/2026`: 17 pruebas en `test_status_sync.py` (cron renombrado, solo `enabled`, lote de 50, aislamiento por transacción, post-proceso inmediato, estados inesperados en el historial, bloqueo liberado antes de llamar al banco, límite de 10 s en UTC, `transactionId` protegido). **Pendiente:** escenarios de sesión vencida y de respuesta lenta contra el simulador de forma explícita.
 
 ---
 
@@ -494,8 +495,8 @@ Escenario: El banco no responde durante la verificación
 - [x] Si el cobro se cancela o falla, la pantalla se actualiza automáticamente para ofrecer un QR nuevo o permitir reintentar.
 - [ ] La verificación automática desde el navegador se detiene al vencer la vigencia del QR, espacia los intentos progresivamente y se pausa si el cliente cambia de pestaña (evitando consumo innecesario en pestañas olvidadas).
 - [ ] Si el código QR vence sin pagarse, el cliente ve un mensaje claro en español junto a un botón directo para generar un QR nuevo.
-- [ ] Solo el cliente dueño del pedido (con su sesión activa o un enlace autorizado) puede ver su código QR, consultar el estado de su pago o usar la simulación en modo prueba: ningún tercero puede consultar montos ni estados probando números de pedido ajenos.
-- [ ] Ante intentos inválidos o sin permiso, el sistema responde con un mensaje uniforme que no revela si una referencia de pedido existe o no.
+- [x] Solo el cliente dueño del pedido (con su sesión activa o un enlace autorizado) puede ver su código QR, consultar el estado de su pago o usar la simulación en modo prueba: ningún tercero puede consultar montos ni estados probando números de pedido ajenos.
+- [x] Ante intentos inválidos o sin permiso, el sistema responde con un mensaje uniforme que no revela si una referencia de pedido existe o no.
 - [ ] Al terminar el pago, la redirección automática únicamente lleva a páginas propias del sitio, nunca a enlaces externos.
 - [ ] El control de acceso con y sin autorización y el tope de consultas automáticas están respaldados por pruebas automatizadas.
 
@@ -517,6 +518,7 @@ Escenario: Un tercero no puede consultar un pago ajeno
 > - Brecha IDOR en controladores públicos (`auth='public'`): `/payment/qr_ganadero/display` (`controllers/display_qr.py`), `/payment/qr_ganadero/status` (`controllers/status_polling.py`) y `/payment/qr_ganadero/simulate` (`controllers/simulate_payment.py`) deben exigir `access_token` firmado de la transacción o sesión del dueño (`partner_id` / orden en sesión).
 > - Unificar errores (no distinguir `missing reference` de `transaction not found`).
 > - Pruebas `HttpCase` cubriendo acceso con/sin token y detención de polling al cumplir tope.
+> - Avance `16/12/2026`: rutas `/display`, `/status` y `/simulate` protegidas con `access_token` firmado o sesión del dueño (respuesta uniforme), formulario de renovación del QR, tope de 30 minutos y `access_token` entregados por el servidor (`TestQrRouteAccess`, `TestCheckoutQrWait`). **Pendiente:** el comportamiento del navegador (pausa en pestaña oculta, espaciado progresivo, mensaje de QR vencido, redirección local) está escrito pero no tiene prueba automatizada ni se probó en un navegador real.
 
 ---
 
@@ -557,14 +559,14 @@ Escenario: El administrador financiero concilia los cobros del día
 - [x] Al confirmarse el pago por QR, el sistema confirma automáticamente el pedido, genera y concilia la factura en estado pagado y activa la suscripción.
 - [x] La plataforma crea de forma automática un ambiente privado y aislado para el cliente, con su propia base de datos, contraseña de administrador única, límites de capacidad y dirección web exclusiva.
 - [x] El registro del ambiente del cliente nace vinculado con los recursos del plan contratado.
-- [ ] La dirección web asignada al cliente se genera a partir del **nombre de su empresa** (no del nombre personal), soporta acentos o caracteres especiales limpiándolos correctamente y respeta la longitud máxima permitida.
-- [ ] Cada compra dispara una única creación controlada del ambiente (sin duplicados si el pedido tiene varios productos), y siempre envía el correo de «Ambiente en preparación» en todos los flujos.
-- [ ] Ningún ambiente se crea antes de que exista un pago confirmado: confirmar un pedido manualmente sin factura pagada no levanta ningún ambiente (la prueba gratuita de 15 días es la única excepción).
-- [ ] Cada empresa o cuenta puede activar una sola prueba gratuita de 15 días; un segundo intento se rechaza invitando a contratar un plan.
+- [x] La dirección web asignada al cliente se genera a partir del **nombre de su empresa** (no del nombre personal), soporta acentos o caracteres especiales limpiándolos correctamente y respeta la longitud máxima permitida.
+- [x] Cada compra dispara una única creación controlada del ambiente (sin duplicados si el pedido tiene varios productos), y siempre envía el correo de «Ambiente en preparación» en todos los flujos.
+- [x] Ningún ambiente se crea antes de que exista un pago confirmado: confirmar un pedido manualmente sin factura pagada no levanta ningún ambiente (la prueba gratuita de 15 días es la única excepción).
+- [x] Cada empresa o cuenta puede activar una sola prueba gratuita de 15 días; un segundo intento se rechaza invitando a contratar un plan.
 - [ ] Los planes anuales se facturan con su monto y vigencia anual exactos, sin distorsionar el precio mensual del catálogo.
-- [ ] Los nombres reservados del sistema (como `admin` o `stg`) no pueden ser asignados como subdominio de ningún cliente.
+- [x] Los nombres reservados del sistema (como `admin` o `stg`) no pueden ser asignados como subdominio de ningún cliente.
 - [ ] El estado visible del ambiente refleja siempre su situación real («en preparación», «listo», «detenido» o «con errores») y nunca informa como «en preparación» un ambiente que ya no existe.
-- [ ] Si ocurre un fallo a mitad de la creación del ambiente, todo recurso creado a medias se limpia automáticamente y dos solicitudes simultáneas con el mismo nombre no interfieren entre sí.
+- [x] Si ocurre un fallo a mitad de la creación del ambiente, todo recurso creado a medias se limpia automáticamente y dos solicitudes simultáneas con el mismo nombre no interfieren entre sí.
 - [ ] El envío de la factura en PDF, los correos y la creación del ambiente ocurren de forma desacoplada para no bloquear ni fallar junto con la confirmación contable del pago.
 - [ ] El nombre de cada plan es idéntico en toda la experiencia del cliente: sitio web, portal, correos y contratos (sin mezclar «Advanced» con «Enterprise»).
 
@@ -592,6 +594,7 @@ Escenario: Un cliente intenta activar una segunda prueba gratuita
 > - Aprovisionamiento en K3s: base de datos y rol exclusivos en PostgreSQL, namespace `odoo-<subdominio>`, `Secret` con `APP_ADMIN_PASSWORD` de 16 caracteres (`secrets`), `ResourceQuota`, `LimitRange`, `NetworkPolicy`, `PVC`, `Deployment` Odoo 18 e `Ingress`.
 > - Bugs verificados a resolver: hoy el subdominio usa el nombre de la persona (`saas_instance_name` enviado por el sitio no existe en el modelo), hay dos rutas de aprovisionamiento que pueden duplicar instancias u omitir el correo «Instancia en Preparación», falta límite de 1 prueba gratuita por cuenta/empresa, el plan `Advanced` usa código interno `enterprise` visible en backend/plantillas, faltan reversión ante fallos parciales y bloqueo contra condiciones de carrera en nombres repetidos, y las llamadas HTTP/correos ocurren dentro de la transacción contable en vez de diferirse tras commit.
 > - Lista de subdominios reservados coordinada con `HU-17`; estado `ready` real verificado contra los pods del namespace.
+> - Avance `16/12/2026` (pruebas en verde; `saas_naming`, `saas_provision` y `portal/tests`): subdominio desde la empresa con nombres reservados (modelo y API, HTTP 422), punto único de arranque con correo una sola vez y después del commit, sin ambiente antes del pago, una prueba gratuita por empresa (NIT, o dominio de correo), un ambiente por línea con índice único, estado real del portal (`ready`/`provisioning`/`stopped`/`error`, 404), bloqueo por nombre (HTTP 409) y limpieza ante fallos. **Pendiente:** facturación anual exacta (cantidad 12 con precio mensual; requiere validar la renovación con `subscription_oca`), mostrar en Odoo los estados `detenido` y `con errores` que ya informa el portal, correo de la factura en PDF desacoplado, y revisar el nombre «Advanced» en portal, correos y contratos (hoy solo en backend).
 
 ---
 
@@ -902,12 +905,12 @@ Escenario: Un cliente comparte el enlace del sitio y lee los términos antes de 
 **Para** probar y cerrar todos los flujos de cobro y renovación sin quedar bloqueados esperando respuestas o habilitaciones del banco.
 
 **Criterios de Aceptación:**
-- [ ] En modo de pruebas, la consulta de estado y el resumen de operaciones devuelven respuestas realistas según los cobros generados, en lugar de respuestas vacías o fijas.
-- [ ] El simulador lleva un registro de los códigos QR generados: al simular que un cliente pagó un QR, tanto la consulta de estado como el resumen diario lo reportan inmediatamente como pagado.
+- [x] En modo de pruebas, la consulta de estado y el resumen de operaciones devuelven respuestas realistas según los cobros generados, en lugar de respuestas vacías o fijas.
+- [x] El simulador lleva un registro de los códigos QR generados: al simular que un cliente pagó un QR, tanto la consulta de estado como el resumen diario lo reportan inmediatamente como pagado.
 - [ ] El simulador permite reproducir fallos reales del banco (QR anulado, QR vencido, sesión expirada a los 5 minutos, errores internos, demoras y restricciones de formato) para validar la resistencia del sistema.
-- [ ] El modo simulado tiene candados de seguridad estrictos: solo funciona en ambientes de prueba, muestra un aviso visible de demostración y queda completamente bloqueado en Producción para evitar activar clientes sin pago real.
-- [ ] Las mismas pruebas automáticas de cobro corren contra el simulador hoy y podrán correrse contra el ambiente de pruebas real del banco apenas entregue sus credenciales.
-- [ ] Cada historia de cobro puede distinguirse claramente entre «verificada en simulación» y «certificada contra el banco real», evitando frenar el avance técnico.
+- [x] El modo simulado tiene candados de seguridad estrictos: solo funciona en ambientes de prueba, muestra un aviso visible de demostración y queda completamente bloqueado en Producción para evitar activar clientes sin pago real.
+- [x] Las mismas pruebas automáticas de cobro corren contra el simulador hoy y podrán correrse contra el ambiente de pruebas real del banco apenas entregue sus credenciales.
+- [x] Cada historia de cobro puede distinguirse claramente entre «verificada en simulación» y «certificada contra el banco real», evitando frenar el avance técnico.
 
 **Escenario Gherkin:**
 ```gherkin
@@ -921,6 +924,7 @@ Escenario: Probar la confirmación automática y activación sin conexión al ba
 > - Implementar libro de pagos simulados cuando `provider.state == 'test'` respondiendo con el esquema v1.17.4 (`COD000`, `orderState`, `payday`, `transactionNumber`, `orders`) en `/qrcode/status` y `/qrcode/transactions`, además de disparar notificaciones webhook entrantes simuladas.
 > - Reproducir fallos y peculiaridades del sandbox real del banco: `orderState` 1/2/3/5, expiración JWT a 5 min, `HTTP 500` ante guion en `gloss`, latencia alta.
 > - Bloquear la simulación por variable de entorno en Producción (coordinado con `HU-17`) y mostrar rótulo de modo demo.
+> - Avance `16/12/2026`: simulador `SimulatedBank` con libro de cobros, escenarios `ok`/`cancelled`/`unknown_state`/`bank_error`/`timeout`, candado `AEI_BANK_SIMULATION=0` y aviso en el formulario; etiquetas `bank_sim` y `bank_real`. **Pendiente:** simular un QR vencido.
 
 ---
 
@@ -1260,6 +1264,7 @@ Escenario: Un ambiente nuevo nace listo para conectar Claude respetando los perm
 | **Avanzadas (`11/12/2026`)** | `HU-14` *(promovida a `v1.0`, P1)*, `HU-20`, `HU-13` | Tras ver la interfaz nativa de Odoo en `/my` durante una prueba real en Staging, el dueño decidió que el cliente nunca debe verla. `HU-14` sube de `v1.1` a `v1.0` (y con el ajuste de `HU-31` a Opción A `6 h`, los subtotales quedan en `v1.0` = 28 historias / 245 h, `v1.1` = 5 historias / 52 h; total 33 historias / 297 h). Se entregó (`aei_website` `18.0.1.10.0`, `odoo_k8s_saas` `18.0.3.4.0`, `odoo_k8s_saas_subscription` `18.0.1.14.0`): portal `/my` con encabezado y pie AEI, páginas de error 400/403/404 y genérica con cromo AEI, `/terms` propio en español, pie sin enlace a `/shop`, correos, términos de suscripción y categoría sin «Odoo» ni «Banco Mercantil», plantilla «Instancia en Preparación» registrada (`HU-13`), migraciones para bases existentes y 9 pruebas nuevas. Pendiente: aprobación legal de `/terms`, colores AEI en correos, textos de `/shop` y rehacer las tarjetas del portal con clases `aei-*`. |
 | **Redacción natural (`16/12/2026`)** | Las 28 historias `v1.0` (`HU-01` a `HU-31`, excluyendo `v1.1`) | Se reescribieron en lenguaje natural de negocio (títulos, historia, criterios de aceptación y escenarios Gherkin) todas las historias primordiales para el despliegue de la primera versión (`v1.0`), separando los detalles técnicos (archivos, endpoints, SQL, infraestructura y pruebas) en bloques plegables `Notas técnicas de implementación` sin perder alcance ni trazabilidad. Las 5 historias post-lanzamiento (`HU-11C`, `HU-16`, `HU-22`, `HU-23`, `HU-29`) permanecen intactas como `v1.1`. |
 | **Avanzadas (`15/12/2026`)** | `HU-09`, `HU-10` | Se cerraron todos los criterios técnicos que no dependen del banco (`payment_qr_ganadero` `18.0.1.2.0`, 63 pruebas en verde): caché del JWT por su `exp` real con renovación ante `401`/`500`, `gloss` saneado, validación de monto, fechas y `singleUse`, hora de Bolivia, imagen sin prefijo duplicado, `qrId` único, timeouts y sesión compartida; webhooks con bloqueo de fila, rechazo de transacciones canceladas, límite de intentos, JWT estricto, credenciales alfanuméricas al guardar y modo `test` rechazado. Siguen abiertos solo los pendientes externos del banco. |
+| **Avanzadas (`16/12/2026`)** | `HU-21`, `HU-11A`, `HU-11B`, `HU-12` | Banco simulado, verificación periódica de pagos, rutas QR protegidas y arranque seguro de ambientes (nombres desde la empresa, reservados, una prueba por empresa, estado real del portal). Cada historia queda en `[~]` con lo pendiente anotado en su bloque técnico. |
 | **Corregidas** | `HU-04`, `HU-06`, tabla `1.2` (Puntos 4 y 5) y encabezados de `HU-01` a `HU-10` | `HU-04` listaba filtros inexistentes (`Comercial`, `RRHH`; los reales son `Finanzas`, `Operación` y `Plataforma`); `HU-06` ahora refleja la pestaña **SaaS Plan**; se corrigieron las columnas de la tabla `1.2` y se alinearon las horas de los encabezados con la tabla. |
 | **Cerradas (`10/12/2026`)** | `HU-05`, `HU-07` *(y código de `HU-08`)* | `HU-05` (`aei_website` `18.0.1.8.0`): `GET /checkout` de solo lectura, pedido aislado por sesión, `POST /checkout/prepare-qr` con CSRF, estado vacío sin planes, descuento anual y cupón con vencimiento desde `ir.config_parameter`, corrección `+15 días` en prueba y suite TDD. `HU-07` (`saas_security_hardening` `18.0.1.1.0`): corrección del cambio de contraseña con token (`not token`), `cr.savepoint()`, reCAPTCHA, headers anti-clickjacking, cookies `Secure/HttpOnly/SameSite` normalizadas con `inspect.signature`, botón submit oculto en token inválido y suite TDD completa (`22/22`). `HU-08` (`aei_website` `18.0.1.9.0`): cerrados los 6 criterios técnicos (`rubro`, `asunto` opcional, anti-CRLF, remitente corporativo, entrega SMTP honesta `503`, anti-spam en 3 capas y TDD); solo resta el criterio externo de clave SMTP en Staging. |
 | **Sin cambios** | `HU-01`, `HU-02`, `HU-03` | Verificadas como completas (`v1.0`). |
