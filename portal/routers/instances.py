@@ -24,6 +24,8 @@ import re
 
 from k8s_utils.manifests import all_manifests, pdb_manifest, PLAN_RESOURCES, BASE_DOMAIN, URL_SCHEME, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_PORT_PRIMARY, GIT_TOKEN, SUPPORT_USER_LOGIN
 from k8s_utils.reserved import is_reserved
+from k8s_utils.status import status_from_info
+from k8s_utils.tenant_lock import TenantBusy, tenant_lock
 from k8s_utils.client import apply_manifest, delete_namespace, get_deployment_status, delete_pdb
 from metrics import record_operation, record_error
 
@@ -219,7 +221,21 @@ def create_instance(req: CreateInstanceRequest, background_tasks: BackgroundTask
     1. Creates a dedicated Postgres role + database.
     2. Applies K8s manifests (namespace, secret, configmap, deployment, …).
     Returns immediately; poll GET /instances/{id} for readiness.
+
+    Two requests for the same name never run together: the second gets HTTP 409.
     """
+    try:
+        with tenant_lock(req.tenant_id, _pg_conn):
+            return _create_instance_locked(req)
+    except TenantBusy as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Tenant '{req.tenant_id}' is already being created. Try again later.",
+        ) from exc
+
+
+def _create_instance_locked(req: CreateInstanceRequest) -> InstanceResponse:
+    """Create the tenant; the caller holds the per-tenant lock."""
     # Guard: reject duplicate tenant IDs immediately
     namespace = f"odoo-{req.tenant_id}"
     from k8s_utils.client import namespace_exists
@@ -241,6 +257,11 @@ def create_instance(req: CreateInstanceRequest, background_tasks: BackgroundTask
         _create_pg_user(pg_user, db_password, db_name)
     except Exception as exc:
         logger.exception("Failed to create Postgres user %s", pg_user)
+        # The role may exist without its database (or the reverse): leave nothing behind.
+        try:
+            _drop_pg_user(pg_user, db_name)
+        except Exception:
+            logger.warning("Rollback: could not drop pg user %s", pg_user)
         raise HTTPException(status_code=500, detail=f"Postgres setup failed: {exc}") from exc
 
     # Step 2 — K8s manifests
@@ -308,7 +329,7 @@ def get_instance(tenant_id: str):
     if info["phase"] == "NotFound":
         raise HTTPException(status_code=404, detail="Instance not found")
 
-    status = "ready" if info["ready"] else "provisioning"
+    status = status_from_info(info)
     user_count = 0
     if status == "ready":
         user_count = _get_user_count(tenant_id)

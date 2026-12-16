@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """HU-12 E2: one entry point starts an environment, and a company gets one free trial."""
 
+from contextlib import nullcontext
 from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
@@ -100,3 +101,40 @@ class TestFreeTrialPerCompany(TransactionCase):
         partner = self._partner('Ana', vat='1023456')
         self.Instance.create({'name': 'p', 'tenant_id': 'acme-pago', 'partner_id': partner.id})
         self.assertFalse(self.Instance._saas_trial_used(partner))
+
+
+@tagged('post_install', '-at_install', 'saas_provision')
+class TestStartAfterCommit(TransactionCase):
+    """HU-12 E3: the portal call and the e-mail wait for the commit of the invoice."""
+
+    def setUp(self):
+        """Create a draft environment."""
+        super().setUp()
+        partner = self.env['res.partner'].create({'name': 'Ana', 'company_name': 'Acme SRL'})
+        self.instance = self.env['saas.instance'].create({
+            'name': 'Acme', 'tenant_id': 'acme-srl', 'partner_id': partner.id,
+        })
+        self.model = type(self.instance)
+
+    def test_a_deferred_start_does_nothing_until_the_commit(self):
+        scheduled = []
+        with patch.object(self.model, 'action_provision') as provision, \
+                patch.object(self.model, '_saas_schedule_after_commit', lambda rec, ids: scheduled.append(ids)):
+            self.instance.with_context(saas_defer_start=True)._saas_start_environment()
+        provision.assert_not_called()
+        self.assertEqual(scheduled, [self.instance.ids])
+        self.assertEqual(self.instance.state, 'draft')
+
+    def test_the_commit_callback_provisions_in_its_own_transaction(self):
+        callback = self.instance._saas_after_commit_callback(self.instance.ids)
+        provision = patch.object(
+            self.model, 'action_provision', autospec=True,
+            side_effect=lambda rec: rec.write({'state': 'provisioning'}),
+        )
+        send = patch.object(type(self.env.ref('odoo_k8s_saas.mail_template_instance_provisioned')), 'send_mail')
+        # A real commit would let the new cursor see the record; here the test cursor stands in for it.
+        new_cursor = patch.object(type(self.env.registry), 'cursor', lambda registry: nullcontext(self.env.cr))
+        with provision as provision_mock, send as send_mock, new_cursor:
+            callback()
+        self.assertEqual((provision_mock.call_count, send_mock.call_count), (1, 1))
+        self.assertEqual(self.instance.state, 'provisioning')

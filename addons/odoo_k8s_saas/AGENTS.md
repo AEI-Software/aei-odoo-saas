@@ -62,6 +62,12 @@ data/mail/         one file per mail template
   `portal/k8s_utils/reserved.py`; a test fails if the two lists differ. `odoo-admin` is production.
 - The plan key `enterprise` is shown to people as **Advanced**.
 - Tests: tag `saas_naming` (Odoo) and `portal/tests` (run from `portal/` with `pytest --import-mode=importlib`).
+- `_saas_start_environment()` runs after the commit (`cr.postcommit`, own cursor): a rolled-back invoice can no
+  longer leave an orphan namespace, and the portal call no longer holds the accounting transaction. Tests run it
+  inline; use context `saas_defer_start=True` to test the deferral.
+- Portal (`portal/`): `GET /instances/{id}` answers `ready` / `provisioning` / `stopped` / `error` and 404 when the
+  namespace is gone; `POST /instances` takes a Postgres advisory lock per name (HTTP 409 if busy) and drops any
+  half-created role/database on failure. Tests: `cd portal && pytest --import-mode=importlib tests`.
 
 ## Memory (Engram)
 Follow the root `AGENTS.md` memory rules. Topic key prefix: `saas-core/odoo_k8s_saas-`.
