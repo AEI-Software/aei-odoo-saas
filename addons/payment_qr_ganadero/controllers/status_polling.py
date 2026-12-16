@@ -18,17 +18,17 @@ class QrGanaderoStatusPollingController(http.Controller):
         auth='public',
         methods=['POST'],
     )
-    def check_status(self, reference=None, **kwargs):
-        """Return current transaction state; query Banco Ganadero at most once every 10s."""
-        if not reference:
-            return {'state': 'error', 'message': 'missing reference'}
+    def check_status(self, reference=None, access_token=None, **kwargs):
+        """Return current transaction state; query Banco Ganadero at most once every 10s.
 
-        tx = request.env['payment.transaction'].sudo().search(
-            [('reference', '=', reference), ('provider_code', '=', 'qr_ganadero')],
-            limit=1,
+        Only the payment's owner or the holder of its signed token gets an answer;
+        every other caller receives the same generic error (HU-11B).
+        """
+        tx = request.env['payment.transaction']._qr_ganadero_find_authorized(
+            reference, access_token, request.env.user,
         )
         if not tx:
-            return {'state': 'error', 'message': 'transaction not found'}
+            return {'state': 'error', 'message': 'not available'}
 
         if tx.state in ('done', 'cancel', 'error'):
             if tx.state == 'done' and not tx.is_post_processed:

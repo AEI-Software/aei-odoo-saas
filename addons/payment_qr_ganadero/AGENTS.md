@@ -57,6 +57,12 @@ This file adds the rules specific to this module.
   8 s read). The bank token lives 5 minutes: cache it by its `exp` claim and renew once on HTTP 401/500.
 - `gloss` is sanitized to letters, digits and spaces; dates use the Bolivia calendar; a `qrId` is
   unique per transaction (partial unique index).
+- **Public QR routes (HU-11B):** `/payment/qr_ganadero/display`, `/status` and `/simulate` only serve the
+  payment's owner (logged in, `tx.partner_id == user.partner_id`) or the holder of its signed
+  `access_token` (`models/transaction/access.py`, same HMAC format as Odoo's payment utils but usable
+  outside a request). Every refusal is the same answer (`not available`; `/display` redirects to
+  `/payment/status`), so a stranger cannot tell a missing reference from someone else's. Browser
+  scripts only follow local paths (`/x`, never `//host`).
 - Never log tokens, API keys, passwords, or JWT secrets.
 - Every file under `addons/payment_qr_ganadero/` must stay under 200 lines (hard cap 250) and
   keep models inside logic sub-folders (`models/provider/`, `models/transaction/`,

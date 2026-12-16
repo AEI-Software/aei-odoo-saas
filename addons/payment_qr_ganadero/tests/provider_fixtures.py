@@ -82,6 +82,11 @@ def fake_bank(**replies):
 class GanaderoProviderMixin:
     """Helpers to configure the QR Ganadero provider and create transactions in tests."""
 
+    @staticmethod
+    def _route_params(tx):
+        """Return the JSON parameters an authorized browser sends to the public QR routes."""
+        return {'reference': tx.reference, 'access_token': tx._qr_ganadero_access_token()}
+
     @classmethod
     def _configure_provider(cls, state='enabled'):
         """Return the module provider in the given state with fake credentials and no cached token."""

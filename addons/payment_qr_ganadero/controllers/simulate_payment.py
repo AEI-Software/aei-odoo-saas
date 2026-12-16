@@ -18,17 +18,16 @@ class QrGanaderoSimulateController(http.Controller):
         auth='public',
         methods=['POST'],
     )
-    def simulate_payment(self, reference=None, **kwargs):
-        """Mark a pending QR Ganadero transaction as done when provider is in test mode."""
-        if not reference:
-            return {'status': 'error', 'message': 'missing reference'}
+    def simulate_payment(self, reference=None, access_token=None, **kwargs):
+        """Mark a pending QR Ganadero transaction as done when provider is in test mode.
 
-        tx = request.env['payment.transaction'].sudo().search(
-            [('reference', '=', reference), ('provider_code', '=', 'qr_ganadero')],
-            limit=1,
+        Requires the payment's signed token or its logged-in owner (HU-11B).
+        """
+        tx = request.env['payment.transaction']._qr_ganadero_find_authorized(
+            reference, access_token, request.env.user,
         )
         if not tx:
-            return {'status': 'error', 'message': 'transaction not found'}
+            return {'status': 'error', 'message': 'not available'}
 
         if tx.provider_id.state != 'test':
             _logger.warning(

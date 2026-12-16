@@ -122,12 +122,31 @@
                          t-att-data-aei-reference="aei_qr.get('reference')"
                          t-att-data-aei-status-url="aei_qr.get('status_url')"
                          t-att-data-aei-done-url="aei_step_done_url"
-                         t-att-data-aei-poll-interval="aei_qr.get('poll_interval_ms')">
+                         t-att-data-aei-poll-interval="aei_qr.get('poll_interval_ms')"
+                         t-att-data-aei-access-token="aei_qr.get('access_token')"
+                         t-att-data-aei-expires-in="aei_qr.get('expires_in')">
                         <span class="aei-status-dot"></span>
                         <div>
                             <strong>Esperando la confirmación del pago</strong>
                             <span>El importe y la referencia QR (<t t-out="aei_qr.get('qr_id', '')"/>) están listos.</span>
                         </div>
+                    </div>
+                    <!-- Shown by checkout_payment_poll.js when the waiting time ends without a payment. -->
+                    <div class="aei-qr-expired" hidden="hidden" role="alert">
+                        <p>
+                            Tu QR venció. Si ya pagaste, tu pago se confirmará automáticamente.
+                            Si no, genera un QR nuevo para continuar.
+                        </p>
+                        <form action="/checkout/prepare-qr" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="plan" t-att-value="aei_plan_param"/>
+                            <input type="hidden" name="cycle" t-att-value="aei_cycle"/>
+                            <input type="hidden" name="coupon" t-att-value="aei_coupon"/>
+                            <input type="hidden" name="renew" value="1"/>
+                            <button type="submit" class="aei-btn aei-btn-primary aei-w100">
+                                Generar un QR nuevo <span aria-hidden="true">↗</span>
+                            </button>
+                        </form>
                     </div>
                     <form t-if="aei_qr.get('is_demo')" action="/checkout/confirm" method="post">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>

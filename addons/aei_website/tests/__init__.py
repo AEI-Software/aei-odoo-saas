@@ -7,6 +7,7 @@ from . import test_checkout_qr_payment
 from . import test_contact_hardening
 from . import test_contact_recipient
 from . import test_landing
+from . import test_checkout_qr_wait
 from . import test_landing_offers
 from . import test_landing_dialogs
 from . import test_plan_pricing

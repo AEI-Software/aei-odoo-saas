@@ -79,6 +79,7 @@ class PaymentTransactionGanadero(models.Model):
 
         return {
             'reference': reference,
+            'access_token': self._qr_ganadero_access_token(),
             'qr_image': qr_image,
             'qr_id': qr_id,
             'amount': amount,

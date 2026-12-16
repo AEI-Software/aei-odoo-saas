@@ -213,7 +213,7 @@ class TestBrowserStatusRoute(StatusSyncMixin, HttpCase):
         tx = self._new_tx('SYNC-030')
         self.bank.pay(tx.qr_ganadero_qr_id)
         with patch.object(type(tx), '_post_process') as post_process:
-            first = self.make_jsonrpc_request('/payment/qr_ganadero/status', {'reference': tx.reference})
+            first = self.make_jsonrpc_request('/payment/qr_ganadero/status', self._route_params(tx))
         self.assertEqual(first['state'], 'done')
         post_process.assert_called_once()
 
@@ -221,6 +221,6 @@ class TestBrowserStatusRoute(StatusSyncMixin, HttpCase):
         self._start_bank()
         tx = self._new_tx('SYNC-031')
         for _attempt in range(3):
-            result = self.make_jsonrpc_request('/payment/qr_ganadero/status', {'reference': tx.reference})
+            result = self.make_jsonrpc_request('/payment/qr_ganadero/status', self._route_params(tx))
         self.assertEqual(result['state'], 'pending')
         self.assertEqual(self._status_calls(), 1)

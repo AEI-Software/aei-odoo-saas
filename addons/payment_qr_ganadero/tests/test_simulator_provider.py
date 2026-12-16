@@ -88,6 +88,6 @@ class TestSimulationRouteLock(GanaderoProviderMixin, HttpCase):
         provider = self._configure_provider(state='test')
         tx = self._create_pending_tx(provider, 'SIM-R-001', qr_id='QRSIM0000000011')
         with patch.dict(os.environ, {'AEI_BANK_SIMULATION': '0'}):
-            result = self.make_jsonrpc_request('/payment/qr_ganadero/simulate', {'reference': tx.reference})
+            result = self.make_jsonrpc_request('/payment/qr_ganadero/simulate', self._route_params(tx))
         self.assertEqual(result['status'], 'error')
         self.assertEqual(tx.state, 'pending')
