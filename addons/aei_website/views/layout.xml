@@ -75,4 +75,16 @@
             <i class="fa fa-check-circle" aria-hidden="true"></i>
         </div>
     </template>
+
+    <!-- Claude MCP announcement badge shared by every published plan card and plan dialog. -->
+    <template id="mcp_badge" name="AEI Software: Claude MCP badge">
+        <div class="aei-mcp-badge">
+            <i class="fa fa-bolt" aria-hidden="true"></i>
+            <div>
+                <strong><t t-out="aei_mcp_title or 'MCP con Claude incluido'"/></strong>
+                <span><t t-out="aei_mcp_subtitle or 'IA conectada · Permisos por rol'"/></span>
+            </div>
+            <i class="fa fa-check-circle" aria-hidden="true"></i>
+        </div>
+    </template>
 </odoo>

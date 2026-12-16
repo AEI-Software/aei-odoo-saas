@@ -27,6 +27,11 @@
                     <t t-set="aei_badge_title" t-value="aei_plan['badge_title']"/>
                     <t t-set="aei_badge_subtitle" t-value="aei_plan['badge_subtitle']"/>
                 </t>
+                <!-- Claude MCP announcement badge matching the plan card configuration. -->
+                <t t-if="aei_plan.get('mcp_enabled')" t-call="aei_website.mcp_badge">
+                    <t t-set="aei_mcp_title" t-value="aei_plan['mcp_title']"/>
+                    <t t-set="aei_mcp_subtitle" t-value="aei_plan['mcp_subtitle']"/>
+                </t>
                 <div class="aei-dialog-summary">
                     <strong>
                         <span data-aei-cycle="monthly">Bs <t t-out="aei_plan['price_label']"/> / mes</span>

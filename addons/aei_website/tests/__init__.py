@@ -11,6 +11,7 @@ from . import test_checkout_qr_wait
 from . import test_environment_rules
 from . import test_landing_offers
 from . import test_landing_dialogs
+from . import test_plan_mcp_announcement
 from . import test_plan_pricing
 from . import test_plan_product_config
 from . import test_portal_and_errors

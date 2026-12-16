@@ -48,7 +48,7 @@ class WebsiteCatalog(models.AbstractModel):
 
     @api.model
     def comparison_rows(self):
-        """Return the 16 rows of the /pricing comparison table in display order."""
+        """Return the comparison rows of the /pricing table in display order."""
         rows = [
             {**module, "footnote": COMPARISON_FOOTNOTES.get(module["id"], False)}
             for module in self.modules()

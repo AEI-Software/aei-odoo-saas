@@ -71,6 +71,7 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **HU-01** | Presentación comercial e identidad visual en la página de inicio | **8 h** | — | `v1.0` | `[x]` |
 | **HU-02** | Comparación transparente de planes de suscripción y capacidades incluidas | **4 h** | — | `v1.0` | `[x]` |
+| **HU-02B** | **NUEVA** — Anuncio visible de integración MCP con Claude en cada plan y comparativa *(subhistoria de HU-02)* | **2 h** | P1 | `v1.0` | `[~]` |
 | **HU-03** | Selector de pago Mensual vs. Anual con cálculo automático de descuento (-20%) | **3 h** | — | `v1.0` | `[x]` |
 | **HU-04** | Consulta detallada de módulos, procesos operativos y matriz comparativa | **7 h** | — | `v1.0` | `[x]` |
 | **HU-05** | Selección de plan y asistente de contratación en 3 pasos | **13 h** | — | `v1.0` | `[x]` |
@@ -102,9 +103,9 @@ El módulo `addons/aei_website` (`v18.0.1.7.0`) está estructurado separando est
 | **HU-29** | **NUEVA** — Habilitación fiscal SIAT: trámites de AEI y del cliente, servicio SBA y activación de la emisión *(después de `v1.0`)* | **12 h** | Post | `v1.1` | `[ ]` |
 | **HU-30** | **NUEVA** — Promesa comercial transparente sobre la facturación SIAT en `v1.0` | **4 h** | P0 | `v1.0` | `[ ]` |
 | **HU-31** | **NUEVA** — Conexión segura del asistente de inteligencia artificial (Claude) con permisos por rol | **6 h** | P1 | `v1.0` | `[ ]` |
-| **SUBTOTAL `v1.0`** | **28 historias para la 1ra versión oficial (46 h cerradas · 97 h parciales · 102 h sin iniciar)** | **245 h** | — | `v1.0` | — |
+| **SUBTOTAL `v1.0`** | **29 historias para la 1ra versión oficial (46 h cerradas · 99 h parciales · 102 h sin iniciar)** | **247 h** | — | `v1.0` | — |
 | **SUBTOTAL `v1.1`** | **5 historias post-producción (0 h cerradas · 7 h parciales · 45 h sin iniciar)** | **52 h** | — | `v1.1` | — |
-| **TOTAL** | **33 historias (HU-11 dividida en 3 y 15 historias nuevas) — 46 h cerradas · 104 h parciales · 147 h sin iniciar** | **297 h** | — | — | — |
+| **TOTAL** | **34 historias (HU-11 dividida en 3, HU-02B y 15 historias nuevas) — 46 h cerradas · 106 h parciales · 147 h sin iniciar** | **299 h** | — | — | — |
 
 ---
 
@@ -162,6 +163,36 @@ Escenario: Cliente compara las capacidades y precios de los tres planes disponib
 
 > [!note]- Notas técnicas de implementación (referencia para desarrollo)
 > - Rutas `/` y `/pricing`; datos dinámicos servidos desde `addons/aei_website/models/plans/product_template.py` y `plan_pricing.py` vinculados a `sale.subscription.template`.
+
+---
+
+### HU-02B: Anuncio visible de integración MCP con Claude en cada plan y comparativa — (2 horas) *(subhistoria de HU-02)*
+
+**Como** Cliente que evalúa los planes de AEI Software en la página principal o en la página de precios,  
+**Quiero** ver destacado en cada servicio (Starter, Pro y Advanced) que incluye la conexión segura por MCP con Claude y control de permisos por rol,  
+**Para** reconocer de inmediato el diferencial de inteligencia artificial incluido en todos los planes y revisar su alcance detallado antes de contratar.
+
+**Criterios de Aceptación:**
+- [x] Cada tarjeta de plan (Starter, Pro y Advanced) en la página principal y en la página de precios muestra el distintivo de integración MCP con Claude con su título y subtítulo de permisos por rol (`16/12/2026`).
+- [x] El equipo comercial puede activar, ocultar o personalizar el título y subtítulo del anuncio MCP en cada plan desde la ficha interna de productos sin tocar código ni alterar la lista editable de características del plan (`16/12/2026`).
+- [x] La ventana «Ver módulos y procesos» de cada plan, la matriz comparativa de la página de precios y la franja de beneficios comunes muestran la conexión IA con Claude (MCP) incluida en los tres planes (`16/12/2026`).
+- [x] El anuncio mantiene la marca blanca de AEI Software, contrasta correctamente tanto en tarjetas claras como en la tarjeta oscura de Advanced, y cuenta con pruebas automatizadas TDD (`16/12/2026`).
+- [ ] Verificación visual en navegador (escritorio y móvil) y alineación del texto final con la entrada en producción de la conexión MCP real (`HU-31`) para no publicar una promesa comercial adelantada.
+
+**Escenario Gherkin:**
+```gherkin
+Escenario: Cliente visualiza el anuncio de MCP con Claude en todos los planes y en la comparativa
+  Dado que el Cliente ingresa a la página principal o a la página de Planes y Precios
+  Cuando revisa las tarjetas de los planes Starter, Pro y Advanced
+  Entonces cada tarjeta muestra el distintivo "MCP con Claude incluido" con "IA conectada · Permisos por rol"
+  Y al abrir "Ver módulos y procesos" o filtrar por "Plataforma" en la comparativa ve el detalle de la conexión IA con Claude incluida en los tres planes
+```
+
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - SDD en `docs/specs/aei-website-mcp-claude-announcement.md`; entregado en `addons/aei_website` `18.0.1.11.0` (`16/12/2026`).
+> - Campos editables por producto en `models/plans/plan_fields.py` (`aei_plan_mcp_enabled`, `aei_plan_mcp_title`, `aei_plan_mcp_subtitle`), defaults en `plan_copy.py`, seed no destructivo en `plan_seed.py`, proyección en `product_template.py` y pestaña `SaaS Plan` en `views/plans/product_plan_form.xml`.
+> - Plantilla compartida `aei_website.mcp_badge` (`views/layout.xml`) usada en `views/home/plan_card.xml` y `views/home/plan_dialogs.xml`; entrada `mcp_claude` (`group: platform`, `level: 0`) en `data/catalog/modules.json` (16 módulos, 17 filas en `/pricing#modulos`); check en `views/pricing/pricing_page.xml`; tokens `--aei-mcp-*` en `tokens.css` y estilos en `foundation/components/badges.css`, `refinements/components/badges.css` y `dialog.css`.
+> - Suite TDD `tests/test_plan_mcp_announcement.py` (5/5 en verde) + `test_static_rules.py` y `test_branding_guard.py` en verde (139/140 en `/aei_website`, única falla preexistente en encabezado de `/pricing`); `structure_gate.py` con 0 violaciones nuevas.
 
 ---
 
@@ -1264,7 +1295,7 @@ Escenario: Un ambiente nuevo nace listo para conectar Claude respetando los perm
 | **Avanzadas (`11/12/2026`)** | `HU-14` *(promovida a `v1.0`, P1)*, `HU-20`, `HU-13` | Tras ver la interfaz nativa de Odoo en `/my` durante una prueba real en Staging, el dueño decidió que el cliente nunca debe verla. `HU-14` sube de `v1.1` a `v1.0` (y con el ajuste de `HU-31` a Opción A `6 h`, los subtotales quedan en `v1.0` = 28 historias / 245 h, `v1.1` = 5 historias / 52 h; total 33 historias / 297 h). Se entregó (`aei_website` `18.0.1.10.0`, `odoo_k8s_saas` `18.0.3.4.0`, `odoo_k8s_saas_subscription` `18.0.1.14.0`): portal `/my` con encabezado y pie AEI, páginas de error 400/403/404 y genérica con cromo AEI, `/terms` propio en español, pie sin enlace a `/shop`, correos, términos de suscripción y categoría sin «Odoo» ni «Banco Mercantil», plantilla «Instancia en Preparación» registrada (`HU-13`), migraciones para bases existentes y 9 pruebas nuevas. Pendiente: aprobación legal de `/terms`, colores AEI en correos, textos de `/shop` y rehacer las tarjetas del portal con clases `aei-*`. |
 | **Redacción natural (`16/12/2026`)** | Las 28 historias `v1.0` (`HU-01` a `HU-31`, excluyendo `v1.1`) | Se reescribieron en lenguaje natural de negocio (títulos, historia, criterios de aceptación y escenarios Gherkin) todas las historias primordiales para el despliegue de la primera versión (`v1.0`), separando los detalles técnicos (archivos, endpoints, SQL, infraestructura y pruebas) en bloques plegables `Notas técnicas de implementación` sin perder alcance ni trazabilidad. Las 5 historias post-lanzamiento (`HU-11C`, `HU-16`, `HU-22`, `HU-23`, `HU-29`) permanecen intactas como `v1.1`. |
 | **Avanzadas (`15/12/2026`)** | `HU-09`, `HU-10` | Se cerraron todos los criterios técnicos que no dependen del banco (`payment_qr_ganadero` `18.0.1.2.0`, 63 pruebas en verde): caché del JWT por su `exp` real con renovación ante `401`/`500`, `gloss` saneado, validación de monto, fechas y `singleUse`, hora de Bolivia, imagen sin prefijo duplicado, `qrId` único, timeouts y sesión compartida; webhooks con bloqueo de fila, rechazo de transacciones canceladas, límite de intentos, JWT estricto, credenciales alfanuméricas al guardar y modo `test` rechazado. Siguen abiertos solo los pendientes externos del banco. |
-| **Avanzadas (`16/12/2026`)** | `HU-21`, `HU-11A`, `HU-11B`, `HU-12` | Banco simulado, verificación periódica de pagos, rutas QR protegidas y arranque seguro de ambientes (nombres desde la empresa, reservados, una prueba por empresa, estado real del portal). Cada historia queda en `[~]` con lo pendiente anotado en su bloque técnico. |
+| **Avanzadas (`16/12/2026`)** | `HU-02B` *(nueva)*, `HU-21`, `HU-11A`, `HU-11B`, `HU-12` | Banco simulado, verificación periódica de pagos, rutas QR protegidas y arranque seguro de ambientes (nombres desde la empresa, reservados, una prueba por empresa, estado real del portal), más la subhistoria `HU-02B` (anuncio editable de MCP con Claude en cada plan y comparativa de `/pricing`, `aei_website` `18.0.1.11.0`). Cada historia queda en `[~]` con lo pendiente anotado en su bloque técnico. |
 | **Corregidas** | `HU-04`, `HU-06`, tabla `1.2` (Puntos 4 y 5) y encabezados de `HU-01` a `HU-10` | `HU-04` listaba filtros inexistentes (`Comercial`, `RRHH`; los reales son `Finanzas`, `Operación` y `Plataforma`); `HU-06` ahora refleja la pestaña **SaaS Plan**; se corrigieron las columnas de la tabla `1.2` y se alinearon las horas de los encabezados con la tabla. |
 | **Cerradas (`10/12/2026`)** | `HU-05`, `HU-07` *(y código de `HU-08`)* | `HU-05` (`aei_website` `18.0.1.8.0`): `GET /checkout` de solo lectura, pedido aislado por sesión, `POST /checkout/prepare-qr` con CSRF, estado vacío sin planes, descuento anual y cupón con vencimiento desde `ir.config_parameter`, corrección `+15 días` en prueba y suite TDD. `HU-07` (`saas_security_hardening` `18.0.1.1.0`): corrección del cambio de contraseña con token (`not token`), `cr.savepoint()`, reCAPTCHA, headers anti-clickjacking, cookies `Secure/HttpOnly/SameSite` normalizadas con `inspect.signature`, botón submit oculto en token inválido y suite TDD completa (`22/22`). `HU-08` (`aei_website` `18.0.1.9.0`): cerrados los 6 criterios técnicos (`rubro`, `asunto` opcional, anti-CRLF, remitente corporativo, entrega SMTP honesta `503`, anti-spam en 3 capas y TDD); solo resta el criterio externo de clave SMTP en Staging. |
 | **Sin cambios** | `HU-01`, `HU-02`, `HU-03` | Verificadas como completas (`v1.0`). |

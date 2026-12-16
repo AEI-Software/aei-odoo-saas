@@ -277,5 +277,19 @@
    "Ayuda y soporte para operar desde el navegador."
   ],
   "extra": []
+ },
+ {
+  "id": "mcp_claude",
+  "title": "Conexión IA con Claude (MCP)",
+  "group": "platform",
+  "level": 0,
+  "icon": "bolt",
+  "summary": "Conecta tu espacio privado con Claude usando permisos controlados por rol.",
+  "processes": [
+   "Activación opt-in por usuario con roles de Solo lectura, Lectura y escritura o Administrador IA.",
+   "Consulta y operación asistida sobre datos comerciales, contables y operativos autorizados.",
+   "Bloqueo automático de acciones críticas de usuarios, permisos, módulos y configuración."
+  ],
+  "extra": []
  }
 ]

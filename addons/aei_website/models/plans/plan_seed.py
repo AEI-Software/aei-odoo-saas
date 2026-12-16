@@ -4,7 +4,14 @@ Idempotent and non-destructive: structural fields are set once, while the plan c
 still empty, and text fields are filled only when empty. Edits made from the product
 form are never overwritten.
 """
-from .plan_copy import DEFAULT_BADGE_SUBTITLE, DEFAULT_BADGE_TITLE, PLAN_COPY, STYLE_BY_CSS
+from .plan_copy import (
+    DEFAULT_BADGE_SUBTITLE,
+    DEFAULT_BADGE_TITLE,
+    DEFAULT_MCP_SUBTITLE,
+    DEFAULT_MCP_TITLE,
+    PLAN_COPY,
+    STYLE_BY_CSS,
+)
 
 # xmlid suffix -> (plan code, display order, module level)
 LAUNCH_PLANS = {
@@ -53,6 +60,10 @@ def seed_plan_fields(env):
             values["aei_plan_badge_title"] = DEFAULT_BADGE_TITLE
         if not product.aei_plan_badge_subtitle:
             values["aei_plan_badge_subtitle"] = DEFAULT_BADGE_SUBTITLE
+        if not product.aei_plan_mcp_title:
+            values["aei_plan_mcp_title"] = DEFAULT_MCP_TITLE
+        if not product.aei_plan_mcp_subtitle:
+            values["aei_plan_mcp_subtitle"] = DEFAULT_MCP_SUBTITLE
         legacy_four = "\n".join(content["highlights"][:-1])
         current_highlights = (product.aei_plan_highlights or "").strip()
         if not current_highlights or current_highlights == legacy_four:

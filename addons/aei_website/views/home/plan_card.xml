@@ -46,6 +46,11 @@
                 <t t-set="aei_badge_title" t-value="aei_plan['badge_title']"/>
                 <t t-set="aei_badge_subtitle" t-value="aei_plan['badge_subtitle']"/>
             </t>
+            <!-- Claude MCP announcement badge, toggled and edited per plan product. -->
+            <t t-if="aei_plan.get('mcp_enabled')" t-call="aei_website.mcp_badge">
+                <t t-set="aei_mcp_title" t-value="aei_plan['mcp_title']"/>
+                <t t-set="aei_mcp_subtitle" t-value="aei_plan['mcp_subtitle']"/>
+            </t>
             <div class="aei-capacity">
                 <span data-plan-users=""><i class="fa fa-users" aria-hidden="true"></i><t t-out="aei_plan['users']"/> usuarios</span>
                 <span data-plan-storage=""><i class="fa fa-database" aria-hidden="true"></i><t t-out="aei_plan['storage_gi']"/> GB</span>
