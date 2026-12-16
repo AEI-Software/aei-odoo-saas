@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shows the bank-query events (unexpected answers, no reply) on the payment transaction form. -->
+<odoo>
+
+    <!-- Read-only history of the Point 5 checks that did not end in a clean answer. -->
+    <record id="payment_transaction_form_qr_ganadero_events" model="ir.ui.view">
+        <field name="name">payment.transaction.form.qr_ganadero.events</field>
+        <field name="model">payment.transaction</field>
+        <field name="inherit_id" ref="payment.payment_transaction_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Consultas al Banco Ganadero"
+                       invisible="provider_code != 'qr_ganadero' or not qr_ganadero_event_log">
+                    <field name="qr_ganadero_event_log" nolabel="1" colspan="2"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

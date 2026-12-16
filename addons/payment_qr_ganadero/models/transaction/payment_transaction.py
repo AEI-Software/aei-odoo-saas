@@ -118,9 +118,10 @@ class PaymentTransactionGanadero(models.Model):
         tx_id = str(notification_data.get('transactionId') or '').strip()
         pay_date = str(notification_data.get('payDate') or '').strip()
         vals = {}
-        if tx_id:
+        # The first bank number and date win: a late or repeated notice never replaces them.
+        if tx_id and not self.qr_ganadero_transaction_id:
             vals['qr_ganadero_transaction_id'] = tx_id
-        if pay_date:
+        if pay_date and not self.qr_ganadero_pay_date:
             vals['qr_ganadero_pay_date'] = pay_date
         if vals:
             self.write(vals)

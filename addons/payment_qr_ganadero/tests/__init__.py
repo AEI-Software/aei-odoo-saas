@@ -12,4 +12,5 @@ from . import test_outbound_qr_payload
 from . import test_outbound_token_ttl
 from . import test_public_routes
 from . import test_simulator_provider
+from . import test_status_sync
 from . import test_test_qr_wizard

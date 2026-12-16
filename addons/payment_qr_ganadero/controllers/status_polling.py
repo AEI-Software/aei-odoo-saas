@@ -1,15 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Frontend status polling controller with PostgreSQL SKIP LOCKED throttle."""
+"""Frontend status polling controller with PostgreSQL throttle."""
 
 import logging
-import time
 
 from odoo import http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
-
-_BANK_POLL_INTERVAL = 10
 
 
 class QrGanaderoStatusPollingController(http.Controller):
@@ -70,44 +67,5 @@ class QrGanaderoStatusPollingController(http.Controller):
             _logger.exception('QR Banco Ganadero: post-proceso diferido al cron ref=%s', tx.reference)
 
     def _poll_bank_if_due(self, tx):
-        """Acquire advisory row lock with SKIP LOCKED and poll Point 5 (/qrcode/status)."""
-        if not tx.qr_ganadero_qr_id:
-            return
-        try:
-            cr = request.env.cr
-            cr.execute(
-                'SELECT id, qr_ganadero_last_polled '
-                'FROM payment_transaction WHERE id = %s FOR UPDATE SKIP LOCKED',
-                (tx.id,),
-            )
-            locked_row = cr.fetchone()
-            if locked_row is None:
-                return
-
-            last_polled_dt = locked_row[1]
-            now_epoch = time.time()
-            last_epoch = (
-                last_polled_dt.timestamp()
-                if last_polled_dt is not None and hasattr(last_polled_dt, 'timestamp')
-                else 0
-            )
-            if now_epoch - last_epoch < _BANK_POLL_INTERVAL:
-                return
-
-            cr.execute(
-                'UPDATE payment_transaction SET qr_ganadero_last_polled = NOW() WHERE id = %s',
-                (tx.id,),
-            )
-            status_data = tx.provider_id._qr_ganadero_get_status(tx.qr_ganadero_qr_id)
-            is_paid, is_cancelled, tx_num, payday = tx._qr_ganadero_is_status_paid(status_data)
-            if is_paid:
-                tx._handle_notification_data('qr_ganadero', {
-                    'qrId': tx.qr_ganadero_qr_id,
-                    'transactionId': tx_num or 'POLL',
-                    'payDate': payday,
-                })
-            elif is_cancelled:
-                tx._set_canceled()
-        except Exception:
-            _logger.exception('QR Banco Ganadero: error en polling de estado ref=%s', tx.reference)
-
+        """Ask the bank at most once every 10 s per transaction, holding no database lock meanwhile."""
+        tx._qr_ganadero_poll_one()

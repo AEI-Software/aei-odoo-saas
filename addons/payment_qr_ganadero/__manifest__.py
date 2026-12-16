@@ -16,6 +16,7 @@
         'security/ir.model.access.csv',
         'views/test_qr_wizard_views.xml',
         'views/payment_provider_views.xml',
+        'views/payment_transaction_views.xml',
         'views/payment_qr_ganadero_templates.xml',
         'data/payment_provider_data.xml',
         'data/ir_cron_poll.xml',

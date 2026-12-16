@@ -14,6 +14,12 @@ This file adds the rules specific to this module.
     **never calls the bank**: to test against the bank QA environment use `state == 'enabled'`
     with the QA base URL (see `docs/specs/payment-qr-ganadero-bank-testing.md`).
   - 3-second frontend status polling and 2-minute fallback cron (`_cron_qr_ganadero_poll_pending`).
+    Both use the single safe check `tx._qr_ganadero_poll_one()` (`models/transaction/status_sync.py`):
+    claim (atomic UPDATE, 10 s throttle in UTC) -> commit -> ask the bank with no DB lock -> apply the
+    answer in a savepoint -> post-process at once. The cron only checks `enabled` providers, the last
+    24 h, in batches of 50 (least recently checked first). Unexpected answers and communication
+    failures are appended to `qr_ganadero_event_log` (visible on the transaction form). The first bank
+    `transactionId`/`payDate` is never overwritten. Spec: `docs/specs/hu11a-status-sync.md`.
     The status route also post-processes a confirmed transaction (`_post_process`), like Odoo's own poll.
   - Diagnostics for the bank certification: "Probar conexión" (`models/provider/connection_check.py`)
     and the "Generar QR de prueba" wizard (`models/diagnostics/test_qr_wizard.py`), which creates a
