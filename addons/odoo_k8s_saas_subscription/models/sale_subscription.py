@@ -11,7 +11,6 @@ Stage transitions:
 """
 import logging
 import os
-import re
 
 import requests
 
@@ -433,7 +432,7 @@ class SaleSubscription(models.Model):
                         saas_product = sol.product_id
                         sub_code = (rec.name or "").lower().replace("/", "-")
                         tenant_id = rec._generate_saas_tenant_id(
-                            rec.partner_id, sub_code)
+                            rec.partner_id, sub_code, sol)
                         # Append version suffix when there are multiple SaaS lines
                         if len(saas_lines) > 1 and saas_product.odoo_version:
                             tenant_id = f"{tenant_id}-{saas_product.odoo_version.replace('.', '')}"
@@ -530,14 +529,14 @@ class SaleSubscription(models.Model):
 
         return res
 
-    def _generate_saas_tenant_id(self, partner, suffix=""):
-        """Generate a URL-safe tenant_id from partner name + suffix."""
-        slug = re.sub(r"[^a-z0-9]+", "-", (partner.name or "tenant").lower()).strip("-")
-        slug = slug[:25].rstrip("-")
-        suffix = re.sub(r"[^a-z0-9]+", "-", suffix).strip("-")
-        if not suffix:
-            suffix = self.env["ir.sequence"].next_by_code("saas.tenant.id") or "001"
-        return f"{slug}-{suffix}"
+    def _generate_saas_tenant_id(self, partner, suffix="", order_line=None):
+        """Return the tenant id of a new environment, named after the customer's company.
+
+        ``suffix`` (the subscription code) is only used when the plain name is taken.
+        """
+        Instance = self.env["saas.instance"]
+        company = Instance._saas_company_name(partner, order_line)
+        return Instance._saas_build_tenant_id(company, suffix)
 
     def _is_saas_category(self, categ, saas_categ):
         """Return True if categ is saas_categ or a child of it."""

@@ -14,7 +14,6 @@ IMPORTANT (Odoo 18):
   ``_compute_payment_state()``, NOT ``write()``.
 """
 import logging
-import re
 
 from odoo import models, fields, api
 
@@ -139,7 +138,7 @@ class AccountMove(models.Model):
                     continue
 
                 # Build tenant_id from partner name
-                tenant_id = self._generate_tenant_id(order.partner_id)
+                tenant_id = self._generate_tenant_id(order.partner_id, line)
 
                 # Find subscription first so subscription_id is flushed at create() time
                 # before _link_subscription() triggers SaleSubscription.write().
@@ -255,11 +254,8 @@ class AccountMove(models.Model):
         return False
 
     @api.model
-    def _generate_tenant_id(self, partner):
-        """Generate a URL-safe tenant_id from partner name + sequence."""
-        slug = re.sub(r"[^a-z0-9]+", "-", (partner.name or "tenant").lower()).strip("-")
-        # Truncate to 30 chars max
-        slug = slug[:30].rstrip("-")
-        # Add a short sequence to avoid collisions
-        seq = self.env["ir.sequence"].next_by_code("saas.tenant.id") or "001"
-        return f"{slug}-{seq}"
+    def _generate_tenant_id(self, partner, order_line=None):
+        """Return the tenant id of a new environment, named after the customer's company."""
+        Instance = self.env["saas.instance"]
+        company = Instance._saas_company_name(partner, order_line)
+        return Instance._saas_build_tenant_id(company)

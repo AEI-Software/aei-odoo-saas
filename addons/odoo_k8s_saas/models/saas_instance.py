@@ -45,7 +45,7 @@ class SaasInstance(models.Model):
         default="draft", required=True, tracking=True,
     )
     plan = fields.Selection(
-        [("starter", "Starter"), ("pro", "Pro"), ("enterprise", "Enterprise")],
+        [("starter", "Starter"), ("pro", "Pro"), ("enterprise", "Advanced")],
         default="starter", required=True,
     )
     storage_gi = fields.Integer(string="Storage (GB)", default=10)
