@@ -131,13 +131,10 @@ Escenario: Visitante recorre la página de inicio y consulta cómo aplica el sis
   Y al desplazarse hacia el final puede abrir cualquiera de las 8 preguntas frecuentes para despejar sus dudas comerciales
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Módulo `addons/aei_website` (`views/homepage.xml` y `views/home/*.xml`): oculta la barra superior nativa (`no_header`/`no_footer`) y renderiza hero, clientes, procesos, perfiles, planes, FAQ y CTA.
-- Interactividad y animaciones bidireccionales en `static/src/js/landing.js` sin Bootstrap ni `innerHTML`.
-- Nota: el criterio sobre el texto de facturación SIAT se ajusta al cerrar `HU-30`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Módulo `addons/aei_website` (`views/homepage.xml` y `views/home/*.xml`): oculta la barra superior nativa (`no_header`/`no_footer`) y renderiza hero, clientes, procesos, perfiles, planes, FAQ y CTA.
+> - Interactividad y animaciones bidireccionales en `static/src/js/landing.js` sin Bootstrap ni `innerHTML`.
+> - Nota: el criterio sobre el texto de facturación SIAT se ajusta al cerrar `HU-30`.
 
 ---
 
@@ -163,11 +160,8 @@ Escenario: Cliente compara las capacidades y precios de los tres planes disponib
   Y visualiza el plan "Advanced" a Bs 1.290 al mes con 50 usuarios, 50 GB de espacio y 10 horas de soporte mensual
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Rutas `/` y `/pricing`; datos dinámicos servidos desde `addons/aei_website/models/plans/product_template.py` y `plan_pricing.py` vinculados a `sale.subscription.template`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Rutas `/` y `/pricing`; datos dinámicos servidos desde `addons/aei_website/models/plans/product_template.py` y `plan_pricing.py` vinculados a `sale.subscription.template`.
 
 ---
 
@@ -195,11 +189,8 @@ Escenario: Cliente activa la modalidad anual para conocer su ahorro en Boliviano
   Y la tarjeta del plan "Pro" actualiza su precio a Bs 519,20 por mes indicando "Ahorras Bs 1.557,60 al año"
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Cálculo en servidor en `addons/aei_website/models/plans/plan_pricing.py` usando el porcentaje configurado (`aei_website.annual_discount_percent`), con conmutación en cliente en `static/src/js/landing.js`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Cálculo en servidor en `addons/aei_website/models/plans/plan_pricing.py` usando el porcentaje configurado (`aei_website.annual_discount_percent`), con conmutación en cliente en `static/src/js/landing.js`.
 
 ---
 
@@ -224,13 +215,10 @@ Escenario: Cliente filtra la matriz comparativa de módulos en la página de pre
   Y al bajar a la sección de reportes visualiza los 7 reportes financieros de Starter y los 8 reportes adicionales de Pro y Advanced
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Página `/pricing` (`#modulos`, `#reportes`), vistas en `addons/aei_website/views/pricing/pricing_page.xml` y `pricing_comparison.xml`, catálogo en `data/catalog/modules.json` y `models/catalog/website_catalog.py`.
-- Modales `<dialog>` y filtros gestionados en `static/src/js/landing.js`.
-- Nota: las referencias comerciales a SIAT se alinean al cerrar `HU-30`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Página `/pricing` (`#modulos`, `#reportes`), vistas en `addons/aei_website/views/pricing/pricing_page.xml` y `pricing_comparison.xml`, catálogo en `data/catalog/modules.json` y `models/catalog/website_catalog.py`.
+> - Modales `<dialog>` y filtros gestionados en `static/src/js/landing.js`.
+> - Nota: las referencias comerciales a SIAT se alinean al cerrar `HU-30`.
 
 ---
 
@@ -259,16 +247,13 @@ Escenario: Cliente selecciona el plan Pro y avanza por los 3 pasos del asistente
   Y una vez que completa el Paso 1 (Cuenta) y el Paso 2 (Datos de su empresa), avanza al Paso 3 donde visualiza el código QR de pago listo para escanear
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Entregado en `aei_website` `18.0.1.8.0` (`10/12/2026`): `controllers/checkout.py`, `models/checkout/website_checkout.py`, `website_checkout_qr.py`, `website_checkout_order.py`, `checkout_pricing_config.py`, `views/checkout/*.xml`.
-- Redirección desde `/shop/cart` hacia `/checkout?plan=<plan>&cycle=<ciclo>&mode=<modo>`; oculta la barra nativa (`YourLogo`).
-- `GET /checkout` es estrictamente de solo lectura; el pedido del checkout queda aislado en sesión sin tocar otros borradores; la creación/reintento del QR corre en `POST /checkout/company` y `POST /checkout/prepare-qr` con `csrf_token`.
-- Sin planes publicados responde HTTP 200 con bloque `.aei-checkout-empty` y enlace a `/contactus`.
-- Parámetros en `ir.config_parameter` editables en **Ajustes → Sitio web**: `aei_website.coupon_code`, `coupon_discount_percent`, `coupon_expires_at` (evaluado en `America/La_Paz`) y `annual_discount_percent`. Datos de empresa guardados en `res.partner`.
-- Suite TDD: `test_checkout_flow.py`, `test_checkout_confirm_and_cart.py`, `test_checkout_pricing_settings.py`, `test_checkout_qr_payment.py` (incluye corrección de prueba gratuita a +15 días en `/checkout/confirm`).
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Entregado en `aei_website` `18.0.1.8.0` (`10/12/2026`): `controllers/checkout.py`, `models/checkout/website_checkout.py`, `website_checkout_qr.py`, `website_checkout_order.py`, `checkout_pricing_config.py`, `views/checkout/*.xml`.
+> - Redirección desde `/shop/cart` hacia `/checkout?plan=<plan>&cycle=<ciclo>&mode=<modo>`; oculta la barra nativa (`YourLogo`).
+> - `GET /checkout` es estrictamente de solo lectura; el pedido del checkout queda aislado en sesión sin tocar otros borradores; la creación/reintento del QR corre en `POST /checkout/company` y `POST /checkout/prepare-qr` con `csrf_token`.
+> - Sin planes publicados responde HTTP 200 con bloque `.aei-checkout-empty` y enlace a `/contactus`.
+> - Parámetros en `ir.config_parameter` editables en **Ajustes → Sitio web**: `aei_website.coupon_code`, `coupon_discount_percent`, `coupon_expires_at` (evaluado en `America/La_Paz`) y `annual_discount_percent`. Datos de empresa guardados en `res.partner`.
+> - Suite TDD: `test_checkout_flow.py`, `test_checkout_confirm_and_cart.py`, `test_checkout_pricing_settings.py`, `test_checkout_qr_payment.py` (incluye corrección de prueba gratuita a +15 días en `/checkout/confirm`).
 
 ---
 
@@ -295,12 +280,9 @@ Escenario: Administrador actualiza el precio de un plan y oculta temporalmente o
   Y el plan "Pro" mostrará automáticamente el nuevo precio de Bs 700 al mes y su nuevo cálculo anual con descuento
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Entregado en `aei_website` `18.0.1.6.0`: pestaña **SaaS Plan** en `product.template`, recursos leídos de `sale.subscription.template` y visibilidad controlada por `is_published`.
-- Filtro y columna «Landing plans» en la vista lista de productos; sincronización idempotente de precios/nombres base al actualizar el módulo.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Entregado en `aei_website` `18.0.1.6.0`: pestaña **SaaS Plan** en `product.template`, recursos leídos de `sale.subscription.template` y visibilidad controlada por `is_published`.
+> - Filtro y columna «Landing plans» en la vista lista de productos; sincronización idempotente de precios/nombres base al actualizar el módulo.
 
 ---
 
@@ -334,15 +316,12 @@ Escenario: Cliente recupera su contraseña desde el enlace de su correo
   Entonces el sistema guarda la nueva clave correctamente y le permite iniciar sesión con ella
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Entregado en `aei_website` (`views/account/login_layout.xml`, `login_forms.xml`, `controllers/public_pages.py`) y `saas_security_hardening` `18.0.1.1.0` (`10/12/2026`).
-- Rutas `/account` → `/web/signup`, `/account?mode=login` → `/web/login`, `/web/reset_password`; botón `.aei-password-toggle` con `.fa-eye` / `.fa-eye-slash` alternando `type="password"` / `type="text"`; protección `csrf_token`.
-- Corrección de restablecimiento: `saas_security_hardening` solo intercepta `POST` sin `token` ni `error` previo, permitiendo delegar el cambio con `token` a `super()` (`do_signup()`); ejecuta `reset_password()` dentro de `cr.savepoint()`, conserva `reset_password_enabled` y `_verify_request_recaptcha_token('password_reset')`, y oculta el botón de envío ante token inválido.
-- Cabeceras `X-Frame-Options: SAMEORIGIN` y `CSP frame-ancestors 'self'`; cookies `session_id` y `frontend_lang` siempre con `Secure`, `HttpOnly` y `SameSite` distinto de `None` (`Lax`/`Strict`) en `FutureResponse` y `Response` (normalizado con `inspect.signature`).
-- Suite TDD (`22/22`): `addons/saas_security_hardening/tests/test_password_reset.py` y `test_cookie_hardening.py`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Entregado en `aei_website` (`views/account/login_layout.xml`, `login_forms.xml`, `controllers/public_pages.py`) y `saas_security_hardening` `18.0.1.1.0` (`10/12/2026`).
+> - Rutas `/account` → `/web/signup`, `/account?mode=login` → `/web/login`, `/web/reset_password`; botón `.aei-password-toggle` con `.fa-eye` / `.fa-eye-slash` alternando `type="password"` / `type="text"`; protección `csrf_token`.
+> - Corrección de restablecimiento: `saas_security_hardening` solo intercepta `POST` sin `token` ni `error` previo, permitiendo delegar el cambio con `token` a `super()` (`do_signup()`); ejecuta `reset_password()` dentro de `cr.savepoint()`, conserva `reset_password_enabled` y `_verify_request_recaptcha_token('password_reset')`, y oculta el botón de envío ante token inválido.
+> - Cabeceras `X-Frame-Options: SAMEORIGIN` y `CSP frame-ancestors 'self'`; cookies `session_id` y `frontend_lang` siempre con `Secure`, `HttpOnly` y `SameSite` distinto de `None` (`Lax`/`Strict`) en `FutureResponse` y `Response` (normalizado con `inspect.signature`).
+> - Suite TDD (`22/22`): `addons/saas_security_hardening/tests/test_password_reset.py` y `test_cookie_hardening.py`.
 
 ---
 
@@ -373,17 +352,14 @@ Escenario: Visitante envía una consulta comercial desde la página de contacto
   Entonces el sistema registra y envía la consulta al equipo comercial y muestra la pantalla confirmando la recepción
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Entregado en `aei_website` `18.0.1.9.0` (`10/12/2026`): `models/contact/website_contact.py`, `contact_rate_limit.py`, `views/contact/contactus.xml`, especificación en `docs/specs/hu08-contact-form.md`.
-- Rutas `/contactus`, `/contactus/submit` (con `csrf_token`) y `/contactus-thank-you`; asunto automático `Consulta comercial — <Rubro>`.
-- Anti-spam en 3 capas: regla Cloudflare (`infra/apply-cf-security-rules.sh`), middleware Traefik `contact-ratelimit` (`k8s/03-traefik-middleware.yaml`), más `_verify_request_recaptcha_token('contactus')`, límite deslizante por IP (HTTP `429`) y campo honeypot.
-- Rechazo de `\r`/`\n` en campos de una línea, escape HTML, `email_from` corporativo y correo del visitante solo en `Reply-To`.
-- `mail.mail` guardado con `auto_delete=False`; intento de entrega SMTP inmediato con respuesta HTTP `503` y log `ERROR` si termina en `state='exception'`.
-- Pendiente externo (actualizado 14/12/2026): por decisión del dueño se configuró Brevo SMTP (`smtp-relay.brevo.com:587` STARTTLS, dominio `aeisoftware.com` autenticado y cron a 5 min en Cruzoil Staging); falta aprobación de cuenta transaccional por soporte de Brevo (error `502 5.7.0`), restaurar `aei_website.contact_recipient` a `ebendek@ribentek.com` y correr `infra/apply-cf-security-rules.sh`.
-- Suite TDD: `addons/aei_website/tests/test_contact_hardening.py`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Entregado en `aei_website` `18.0.1.9.0` (`10/12/2026`): `models/contact/website_contact.py`, `contact_rate_limit.py`, `views/contact/contactus.xml`, especificación en `docs/specs/hu08-contact-form.md`.
+> - Rutas `/contactus`, `/contactus/submit` (con `csrf_token`) y `/contactus-thank-you`; asunto automático `Consulta comercial — <Rubro>`.
+> - Anti-spam en 3 capas: regla Cloudflare (`infra/apply-cf-security-rules.sh`), middleware Traefik `contact-ratelimit` (`k8s/03-traefik-middleware.yaml`), más `_verify_request_recaptcha_token('contactus')`, límite deslizante por IP (HTTP `429`) y campo honeypot.
+> - Rechazo de `\r`/`\n` en campos de una línea, escape HTML, `email_from` corporativo y correo del visitante solo en `Reply-To`.
+> - `mail.mail` guardado con `auto_delete=False`; intento de entrega SMTP inmediato con respuesta HTTP `503` y log `ERROR` si termina en `state='exception'`.
+> - Pendiente externo (actualizado 14/12/2026): por decisión del dueño se configuró Brevo SMTP (`smtp-relay.brevo.com:587` STARTTLS, dominio `aeisoftware.com` autenticado y cron a 5 min en Cruzoil Staging); falta aprobación de cuenta transaccional por soporte de Brevo (error `502 5.7.0`), restaurar `aei_website.contact_recipient` a `ebendek@ribentek.com` y correr `infra/apply-cf-security-rules.sh`.
+> - Suite TDD: `addons/aei_website/tests/test_contact_hardening.py`.
 
 ---
 
@@ -413,17 +389,14 @@ Escenario: Generación de código QR en el Paso 3 del checkout para el plan Star
   Entonces se registra el cobro por Bs 349,00 con su identificador único de QR y se muestra en pantalla la imagen lista para escanear junto a la referencia del pedido
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Módulo `addons/payment_qr_ganadero` (`18.0.1.2.0`, 63/63 pruebas en verde el `15/12/2026`).
-- Punto 2 (`/ws-servicio-codigo-qr-empresas/service/v1/qrcode/access`): cabecera `X-Api-Key` (el gateway rechaza `XApi--Key` del PDF); lectura del `exp` real del JWT (5 min) en `models/provider/token_auth.py` con renovación 30 s antes y reintento único ante `401`/`500` en `bank_transport.py`.
-- Punto 3 (`/ws-servicio-codigo-qr-empresas/service/v1/qrcode/collections`): envía `accountReference`, `amount`, `currency` (`BOB`/`USD`), `gloss` saneado a `[A-Za-z0-9 ]` (`sanitize_gloss`, evita `HTTP 500` por guiones), `expirationDate` en `ddmmyyyy` con hora de Bolivia (`America/La_Paz`), `singleUse` (`0`/`1`), `userName` y `apiKey` (`models/provider/qr_requests.py`, `bank_formats.py`).
-- Imagen QR sin prefijo duplicado `data:image/png;base64,`, error si `COD000` llega sin `qrId` o `qrImage`, e índice único parcial sobre `qr_ganadero_qr_id` (`models/transaction/qr_id_uniqueness.py`).
-- Cliente HTTP compartido con timeouts `(3, 8)` en `models/provider/bank_http_client.py`. Modo `state='test'` devuelve SVG demo `TEST-<referencia>`.
-- Pendiente externo: credenciales oficiales (`URL`, `XApi--Key`, `userName`, `password`, `accountReference`) y pasar `state` a `enabled`.
-- Pruebas TDD: `tests/test_outbound_token_ttl.py` y `tests/test_outbound_qr_payload.py`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Módulo `addons/payment_qr_ganadero` (`18.0.1.2.0`, 63/63 pruebas en verde el `15/12/2026`).
+> - Punto 2 (`/ws-servicio-codigo-qr-empresas/service/v1/qrcode/access`): cabecera `X-Api-Key` (el gateway rechaza `XApi--Key` del PDF); lectura del `exp` real del JWT (5 min) en `models/provider/token_auth.py` con renovación 30 s antes y reintento único ante `401`/`500` en `bank_transport.py`.
+> - Punto 3 (`/ws-servicio-codigo-qr-empresas/service/v1/qrcode/collections`): envía `accountReference`, `amount`, `currency` (`BOB`/`USD`), `gloss` saneado a `[A-Za-z0-9 ]` (`sanitize_gloss`, evita `HTTP 500` por guiones), `expirationDate` en `ddmmyyyy` con hora de Bolivia (`America/La_Paz`), `singleUse` (`0`/`1`), `userName` y `apiKey` (`models/provider/qr_requests.py`, `bank_formats.py`).
+> - Imagen QR sin prefijo duplicado `data:image/png;base64,`, error si `COD000` llega sin `qrId` o `qrImage`, e índice único parcial sobre `qr_ganadero_qr_id` (`models/transaction/qr_id_uniqueness.py`).
+> - Cliente HTTP compartido con timeouts `(3, 8)` en `models/provider/bank_http_client.py`. Modo `state='test'` devuelve SVG demo `TEST-<referencia>`.
+> - Pendiente externo: credenciales oficiales (`URL`, `XApi--Key`, `userName`, `password`, `accountReference`) y pasar `state` a `enabled`.
+> - Pruebas TDD: `tests/test_outbound_token_ttl.py` y `tests/test_outbound_qr_payload.py`.
 
 ---
 
@@ -456,16 +429,13 @@ Escenario: Banco Ganadero autentica su sesión y notifica el pago de un código 
   Entonces el sistema confirma la transacción, responde satisfactoriamente al banco y dispara la facturación y activación del ambiente del cliente
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Entregado en `payment_qr_ganadero` `18.0.1.2.0` (`9fa56d0`) e infraestructura (`f3eceea`) el `15/12/2026`.
-- Punto 6 (`POST /payment/qr_ganadero/login`): `controllers/bank_webhook.py` + `models/provider/inbound_jwt.py`; validación en tiempo constante (`hmac.compare_digest`), credenciales estrictamente alfanuméricas (también al guardar vía `_check_qr_ganadero_inbound_credentials` en `provider_fields.py`), emisión JWT `HS256` (1 h) con códigos `COD000`/`COD001`/`COD002`.
-- Punto 7 (`POST /payment/qr_ganadero/payments`): cabecera `Authorization: Bearer <jwt>` (esquema case-insensitive), validación estricta de cabecera/cuerpo objeto, `exp`/`iat` numéricos (no booleanos), `iat` no futuro, `qrId`/`transactionId`/`payDate`.
-- Concurrencia e idempotencia (`models/provider/inbound_payments.py`): `SELECT ... FOR UPDATE` antes de confirmar; transacciones `cancel`/`error` responden `COD002` y se registran; `transactionId` distinto sobre pago cerrado genera `WARNING`; modo `test` rechazado (solo `state == 'enabled'`).
-- Rate-limit en 3 capas: `controllers/bank_rate_limit.py` (HTTP `429`), middleware Traefik `qr-bank-ratelimit` en `k8s/03-traefik-middleware.yaml` *(pendiente conectar al ingress al desplegar)* y regla en `infra/apply-cf-security-rules.sh`. Logs sin claves ni tokens.
-- Pruebas TDD: `tests/test_inbound_http.py` y `tests/test_inbound_hardening.py` (incluye `alg: none`, firma alterada y token vencido).
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Entregado en `payment_qr_ganadero` `18.0.1.2.0` (`9fa56d0`) e infraestructura (`f3eceea`) el `15/12/2026`.
+> - Punto 6 (`POST /payment/qr_ganadero/login`): `controllers/bank_webhook.py` + `models/provider/inbound_jwt.py`; validación en tiempo constante (`hmac.compare_digest`), credenciales estrictamente alfanuméricas (también al guardar vía `_check_qr_ganadero_inbound_credentials` en `provider_fields.py`), emisión JWT `HS256` (1 h) con códigos `COD000`/`COD001`/`COD002`.
+> - Punto 7 (`POST /payment/qr_ganadero/payments`): cabecera `Authorization: Bearer <jwt>` (esquema case-insensitive), validación estricta de cabecera/cuerpo objeto, `exp`/`iat` numéricos (no booleanos), `iat` no futuro, `qrId`/`transactionId`/`payDate`.
+> - Concurrencia e idempotencia (`models/provider/inbound_payments.py`): `SELECT ... FOR UPDATE` antes de confirmar; transacciones `cancel`/`error` responden `COD002` y se registran; `transactionId` distinto sobre pago cerrado genera `WARNING`; modo `test` rechazado (solo `state == 'enabled'`).
+> - Rate-limit en 3 capas: `controllers/bank_rate_limit.py` (HTTP `429`), middleware Traefik `qr-bank-ratelimit` en `k8s/03-traefik-middleware.yaml` *(pendiente conectar al ingress al desplegar)* y regla en `infra/apply-cf-security-rules.sh`. Logs sin claves ni tokens.
+> - Pruebas TDD: `tests/test_inbound_http.py` y `tests/test_inbound_hardening.py` (incluye `alg: none`, firma alterada y token vencido).
 
 ---
 
@@ -503,16 +473,13 @@ Escenario: El banco no responde durante la verificación
   Entonces ese cobro sigue pendiente, el fallo queda registrado para revisión y los demás cobros continúan verificándose con normalidad
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Punto 5 v1.17.4 (`/ws-servicio-codigo-qr-empresas/service/v1/qrcode/status`): `orderState = 1` (Registrado), `2` (Pagado), `3` (Anulado); cualquier otro estado (ej. `5`) o código distinto de `COD000` debe registrarse sin tragarse en silencio.
-- Archivos a intervenir en `addons/payment_qr_ganadero/`: `data/ir_cron_poll.xml` (renombrar de «poll pending payments» a «QR Banco Ganadero: verificar pagos pendientes»), `models/transaction/transaction_cron.py` (filtrar `provider_id.state == 'enabled'`, lote acotado ordenado por `qr_ganadero_last_polled ASC NULLS FIRST`, aislamiento por transacción con `savepoint`/`commit`), `controllers/status_polling.py` y `models/transaction/payment_transaction.py`.
-- Ejecutar `tx._post_process()` inmediatamente al confirmar tanto en cron como en `_poll_bank_if_due`.
-- Liberar el bloqueo `FOR UPDATE SKIP LOCKED` y no retener transacción DB durante la llamada HTTP a `_qr_ganadero_get_status`; comparar `qr_ganadero_last_polled` en UTC (evitar `.timestamp()` sobre `datetime` naive en hora local).
-- Proteger `qr_ganadero_transaction_id` en `_process_notification_data` para no sobrescribir un comprobante real con `'POLL'` ni con otro valor tardío.
-- Depende de `HU-09` (renovación de JWT de 5 min, ya cerrada) y se prueba con `HU-21`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Punto 5 v1.17.4 (`/ws-servicio-codigo-qr-empresas/service/v1/qrcode/status`): `orderState = 1` (Registrado), `2` (Pagado), `3` (Anulado); cualquier otro estado (ej. `5`) o código distinto de `COD000` debe registrarse sin tragarse en silencio.
+> - Archivos a intervenir en `addons/payment_qr_ganadero/`: `data/ir_cron_poll.xml` (renombrar de «poll pending payments» a «QR Banco Ganadero: verificar pagos pendientes»), `models/transaction/transaction_cron.py` (filtrar `provider_id.state == 'enabled'`, lote acotado ordenado por `qr_ganadero_last_polled ASC NULLS FIRST`, aislamiento por transacción con `savepoint`/`commit`), `controllers/status_polling.py` y `models/transaction/payment_transaction.py`.
+> - Ejecutar `tx._post_process()` inmediatamente al confirmar tanto en cron como en `_poll_bank_if_due`.
+> - Liberar el bloqueo `FOR UPDATE SKIP LOCKED` y no retener transacción DB durante la llamada HTTP a `_qr_ganadero_get_status`; comparar `qr_ganadero_last_polled` en UTC (evitar `.timestamp()` sobre `datetime` naive en hora local).
+> - Proteger `qr_ganadero_transaction_id` en `_process_notification_data` para no sobrescribir un comprobante real con `'POLL'` ni con otro valor tardío.
+> - Depende de `HU-09` (renovación de JWT de 5 min, ya cerrada) y se prueba con `HU-21`.
 
 ---
 
@@ -545,14 +512,11 @@ Escenario: Un tercero no puede consultar un pago ajeno
   Entonces el sistema responde con un mensaje genérico sin revelar monto, imagen del QR ni estado del pago
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Scripts cliente: `addons/aei_website/static/src/js/checkout_payment_poll.js` (agregar tope por vigencia del QR, backoff y pausa con `document.visibilityState`, más UI de QR vencido con botón de reintento) y `addons/payment_qr_ganadero/static/src/js/qr_ganadero_form.js` (validar redirección solo a rutas locales empezando por `/` y no `//`).
-- Brecha IDOR en controladores públicos (`auth='public'`): `/payment/qr_ganadero/display` (`controllers/display_qr.py`), `/payment/qr_ganadero/status` (`controllers/status_polling.py`) y `/payment/qr_ganadero/simulate` (`controllers/simulate_payment.py`) deben exigir `access_token` firmado de la transacción o sesión del dueño (`partner_id` / orden en sesión).
-- Unificar errores (no distinguir `missing reference` de `transaction not found`).
-- Pruebas `HttpCase` cubriendo acceso con/sin token y detención de polling al cumplir tope.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Scripts cliente: `addons/aei_website/static/src/js/checkout_payment_poll.js` (agregar tope por vigencia del QR, backoff y pausa con `document.visibilityState`, más UI de QR vencido con botón de reintento) y `addons/payment_qr_ganadero/static/src/js/qr_ganadero_form.js` (validar redirección solo a rutas locales empezando por `/` y no `//`).
+> - Brecha IDOR en controladores públicos (`auth='public'`): `/payment/qr_ganadero/display` (`controllers/display_qr.py`), `/payment/qr_ganadero/status` (`controllers/status_polling.py`) y `/payment/qr_ganadero/simulate` (`controllers/simulate_payment.py`) deben exigir `access_token` firmado de la transacción o sesión del dueño (`partner_id` / orden en sesión).
+> - Unificar errores (no distinguir `missing reference` de `transaction not found`).
+> - Pruebas `HttpCase` cubriendo acceso con/sin token y detención de polling al cumplir tope.
 
 ---
 
@@ -623,14 +587,11 @@ Escenario: Un cliente intenta activar una segunda prueba gratuita
   Entonces el sistema rechaza la solicitud y la invita a contratar un plan pago
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Módulos `odoo_k8s_saas`, `odoo_k8s_saas_subscription` (`models/sale_subscription.py`, `saas_sale.py`) y orquestador `portal/` (`routers/instances.py`, `k8s_utils/manifests.py`).
-- Aprovisionamiento en K3s: base de datos y rol exclusivos en PostgreSQL, namespace `odoo-<subdominio>`, `Secret` con `APP_ADMIN_PASSWORD` de 16 caracteres (`secrets`), `ResourceQuota`, `LimitRange`, `NetworkPolicy`, `PVC`, `Deployment` Odoo 18 e `Ingress`.
-- Bugs verificados a resolver: hoy el subdominio usa el nombre de la persona (`saas_instance_name` enviado por el sitio no existe en el modelo), hay dos rutas de aprovisionamiento que pueden duplicar instancias u omitir el correo «Instancia en Preparación», falta límite de 1 prueba gratuita por cuenta/empresa, el plan `Advanced` usa código interno `enterprise` visible en backend/plantillas, faltan reversión ante fallos parciales y bloqueo contra condiciones de carrera en nombres repetidos, y las llamadas HTTP/correos ocurren dentro de la transacción contable en vez de diferirse tras commit.
-- Lista de subdominios reservados coordinada con `HU-17`; estado `ready` real verificado contra los pods del namespace.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Módulos `odoo_k8s_saas`, `odoo_k8s_saas_subscription` (`models/sale_subscription.py`, `saas_sale.py`) y orquestador `portal/` (`routers/instances.py`, `k8s_utils/manifests.py`).
+> - Aprovisionamiento en K3s: base de datos y rol exclusivos en PostgreSQL, namespace `odoo-<subdominio>`, `Secret` con `APP_ADMIN_PASSWORD` de 16 caracteres (`secrets`), `ResourceQuota`, `LimitRange`, `NetworkPolicy`, `PVC`, `Deployment` Odoo 18 e `Ingress`.
+> - Bugs verificados a resolver: hoy el subdominio usa el nombre de la persona (`saas_instance_name` enviado por el sitio no existe en el modelo), hay dos rutas de aprovisionamiento que pueden duplicar instancias u omitir el correo «Instancia en Preparación», falta límite de 1 prueba gratuita por cuenta/empresa, el plan `Advanced` usa código interno `enterprise` visible en backend/plantillas, faltan reversión ante fallos parciales y bloqueo contra condiciones de carrera en nombres repetidos, y las llamadas HTTP/correos ocurren dentro de la transacción contable en vez de diferirse tras commit.
+> - Lista de subdominios reservados coordinada con `HU-17`; estado `ready` real verificado contra los pods del namespace.
 
 ---
 
@@ -666,14 +627,11 @@ Escenario: Un usuario sin compra intenta abrir directamente la pantalla de éxit
   Entonces el sistema no muestra "Pago confirmado" ni datos de ningún ambiente y lo devuelve al Paso 1
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Vistas y lógica en `addons/aei_website/views/checkout/checkout_done.xml`, `controllers/checkout.py`, `addons/odoo_k8s_saas` (`18.0.3.4.0`, `mail_template_instance_provisioned` registrada en `__manifest__.py` el `11/12/2026`, `email_template_saas_credentials`).
-- Huecos verificados a cerrar: hoy `/checkout?step=done` lee `plan`, `mode` y fechas de los parámetros de la URL en lugar de la `sale.order` / `sale.subscription` real; sin proveedor de pago configurado asume modo `test` y expone `admin_password` en cada recarga; fuera de local el enlace debe construirse con el dominio HTTPS real (evitar `<subdominio>.localhost:8080`).
-- Seguridad de credenciales: definir con negocio entre enlace de reset one-time o contraseña temporal con cambio obligatorio; purgar el `mail.mail` tras envío (`auto_delete=True`).
-- SMTP productivo: Brevo SMTP configurado en Cruzoil Staging (`14/12/2026`), pendiente activación transaccional de Brevo y configuración equivalente en Producción.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Vistas y lógica en `addons/aei_website/views/checkout/checkout_done.xml`, `controllers/checkout.py`, `addons/odoo_k8s_saas` (`18.0.3.4.0`, `mail_template_instance_provisioned` registrada en `__manifest__.py` el `11/12/2026`, `email_template_saas_credentials`).
+> - Huecos verificados a cerrar: hoy `/checkout?step=done` lee `plan`, `mode` y fechas de los parámetros de la URL en lugar de la `sale.order` / `sale.subscription` real; sin proveedor de pago configurado asume modo `test` y expone `admin_password` en cada recarga; fuera de local el enlace debe construirse con el dominio HTTPS real (evitar `<subdominio>.localhost:8080`).
+> - Seguridad de credenciales: definir con negocio entre enlace de reset one-time o contraseña temporal con cambio obligatorio; purgar el `mail.mail` tras envío (`auto_delete=True`).
+> - SMTP productivo: Brevo SMTP configurado en Cruzoil Staging (`14/12/2026`), pendiente activación transaccional de Brevo y configuración equivalente en Producción.
 
 ---
 
@@ -702,14 +660,11 @@ Escenario: Cliente ingresa a su portal y visualiza su cuenta con la identidad vi
   Y puede consultar sus Suscripciones, Pedidos, Facturas y Tickets de soporte
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Entregado parcialmente el `11/12/2026` en `aei_website` `18.0.1.10.0` (`views/portal/portal_layout.xml`) y `odoo_k8s_saas_subscription` `18.0.1.14.0` (`static/src/css/portal_aei.css`).
-- Hereda `portal.portal_layout` conservando `#wrap.o_portal_wrap` y reemplazando `YourLogo` por `aei_website.header` / `aei_website.footer`; `portal_aei.css` usa variables de `aei_website/tokens.css` con `h1..h6` acotados a `.o_portal_wrap`; eliminada la carga de Google Fonts en `web.layout`.
-- Pendiente: rehacer tarjetas de `portal.portal_my_home` y `portal.portal_docs_entry` (también extendidas por `odoo_k8s_saas_subscription` y `helpdesk_mgmt`) con clases `aei-*` y mover `portal_aei.css` (722 líneas) a `aei_website` respetando `TestStaticRules`.
-- Pruebas `HttpCase`: `addons/aei_website/tests/test_portal_and_errors.py` cubre `/my`, `/my/subscriptions`, `/my/orders`, `/my/invoices` (`/my/tickets` se verifica manualmente en Staging).
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Entregado parcialmente el `11/12/2026` en `aei_website` `18.0.1.10.0` (`views/portal/portal_layout.xml`) y `odoo_k8s_saas_subscription` `18.0.1.14.0` (`static/src/css/portal_aei.css`).
+> - Hereda `portal.portal_layout` conservando `#wrap.o_portal_wrap` y reemplazando `YourLogo` por `aei_website.header` / `aei_website.footer`; `portal_aei.css` usa variables de `aei_website/tokens.css` con `h1..h6` acotados a `.o_portal_wrap`; eliminada la carga de Google Fonts en `web.layout`.
+> - Pendiente: rehacer tarjetas de `portal.portal_my_home` y `portal.portal_docs_entry` (también extendidas por `odoo_k8s_saas_subscription` y `helpdesk_mgmt`) con clases `aei-*` y mover `portal_aei.css` (722 líneas) a `aei_website` respetando `TestStaticRules`.
+> - Pruebas `HttpCase`: `addons/aei_website/tests/test_portal_and_errors.py` cubre `/my`, `/my/subscriptions`, `/my/orders`, `/my/invoices` (`/my/tickets` se verifica manualmente en Staging).
 
 ---
 
@@ -744,17 +699,14 @@ Escenario: Emitir la factura de renovación no cancela los recordatorios de cobr
   Entonces el sistema envía los recordatorios correspondientes y luego suspende el ambiente
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Módulo `addons/odoo_k8s_saas_subscription`: tareas `ir.cron` (`_cron_suspend_overdue`, `_cron_sync_closed_subscriptions`, sincronización de usuarios y cobro de usuarios extra).
-- Causas raíz verificadas (`BUG-09` en `Auditoria-Produccion.md`):
-  - Hoy la mora consulta la fecha de próxima renovación (que se adelanta al emitir la factura antes de cobrarla) y reinicia el nivel de recordatorio sin pago; debe evaluarse sobre facturas vencidas e impagas (`account.move`).
-  - Al pagar facturas de renovación emitidas por correo, la factura no enlaza con `sale.order`; debe resolverse por `account.move.subscription_id` para reactivar el ambiente K8s.
-  - Cierre/cancelación falla con >=2 instancias o instancias en borrador/aprovisionamiento y no purga datos ni registra fecha de cierre.
-- Optimización: evitar N+1 por registro, limitar lote por ejecución, hacer commit/aislamiento al invocar `portal/`, y agregar índices en `saas.instance` (`state`, `subscription_id`, `sale_order_id`, `partner_id`).
-- Certificación previa a `18.0`: validar con `HU-21` y luego con QR real del Banco Ganadero.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Módulo `addons/odoo_k8s_saas_subscription`: tareas `ir.cron` (`_cron_suspend_overdue`, `_cron_sync_closed_subscriptions`, sincronización de usuarios y cobro de usuarios extra).
+> - Causas raíz verificadas (`BUG-09` en `Auditoria-Produccion.md`):
+>   - Hoy la mora consulta la fecha de próxima renovación (que se adelanta al emitir la factura antes de cobrarla) y reinicia el nivel de recordatorio sin pago; debe evaluarse sobre facturas vencidas e impagas (`account.move`).
+>   - Al pagar facturas de renovación emitidas por correo, la factura no enlaza con `sale.order`; debe resolverse por `account.move.subscription_id` para reactivar el ambiente K8s.
+>   - Cierre/cancelación falla con >=2 instancias o instancias en borrador/aprovisionamiento y no purga datos ni registra fecha de cierre.
+> - Optimización: evitar N+1 por registro, limitar lote por ejecución, hacer commit/aislamiento al invocar `portal/`, y agregar índices en `saas.instance` (`state`, `subscription_id`, `sale_order_id`, `partner_id`).
+> - Certificación previa a `18.0`: validar con `HU-21` y luego con QR real del Banco Ganadero.
 
 ---
 
@@ -825,15 +777,12 @@ Escenario: Un cliente no puede leer los datos de otro cliente
   Entonces el sistema bloquea el acceso y no devuelve ningún registro ajeno
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- **Aprovisionador (`portal/`):** rechazar nombres reservados (`admin`, `stg`, `kube-*`) en todas las rutas (hoy `DELETE /api/v1/instances/admin` eliminaría Producción); listas blancas estrictas para `install_modules` (evitar inyección shell), `custom_image` (sin `:latest`), `odoo_version`, `addons_repos`, `storage_gi` y `plan`; comparación de API key en tiempo constante sin valor por defecto; cerrar `/docs`, `/redoc`, `/openapi.json` y `/metrics`; guardar contraseñas en `Secret` (no `ConfigMap` ni respuestas API).
-- **Clúster K3s y PostgreSQL:** RBAC limitado por namespace y entorno (sin `pods/exec` global en respaldos); credenciales y clúster PostgreSQL separados para Staging; `REVOKE ALL ON DATABASE … FROM PUBLIC`; `pg_hba` con TLS y rangos mínimos; `NetworkPolicy` saliente bloqueando rangos privados y Kubernetes API + `podSelector` entrante y etiqueta correcta `app: odoo-admin`; contenedores non-root sin `allowPrivilegeEscalation`; versiones de imagen fijas; `GIT_TOKEN` de mínimo alcance nunca impreso en logs ni `odoo.conf` en stdout; Patroni API, HAProxy stats y etcd autenticados o solo red interna.
-- **Odoo:** restringir lectura a grupo admin en el modelo para `admin_password`, `odoo_conf`, `pod_logs`, claves del banco y secreto JWT; agregar `ir.rule` de portal en `sale.subscription.line` y registros de soporte; verificar permisos de escritura antes de llamar a `portal/`; retirar/desinstalar `payment_qr_mercantil`; bloquear modo `test` y simulación por env var en Producción; rate-limit perimetral en Cloudflare/Traefik para `/contactus/submit`, `/web/session/authenticate` y pagos.
-- **Higiene del repositorio público:** `.secrets.env` con `chmod 600`, excluir `manualBanco.md` y `_debug_user_sync.py` de imagen; rotar la clave PostgreSQL expuesta en `docs/wiki/Roadmap-Audit-v3-P0.md` y 3 commits del historial, validar que la anterior dejó de funcionar, depurar docs y habilitar `gitleaks` sobre historial sin excluir `docs/` ni `infra/`.
-- **Inventario de terceros:** auditar `subscription_oca`, `helpdesk_mgmt`, `muk_*`, `auth_signup_verify_email`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - **Aprovisionador (`portal/`):** rechazar nombres reservados (`admin`, `stg`, `kube-*`) en todas las rutas (hoy `DELETE /api/v1/instances/admin` eliminaría Producción); listas blancas estrictas para `install_modules` (evitar inyección shell), `custom_image` (sin `:latest`), `odoo_version`, `addons_repos`, `storage_gi` y `plan`; comparación de API key en tiempo constante sin valor por defecto; cerrar `/docs`, `/redoc`, `/openapi.json` y `/metrics`; guardar contraseñas en `Secret` (no `ConfigMap` ni respuestas API).
+> - **Clúster K3s y PostgreSQL:** RBAC limitado por namespace y entorno (sin `pods/exec` global en respaldos); credenciales y clúster PostgreSQL separados para Staging; `REVOKE ALL ON DATABASE … FROM PUBLIC`; `pg_hba` con TLS y rangos mínimos; `NetworkPolicy` saliente bloqueando rangos privados y Kubernetes API + `podSelector` entrante y etiqueta correcta `app: odoo-admin`; contenedores non-root sin `allowPrivilegeEscalation`; versiones de imagen fijas; `GIT_TOKEN` de mínimo alcance nunca impreso en logs ni `odoo.conf` en stdout; Patroni API, HAProxy stats y etcd autenticados o solo red interna.
+> - **Odoo:** restringir lectura a grupo admin en el modelo para `admin_password`, `odoo_conf`, `pod_logs`, claves del banco y secreto JWT; agregar `ir.rule` de portal en `sale.subscription.line` y registros de soporte; verificar permisos de escritura antes de llamar a `portal/`; retirar/desinstalar `payment_qr_mercantil`; bloquear modo `test` y simulación por env var en Producción; rate-limit perimetral en Cloudflare/Traefik para `/contactus/submit`, `/web/session/authenticate` y pagos.
+> - **Higiene del repositorio público:** `.secrets.env` con `chmod 600`, excluir `manualBanco.md` y `_debug_user_sync.py` de imagen; rotar la clave PostgreSQL expuesta en `docs/wiki/Roadmap-Audit-v3-P0.md` y 3 commits del historial, validar que la anterior dejó de funcionar, depurar docs y habilitar `gitleaks` sobre historial sin excluir `docs/` ni `infra/`.
+> - **Inventario de terceros:** auditar `subscription_oca`, `helpdesk_mgmt`, `muk_*`, `auth_signup_verify_email`.
 
 ---
 
@@ -865,15 +814,12 @@ Escenario: Restauración de un cliente desde su respaldo
   Entonces la empresa puede iniciar sesión y consultar normalmente tanto sus registros como sus archivos adjuntos
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Corregir ruta real de `filestore` (`/var/lib/odoo/filestore`), activar `set -euo pipefail` y validar tamaño no vacío en cada paso (dump, copia, upload).
-- Incluir tenants suspendidos, `pg_dumpall --globals-only` y política de retención.
-- Subida a almacenamiento S3/externo fuera del mismo Ceph/MinIO del clúster, con TLS verificado y cifrado en reposo/tránsito.
-- Documentar Restore Drill #1 (RTO y RPO medidos).
-- Descarga desde el portal del cliente vía `POST` con `csrf_token` (no `GET`), streaming sin cargar en RAM y límite de descargas concurrentes.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Corregir ruta real de `filestore` (`/var/lib/odoo/filestore`), activar `set -euo pipefail` y validar tamaño no vacío en cada paso (dump, copia, upload).
+> - Incluir tenants suspendidos, `pg_dumpall --globals-only` y política de retención.
+> - Subida a almacenamiento S3/externo fuera del mismo Ceph/MinIO del clúster, con TLS verificado y cifrado en reposo/tránsito.
+> - Documentar Restore Drill #1 (RTO y RPO medidos).
+> - Descarga desde el portal del cliente vía `POST` con `csrf_token` (no `GET`), streaming sin cargar en RAM y límite de descargas concurrentes.
 
 ---
 
@@ -901,16 +847,13 @@ Escenario: Un cambio con una prueba rota no puede publicarse
   Entonces la verificación falla e impide integrar el cambio en la rama principal
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- CI (`.github/workflows/ci-cd.yml` y `ci.yaml`): ejecutar tests Odoo de todos los módulos propios (`aei_website`, `odoo_k8s_saas`, `odoo_k8s_saas_subscription`, `odoo_k8s_saas_support`, `saas_security_hardening`, `payment_qr_ganadero`) y tests de `portal/` en BD descartable; quitar `continue-on-error` de `pip-audit`, `semgrep` y `trivy`; activar `gitleaks` sobre historial; fijar GitHub Actions por SHA; escanear imágenes antes de publicar; hacer que `ci.yaml` espere a `ci-cd.yml`.
-- Corregir test preexistente `TestPricingPage.test_pricing_page_uses_own_chrome_and_renders_heading` (espera `<header id="top">`, ausente con `no_header=True`).
-- Definir `db_maxconn` y límites de memoria/tiempo por tenant coherentes con HAProxy (200 conexiones) y PostgreSQL (hoy un Starter sin `db_maxconn` puede abrir hasta 256).
-- Sondas `liveness`/`startup` en `odoo-admin` y `cloudflared`; `PodDisruptionBudget` compatibles con drenado de nodos.
-- Unificar manifiestos (`k8s/`, `k8s/prod/`, `07-staging.yaml`) y corregir `apply-manifests.sh`.
-- Extender `.github/scripts/structure_gate.py` a `portal/`; escapar `_` en `LIKE 'odoo\_%'` dentro del script de limpieza de bases huérfanas (`gc.py`) y validar lista de bases protegidas.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - CI (`.github/workflows/ci-cd.yml` y `ci.yaml`): ejecutar tests Odoo de todos los módulos propios (`aei_website`, `odoo_k8s_saas`, `odoo_k8s_saas_subscription`, `odoo_k8s_saas_support`, `saas_security_hardening`, `payment_qr_ganadero`) y tests de `portal/` en BD descartable; quitar `continue-on-error` de `pip-audit`, `semgrep` y `trivy`; activar `gitleaks` sobre historial; fijar GitHub Actions por SHA; escanear imágenes antes de publicar; hacer que `ci.yaml` espere a `ci-cd.yml`.
+> - Corregir test preexistente `TestPricingPage.test_pricing_page_uses_own_chrome_and_renders_heading` (espera `<header id="top">`, ausente con `no_header=True`).
+> - Definir `db_maxconn` y límites de memoria/tiempo por tenant coherentes con HAProxy (200 conexiones) y PostgreSQL (hoy un Starter sin `db_maxconn` puede abrir hasta 256).
+> - Sondas `liveness`/`startup` en `odoo-admin` y `cloudflared`; `PodDisruptionBudget` compatibles con drenado de nodos.
+> - Unificar manifiestos (`k8s/`, `k8s/prod/`, `07-staging.yaml`) y corregir `apply-manifests.sh`.
+> - Extender `.github/scripts/structure_gate.py` a `portal/`; escapar `_` en `LIKE 'odoo\_%'` dentro del script de limpieza de bases huérfanas (`gc.py`) y validar lista de bases protegidas.
 
 ---
 
@@ -942,16 +885,13 @@ Escenario: Un cliente comparte el enlace del sitio y lee los términos antes de 
   Y al abrir "Términos y condiciones" desde la contratación lee el documento legal propio de AEI Software en español
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Entregado parcialmente el `07–11/12/2026` en `aei_website` `18.0.1.10.0`, `odoo_k8s_saas` `18.0.3.4.0` y `odoo_k8s_saas_subscription` `18.0.1.14.0`.
-- SEO versionado en `models/pages/page_seo.py` (`/`, `/pricing`, `/contactus`), etiqueta `generator` neutra y ocultamiento de «Powered by Odoo» en `views/white_label.xml`, limpieza de redes en `website_social_accounts.py`.
-- Página `/terms` propia (`controllers/terms.py`, `views/white_label/terms_page.xml`); páginas de error `400`/`403`/`404` y genérica con cromo AEI ocultando trazas fuera de modo debug; pie «Elige tu plan» hacia `/pricing#planes`.
-- Migraciones `post-migrate` actualizando correos, términos de suscripción y categoría (`Odoo-SaaS` → `AEI Software SaaS`, conservando XML ID).
-- Pendiente: aprobación legal de `/terms` + Política de Privacidad, paleta AEI en correos, revisión de textos visibles en `/shop` y títulos en español de `/shop` y `/web/login`.
-- Pruebas: `tests/test_branding_guard.py` y `tests/test_portal_and_errors.py`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Entregado parcialmente el `07–11/12/2026` en `aei_website` `18.0.1.10.0`, `odoo_k8s_saas` `18.0.3.4.0` y `odoo_k8s_saas_subscription` `18.0.1.14.0`.
+> - SEO versionado en `models/pages/page_seo.py` (`/`, `/pricing`, `/contactus`), etiqueta `generator` neutra y ocultamiento de «Powered by Odoo» en `views/white_label.xml`, limpieza de redes en `website_social_accounts.py`.
+> - Página `/terms` propia (`controllers/terms.py`, `views/white_label/terms_page.xml`); páginas de error `400`/`403`/`404` y genérica con cromo AEI ocultando trazas fuera de modo debug; pie «Elige tu plan» hacia `/pricing#planes`.
+> - Migraciones `post-migrate` actualizando correos, términos de suscripción y categoría (`Odoo-SaaS` → `AEI Software SaaS`, conservando XML ID).
+> - Pendiente: aprobación legal de `/terms` + Política de Privacidad, paleta AEI en correos, revisión de textos visibles en `/shop` y títulos en español de `/shop` y `/web/login`.
+> - Pruebas: `tests/test_branding_guard.py` y `tests/test_portal_and_errors.py`.
 
 ---
 
@@ -977,13 +917,10 @@ Escenario: Probar la confirmación automática y activación sin conexión al ba
   Entonces la consulta de estado lo informa como pagado, el resumen del día lo incluye y la suscripción del cliente se activa automáticamente
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Implementar libro de pagos simulados cuando `provider.state == 'test'` respondiendo con el esquema v1.17.4 (`COD000`, `orderState`, `payday`, `transactionNumber`, `orders`) en `/qrcode/status` y `/qrcode/transactions`, además de disparar notificaciones webhook entrantes simuladas.
-- Reproducir fallos y peculiaridades del sandbox real del banco: `orderState` 1/2/3/5, expiración JWT a 5 min, `HTTP 500` ante guion en `gloss`, latencia alta.
-- Bloquear la simulación por variable de entorno en Producción (coordinado con `HU-17`) y mostrar rótulo de modo demo.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Implementar libro de pagos simulados cuando `provider.state == 'test'` respondiendo con el esquema v1.17.4 (`COD000`, `orderState`, `payday`, `transactionNumber`, `orders`) en `/qrcode/status` y `/qrcode/transactions`, además de disparar notificaciones webhook entrantes simuladas.
+> - Reproducir fallos y peculiaridades del sandbox real del banco: `orderState` 1/2/3/5, expiración JWT a 5 min, `HTTP 500` ante guion en `gloss`, latencia alta.
+> - Bloquear la simulación por variable de entorno en Producción (coordinado con `HU-17`) y mostrar rótulo de modo demo.
 
 ---
 
@@ -1062,17 +999,14 @@ Escenario: Cliente contrata el plan Starter y recibe su ambiente listo con SIAT 
   Y al intentar emitir una factura fiscal muestra un aviso claro indicando que la facturación SIAT aún requiere habilitación fiscal
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Evidencia verificada (`09/12/2026`):
-  - En `addons/aei_website/data/saas_plans.xml`, `Starter`, `Pro` y `Advanced` tienen vacíos `install_modules`, `addons_repos_json` y `custom_image`, por lo que `portal/k8s_utils/manifests.py` inicializa hoy solo con `--init=base` sobre `odoo:18.0`.
-  - La imagen oficial `odoo:18.0` incluye `l10n_bo` («Bolivia - Accounting» 2.0).
-  - `AEI-Software/aei-l10n-bo` tiene rama `18.0` (commit `eab3b4b`, 12/08/2026: 16 módulos en `addons/`, más `vendor/`, `vendor-overlay/` y `l10n_bo_accounting_kit_fixes`; auditar dependencias/licencias con Cybrosys).
-  - En `AEI-Software/aei-custom-odoo-images` (`main`, `cc7ef0c`), el horneado (`AEI_L10N_BO_MODULES`, `stage-addons.sh`, `stage-vendor.sh`) hoy solo está en `19.0/`; replicarlo en `18.0/` con tag inmutable GHCR `:18.0-<sha>` o vía `addons_repos_json` con `GIT_TOKEN` de solo lectura.
-  - `l10n_bo_core.service_url` queda vacío tras el primer arranque (base para estado «instalado pero inactivo»).
-- Idioma `es_BO`; incluir `mrp` en Advanced; revisar si `auth_signup_verify_email` está instalado y evitar que bloquee el Paso 1 de `/checkout` ante fallos SMTP.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Evidencia verificada (`09/12/2026`):
+>   - En `addons/aei_website/data/saas_plans.xml`, `Starter`, `Pro` y `Advanced` tienen vacíos `install_modules`, `addons_repos_json` y `custom_image`, por lo que `portal/k8s_utils/manifests.py` inicializa hoy solo con `--init=base` sobre `odoo:18.0`.
+>   - La imagen oficial `odoo:18.0` incluye `l10n_bo` («Bolivia - Accounting» 2.0).
+>   - `AEI-Software/aei-l10n-bo` tiene rama `18.0` (commit `eab3b4b`, 12/08/2026: 16 módulos en `addons/`, más `vendor/`, `vendor-overlay/` y `l10n_bo_accounting_kit_fixes`; auditar dependencias/licencias con Cybrosys).
+>   - En `AEI-Software/aei-custom-odoo-images` (`main`, `cc7ef0c`), el horneado (`AEI_L10N_BO_MODULES`, `stage-addons.sh`, `stage-vendor.sh`) hoy solo está en `19.0/`; replicarlo en `18.0/` con tag inmutable GHCR `:18.0-<sha>` o vía `addons_repos_json` con `GIT_TOKEN` de solo lectura.
+>   - `l10n_bo_core.service_url` queda vacío tras el primer arranque (base para estado «instalado pero inactivo»).
+> - Idioma `es_BO`; incluir `mrp` en Advanced; revisar si `auth_signup_verify_email` está instalado y evitar que bloquee el Paso 1 de `/checkout` ante fallos SMTP.
 
 ---
 
@@ -1107,13 +1041,10 @@ Escenario: Aprobación del pase oficial a Producción v1.0
   Y una compra real de control confirma el pago, emite la factura, envía el correo y entrega el ambiente privado del cliente por HTTPS
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Actualizar `DEPLOY.md`: reemplazar `payment_qr_mercantil` por `payment_qr_ganadero`, cambiar `portal:latest` por `portal:stable` y alinear con `docs/wiki/Branch-Strategy-and-Promotion.md`.
-- Promoción por Pull Request `main` → `18.0` con CI en verde; desplegar `portal:stable` y `odoo-admin` en el clúster de `HU-27` con `QR Banco Ganadero` en `state='enabled'` y simulación deshabilitada por entorno.
-- Verificar en vivo: secretos, certificados, Cloudflare, Grafana/Loki, alertas, SMTP con SPF/DKIM/DMARC y prueba de renovación JWT (>6 min) en punto 5 de la certificación.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Actualizar `DEPLOY.md`: reemplazar `payment_qr_mercantil` por `payment_qr_ganadero`, cambiar `portal:latest` por `portal:stable` y alinear con `docs/wiki/Branch-Strategy-and-Promotion.md`.
+> - Promoción por Pull Request `main` → `18.0` con CI en verde; desplegar `portal:stable` y `odoo-admin` en el clúster de `HU-27` con `QR Banco Ganadero` en `state='enabled'` y simulación deshabilitada por entorno.
+> - Verificar en vivo: secretos, certificados, Cloudflare, Grafana/Loki, alertas, SMTP con SPF/DKIM/DMARC y prueba de renovación JWT (>6 min) en punto 5 de la certificación.
 
 ---
 
@@ -1143,13 +1074,10 @@ Escenario: Una sola versión oficial define lo que se prueba y lo que se desplie
   Y el equipo despliega exactamente esa misma versión en pruebas y luego en Producción
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Situación verificada: `main` (Odoo 18 + PostgreSQL compartido Patroni/HAProxy) y `18.0` divergieron (`12` commits en `main`, `6` propios en `18.0`, fusión limpia sin conflictos); `feat/cloud-portability` tiene `42` commits (Odoo 19, CloudNativePG, pod `agent/` de AEI Assistant) y fusionarla completa generaría conflictos en `CLAUDE.md`, `addons/odoo_k8s_saas/models/saas_sale.py` y `portal/k8s_utils/manifests.py`.
-- Acción: revisar los 6 commits de `18.0`, promover `main` → `18.0` por PR, etiquetar/archivar `feat/cloud-portability` portando selectivamente solo infraestructura útil para `HU-27` (inventario por entorno, Longhorn, S3 genérico).
-- Actualizar `docs/wiki/Branch-Strategy-and-Promotion.md`, `CLAUDE.md` y `DEPLOY.md`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Situación verificada: `main` (Odoo 18 + PostgreSQL compartido Patroni/HAProxy) y `18.0` divergieron (`12` commits en `main`, `6` propios en `18.0`, fusión limpia sin conflictos); `feat/cloud-portability` tiene `42` commits (Odoo 19, CloudNativePG, pod `agent/` de AEI Assistant) y fusionarla completa generaría conflictos en `CLAUDE.md`, `addons/odoo_k8s_saas/models/saas_sale.py` y `portal/k8s_utils/manifests.py`.
+> - Acción: revisar los 6 commits de `18.0`, promover `main` → `18.0` por PR, etiquetar/archivar `feat/cloud-portability` portando selectivamente solo infraestructura útil para `HU-27` (inventario por entorno, Longhorn, S3 genérico).
+> - Actualizar `docs/wiki/Branch-Strategy-and-Promotion.md`, `CLAUDE.md` y `DEPLOY.md`.
 
 ---
 
@@ -1179,14 +1107,11 @@ Escenario: Un cliente nuevo se crea y opera en el entorno dedicado de Producció
   Entonces su ambiente privado se crea en Producción, sus respaldos se guardan fuera del entorno y el equipo recibe alertas ante cualquier anomalía
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Evidencia (`docs/wiki/Environment-Status.md` en `feat/cloud-portability`, `08/08/2026`): producción anterior en `10.40.2.158` (`odoo-admin`, `aeisoftware`) desmantelada el `28/07/2026`. Hoy `www.aeisoftware.com` corre en laboratorio `cruzoil` (`10.9.13.x`, compartido con ~28 contenedores Odoo 17 de otros clientes y ~6 GB libres en Longhorn); en `cotas-staging` también había nodos con ~6 GB libres.
-- Base de datos: clúster PostgreSQL HA compartido (`infra/postgres-ha/` con Patroni + HAProxy) o servicio administrado equivalente (`main` no usa CloudNativePG, ver `HU-26`).
-- Red/Cloudflare: acceso VPN/SSH por clave; túnel dedicado de producción sin duplicar conectores (`*.aeisoftware.com` apunta a un único destino); reglas WAF/rate-limit en `www`, `admin`, `portal` y `*.aeisoftware.com`.
-- Actualizar `DEPLOY.md`, `docs/wiki/Production-Cloud-Environment.md` y `docs/wiki/Branch-Strategy-and-Promotion.md`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Evidencia (`docs/wiki/Environment-Status.md` en `feat/cloud-portability`, `08/08/2026`): producción anterior en `10.40.2.158` (`odoo-admin`, `aeisoftware`) desmantelada el `28/07/2026`. Hoy `www.aeisoftware.com` corre en laboratorio `cruzoil` (`10.9.13.x`, compartido con ~28 contenedores Odoo 17 de otros clientes y ~6 GB libres en Longhorn); en `cotas-staging` también había nodos con ~6 GB libres.
+> - Base de datos: clúster PostgreSQL HA compartido (`infra/postgres-ha/` con Patroni + HAProxy) o servicio administrado equivalente (`main` no usa CloudNativePG, ver `HU-26`).
+> - Red/Cloudflare: acceso VPN/SSH por clave; túnel dedicado de producción sin duplicar conectores (`*.aeisoftware.com` apunta a un único destino); reglas WAF/rate-limit en `www`, `admin`, `portal` y `*.aeisoftware.com`.
+> - Actualizar `DEPLOY.md`, `docs/wiki/Production-Cloud-Environment.md` y `docs/wiki/Branch-Strategy-and-Promotion.md`.
 
 ---
 
@@ -1216,14 +1141,11 @@ Escenario: El equipo se entera de una falla de respaldo antes que el cliente
   Entonces el equipo recibe una alerta por correo indicando el cliente afectado y la guía operativa explica cómo resolverlo
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Alertas por correo cubriendo: backups (>26 h o fallidos), `ir.cron` estancados, instancias K3s en error, espacio Longhorn/disco y conexiones PostgreSQL cerca del máximo.
-- Captura centralizada de excepciones (p. ej. Sentry) en `portal/` y Odoo.
-- Smoke test automático post-alta verificando HTTP 200, login `admin` y módulos del plan instalados.
-- Runbook de incidentes en `docs/wiki/` y publicación de SLA alineado con `/terms` (`HU-20`).
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Alertas por correo cubriendo: backups (>26 h o fallidos), `ir.cron` estancados, instancias K3s en error, espacio Longhorn/disco y conexiones PostgreSQL cerca del máximo.
+> - Captura centralizada de excepciones (p. ej. Sentry) en `portal/` y Odoo.
+> - Smoke test automático post-alta verificando HTTP 200, login `admin` y módulos del plan instalados.
+> - Runbook de incidentes en `docs/wiki/` y publicación de SLA alineado con `/terms` (`HU-20`).
 
 ---
 
@@ -1281,16 +1203,13 @@ Escenario: El visitante comprende claramente cómo se activa la facturación SIA
   Y encuentra una explicación clara de los pasos necesarios para activarla
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- Evidencia verificada (`09/12/2026`, ~15 archivos a actualizar):
-  - Sitio: `addons/aei_website/views/home/plans.xml`, `processes.xml`, `faq.xml`, `views/pricing/pricing_page.xml`, `views/layout.xml`, `views/checkout/checkout_page.xml`, `views/account/login_layout.xml`, `models/plans/plan_copy.py`, `plan_seed.py`, `views/product_plan_form.xml`, `data/catalog/modules.json`.
-  - SEO: `addons/aei_website/models/pages/page_seo.py` (`/`, `/pricing`, `/contactus`).
-  - Contratos y planes: `addons/odoo_k8s_saas_subscription/data/subscription_templates.xml`, `addons/aei_website/data/saas_plans.xml`, `/terms` (`HU-20`) y correos.
-- Actualizar pruebas: `test_pricing_page.py`, `test_plan_product_config.py`, `test_white_label.py`.
-- Nota fiscal: la factura generada internamente por Odoo no es una factura SIAT; definir proceso fiscal de AEI mientras concluye `HU-29`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - Evidencia verificada (`09/12/2026`, ~15 archivos a actualizar):
+>   - Sitio: `addons/aei_website/views/home/plans.xml`, `processes.xml`, `faq.xml`, `views/pricing/pricing_page.xml`, `views/layout.xml`, `views/checkout/checkout_page.xml`, `views/account/login_layout.xml`, `models/plans/plan_copy.py`, `plan_seed.py`, `views/product_plan_form.xml`, `data/catalog/modules.json`.
+>   - SEO: `addons/aei_website/models/pages/page_seo.py` (`/`, `/pricing`, `/contactus`).
+>   - Contratos y planes: `addons/odoo_k8s_saas_subscription/data/subscription_templates.xml`, `addons/aei_website/data/saas_plans.xml`, `/terms` (`HU-20`) y correos.
+> - Actualizar pruebas: `test_pricing_page.py`, `test_plan_product_config.py`, `test_white_label.py`.
+> - Nota fiscal: la factura generada internamente por Odoo no es una factura SIAT; definir proceso fiscal de AEI mientras concluye `HU-29`.
 
 ---
 
@@ -1320,17 +1239,14 @@ Escenario: Un ambiente nuevo nace listo para conectar Claude respetando los perm
   Y cualquier intento desde Claude —incluso usando la cuenta del administrador— de crear usuarios o instalar módulos es bloqueado automáticamente
 ```
 
-<details>
-<summary>Notas técnicas de implementación (referencia para desarrollo)</summary>
-
-- **Arquitectura Opción A (K3s mono-BD, 0 MB extra de RAM):** cada tenant corre en su propio namespace `odoo-<tenant>` con `dbfilter = ^<db>$`, `list_db = False`, `proxy_mode = True` (`portal/k8s_utils/manifests.py`), por lo que `https://<subdominio>.aeisoftware.com/mcp` funciona sin `dbfilter_from_header` (a diferencia del viejo despliegue Docker Multi-BD) y sin pod `agent/` dedicado (`AEI Assistant` en Discuss pasa a `v1.1`).
-- **Empaquetado seguro:** `muk_web_utils`, `muk_mcp` (`18.0.3.2.11`), `muk_mcp_access` (fijados por commit) y el módulo propio `aei_mcp_roles` entregados en la imagen cliente `18.0` (`HU-24`) o en `AEI-Software/aei-odoo-saas-agent@18.0` (compatible con whitelist de `HU-17`; nunca clonar el monorepo `aei-odoo-saas` en tenants).
-- **Preinstalación:** agregar `muk_mcp,muk_mcp_access,aei_mcp_roles` a `install_modules` en `addons/aei_website/data/saas_plans.xml` para los 3 planes y pruebas de 15 días.
-- **Control de roles (`aei_mcp_roles`):** revocar `perm_create=True` de `base.group_user` sobre `muk_mcp.key` y cambiar `default='write'` en `models/key.py` a `'read'`; crear 3 grupos opt-in (`MCP: Solo lectura`, `MCP: Lectura y escritura`, `MCP: Administrador`).
-- **Whitelist y guardrail ORM:** precargar modelos de negocio permitidos en `muk_mcp_access` (excluyendo `ir.module.module`, `ir.config_parameter`, `res.users`, `res.groups`, `ir.cron`, `ir.actions.server`, `ir.mail_server`) y guardrail gateado por `context.get('mcp_name')` bloqueando `res.users.create/write`, `ir.module.module.button_*` e `ir.config_parameter.set_param` incluso para `admin`.
-- **Borde K3s:** middleware Traefik de rate-limit para `/mcp` sin compresión gzip en `k8s/03-traefik-middleware.yaml`; verificar `POST /mcp` sin token → `401` y con `Authorization: Bearer <clave>` → `200`.
-- **Pruebas:** TDD `TransactionCase`/`HttpCase` de `aei_mcp_roles` + prueba en vivo en Staging K3s conectando Claude con `Authorization: Bearer <clave>`.
-</details>
+> [!note]- Notas técnicas de implementación (referencia para desarrollo)
+> - **Arquitectura Opción A (K3s mono-BD, 0 MB extra de RAM):** cada tenant corre en su propio namespace `odoo-<tenant>` con `dbfilter = ^<db>$`, `list_db = False`, `proxy_mode = True` (`portal/k8s_utils/manifests.py`), por lo que `https://<subdominio>.aeisoftware.com/mcp` funciona sin `dbfilter_from_header` (a diferencia del viejo despliegue Docker Multi-BD) y sin pod `agent/` dedicado (`AEI Assistant` en Discuss pasa a `v1.1`).
+> - **Empaquetado seguro:** `muk_web_utils`, `muk_mcp` (`18.0.3.2.11`), `muk_mcp_access` (fijados por commit) y el módulo propio `aei_mcp_roles` entregados en la imagen cliente `18.0` (`HU-24`) o en `AEI-Software/aei-odoo-saas-agent@18.0` (compatible con whitelist de `HU-17`; nunca clonar el monorepo `aei-odoo-saas` en tenants).
+> - **Preinstalación:** agregar `muk_mcp,muk_mcp_access,aei_mcp_roles` a `install_modules` en `addons/aei_website/data/saas_plans.xml` para los 3 planes y pruebas de 15 días.
+> - **Control de roles (`aei_mcp_roles`):** revocar `perm_create=True` de `base.group_user` sobre `muk_mcp.key` y cambiar `default='write'` en `models/key.py` a `'read'`; crear 3 grupos opt-in (`MCP: Solo lectura`, `MCP: Lectura y escritura`, `MCP: Administrador`).
+> - **Whitelist y guardrail ORM:** precargar modelos de negocio permitidos en `muk_mcp_access` (excluyendo `ir.module.module`, `ir.config_parameter`, `res.users`, `res.groups`, `ir.cron`, `ir.actions.server`, `ir.mail_server`) y guardrail gateado por `context.get('mcp_name')` bloqueando `res.users.create/write`, `ir.module.module.button_*` e `ir.config_parameter.set_param` incluso para `admin`.
+> - **Borde K3s:** middleware Traefik de rate-limit para `/mcp` sin compresión gzip en `k8s/03-traefik-middleware.yaml`; verificar `POST /mcp` sin token → `401` y con `Authorization: Bearer <clave>` → `200`.
+> - **Pruebas:** TDD `TransactionCase`/`HttpCase` de `aei_mcp_roles` + prueba en vivo en Staging K3s conectando Claude con `Authorization: Bearer <clave>`.
 
 ---
 
