@@ -47,6 +47,11 @@ class WebsiteCheckoutOrder(models.Model):
                     _logger.exception("AEI checkout: invoice e-mail deferred to cron for %s", tx.reference)
             order = tx.sale_order_ids[:1]
         else:
+            if clean_self.env["saas.instance"].sudo()._saas_trial_used(partner):
+                # One free trial per company: the wizard tells the customer to buy a plan.
+                if session is not None:
+                    session["aei_checkout_error"] = "trial_used"
+                return False
             order = clean_self._aei_get_or_create_checkout_order(partner, plan, 0.0, company.get("name"), session)
             if order.state == "draft":
                 order.action_confirm()

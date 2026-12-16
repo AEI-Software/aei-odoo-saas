@@ -60,6 +60,16 @@ views/portal/         one file per page: list, detail, plan change, backup
 controllers/portal/   subscription_list.py, subscription_detail.py, plan_change.py, backup.py
 ```
 
+## Environment start rules (HU-12)
+
+- One entry point: `saas.instance._saas_start_environment()` (in `odoo_k8s_saas`) provisions once and sends
+  the "environment in preparation" e-mail once. Billing (`saas_sale.py`) and this module both call it.
+- Stage "In Progress" never creates an environment for a **paid** order: it is created when its invoice is
+  paid. Only a free trial (order total zero, `trial/trial_rule.py`) may start one from here, and only if its
+  company has not had a trial before (`is_trial`, `trial_company_key`: NIT, else e-mail domain, else partner).
+- One live environment per order line (partial unique index in `models/instance/line_uniqueness.py`).
+- Tests: tag `saas_provision`.
+
 ## Memory (Engram)
 Follow the root `AGENTS.md` memory rules. Topic key prefix: `billing/odoo_k8s_saas_subscription-`.
 Save: lifecycle and dunning decisions, migration gotchas, checkout and portal behavior.

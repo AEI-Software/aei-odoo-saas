@@ -19,6 +19,11 @@
                     <li>✓ Del <t t-out="aei_start_date"/> al <t t-out="aei_end_date"/></li>
                     <li>✓ Al terminar, tú decides si quieres continuar.</li>
                 </ul>
+                <!-- One free trial per company: shown when the company already used its trial. -->
+                <div t-if="aei_trial_used" class="aei-trial-used" role="alert">
+                    <p>Tu empresa ya usó su prueba gratuita de 15 días. Contrata un plan para continuar.</p>
+                    <a class="aei-btn aei-btn-primary aei-w100" t-att-href="aei_url_paid">Contratar un plan</a>
+                </div>
                 <form action="/checkout/confirm" method="post">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <input type="hidden" name="plan" t-att-value="aei_plan_param"/>

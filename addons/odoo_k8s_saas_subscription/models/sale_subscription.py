@@ -410,8 +410,11 @@ class SaleSubscription(models.Model):
             # → In Progress: create and provision
             if stage_in_progress and new_stage_id == stage_in_progress.id:
                 # Guard: only provision if the template is marked as a SaaS plan
+                # Only a free trial may start an environment from here. A paid order gets
+                # its environment when the invoice is paid (saas_sale.py), never before.
                 if (not instances and rec.sale_order_id
-                        and rec.template_id and getattr(rec.template_id, 'is_saas_plan', False)):
+                        and rec.template_id and getattr(rec.template_id, 'is_saas_plan', False)
+                        and rec._saas_may_start_trial()):
                     # Collect ALL SaaS order lines (one instance per line)
                     saas_category = self.env.ref(
                         "odoo_k8s_saas.product_category_odoo_saas",
@@ -484,6 +487,8 @@ class SaleSubscription(models.Model):
                             "custom_image": saas_product.custom_image if saas_product else False,
                             "install_modules": saas_product.install_modules if saas_product else False,
                             "addons_repos_json": saas_product.addons_repos_json if saas_product else "[]",
+                            "is_trial": True,
+                            "trial_company_key": self.env["saas.instance"]._saas_trial_key(rec.partner_id),
                         })
                         logger.info(
                             "Created saas.instance %s (version=%s) from "
@@ -493,19 +498,8 @@ class SaleSubscription(models.Model):
                         )
                         instances |= inst
 
-                # Provision any draft/error instances
-                for inst in instances.filtered(lambda i: i.state in ("draft", "error")):
-                    logger.info(
-                        "Subscription %s → In Progress: provisioning instance %s",
-                        rec.display_name, inst.tenant_id,
-                    )
-                    try:
-                        inst.action_provision()
-                    except Exception:
-                        logger.exception(
-                            "Failed to provision %s from subscription %s",
-                            inst.tenant_id, rec.display_name,
-                        )
+                # Single entry point: provisions draft/failed instances and e-mails once.
+                instances._saas_start_environment()
 
             # → Closed: suspend instances and record closed_date for grace-period tracking
             elif stage_closed and new_stage_id == stage_closed.id:

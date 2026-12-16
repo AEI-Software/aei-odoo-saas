@@ -84,6 +84,7 @@ class WebsiteCheckout(models.Model):
             "aei_pricing": pricing,
             "aei_qr": qr_info,
             "aei_done": done_info,
+            "aei_trial_used": session.pop("aei_checkout_error", None) == "trial_used",
             "aei_start_date": now.strftime("%d %b %Y"),
             "aei_end_date": end_dt.strftime("%d %b %Y"),
             "aei_step1_url": "/checkout?" + urlencode({**base_q, "step": "1"}),
