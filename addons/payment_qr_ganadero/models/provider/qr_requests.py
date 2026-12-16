@@ -43,6 +43,7 @@ class PaymentProviderGanaderoQrRequests(models.Model):
             amount, currency_name, expiration_date, single_use
         )
         if self.state == 'test':
+            self._qr_ganadero_ensure_simulation()
             suffix = reference or datetime.now().strftime('%H%M%S')
             return {
                 'result': 'COD000',
@@ -107,14 +108,7 @@ class PaymentProviderGanaderoQrRequests(models.Model):
         """Query order status by qrId via Point 5 (/qrcode/status)."""
         self.ensure_one()
         if self.state == 'test':
-            return {
-                'result': 'COD000',
-                'message': 'Modo Demo',
-                'orderState': 1,
-                'payday': '',
-                'payHour': '',
-                'transactionNumber': 0,
-            }
+            return self._qr_ganadero_sim_status(qr_id)
         token = self._qr_ganadero_get_token()
         api_key = ''.join((self.qr_ganadero_api_key or '').split())
         payload = {
@@ -128,7 +122,7 @@ class PaymentProviderGanaderoQrRequests(models.Model):
         """Query daily orders summary via Point 4 (/qrcode/transactions)."""
         self.ensure_one()
         if self.state == 'test':
-            return {'result': 'COD000', 'message': 'Modo Demo', 'orders': []}
+            return self._qr_ganadero_sim_transactions(start_date, end_date)
         token = self._qr_ganadero_get_token()
         api_key = ''.join((self.qr_ganadero_api_key or '').split())
         payload = {

@@ -9,6 +9,12 @@
         <field name="inherit_id" ref="payment.payment_provider_form"/>
         <field name="arch" type="xml">
             <xpath expr="//page[@name='credentials']" position="inside">
+                <!-- Visible warning: in test mode the bank is simulated and no real money moves. -->
+                <div class="alert alert-warning" role="alert"
+                     invisible="code != 'qr_ganadero' or state != 'test'">
+                    <strong>MODO SIMULADO</strong> — no se contacta al banco ni se mueve dinero real.
+                    Los pagos se confirman con el botón de demostración.
+                </div>
                 <group invisible="code != 'qr_ganadero'">
                     <group string="Credenciales API — Banco Ganadero Bolivia">
                         <field name="qr_ganadero_base_url"
@@ -51,6 +57,10 @@
                         <button name="%(payment_qr_ganadero.action_payment_qr_ganadero_test_qr)d"
                                 type="action" string="Generar QR de prueba" class="btn-secondary"
                                 context="{'default_provider_id': id}"/>
+                    </group>
+                    <!-- Simulator controls: only meaningful while the provider is in test mode. -->
+                    <group string="Simulador del banco" invisible="state != 'test'">
+                        <field name="qr_ganadero_sim_scenario" string="Escenario"/>
                     </group>
                 </group>
             </xpath>

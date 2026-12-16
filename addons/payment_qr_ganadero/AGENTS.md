@@ -36,6 +36,12 @@ This file adds the rules specific to this module.
     HS256 signature and `exp` check. Must be **idempotent** on `qrId` (repeated notification
     returns `COD000` without double confirmation).
 - The simulate route (`/payment/qr_ganadero/simulate`) only works when `provider.state == 'test'`.
+- **Bank simulator (HU-21):** `models/simulator/bank_simulator.py` is the pure `SimulatedBank` (tests swap
+  `requests.Session.post` for `bank.post`); in test mode `/status` and `/transactions` answer from the
+  payment ledger (`provider_simulation.py`) with a failure scenario selectable on the provider. Setting
+  `AEI_BANK_SIMULATION=0` (production) blocks every simulated reply and the simulate route. Test tags:
+  `bank_sim` (verified in simulation) and `bank_real` (certified against the bank, skipped until QA
+  credentials exist). Spec: `docs/specs/hu21-bank-simulator.md`.
 - `/login` and `/payments` only answer while the provider is `enabled` (never in demo `test` mode),
   are rate-limited per address (`controllers/bank_rate_limit.py`, plus Traefik `qr-bank-ratelimit`
   and the Cloudflare rule) and log every rejected attempt without credentials or tokens.

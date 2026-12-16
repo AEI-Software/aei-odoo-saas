@@ -3,7 +3,7 @@
 
 import logging
 
-from odoo import http
+from odoo import fields, http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -37,6 +37,10 @@ class QrGanaderoSimulateController(http.Controller):
             )
             return {'status': 'error', 'message': 'test mode not enabled'}
 
+        if not tx.provider_id._qr_ganadero_simulation_allowed():
+            _logger.warning('QR Banco Ganadero: simulación bloqueada por el ambiente (ref=%s)', reference)
+            return {'status': 'error', 'message': 'simulation blocked'}
+
         if tx.state in ('done', 'cancel', 'error'):
             return {
                 'status': 'already_done',
@@ -45,6 +49,11 @@ class QrGanaderoSimulateController(http.Controller):
             }
 
         try:
+            # The simulated bank reports this payment with a transaction number and date.
+            tx.write({
+                'qr_ganadero_transaction_id': str(900000000 + tx.id),
+                'qr_ganadero_pay_date': fields.Datetime.now().strftime('%d%m%Y'),
+            })
             tx._set_done()
             tx._post_process()
         except Exception:
