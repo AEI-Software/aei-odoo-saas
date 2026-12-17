@@ -10,7 +10,11 @@ from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 _logger = logging.getLogger(__name__)
 
 GENERIC_RESET_MESSAGE = (
-    "If an account matches that email address, a password reset link has been sent."
+    "Si existe una cuenta asociada a ese correo electrónico, "
+    "enviamos un enlace para restablecer tu contraseña."
+)
+RECAPTCHA_ERROR_MESSAGE = (
+    "Se detectó actividad sospechosa en la verificación de Google reCaptcha."
 )
 
 
@@ -34,7 +38,7 @@ class SaasAuthSignupHome(AuthSignupHome):
             and qcontext.get("login")
         ):
             if not request.env["ir.http"]._verify_request_recaptcha_token("password_reset"):
-                qcontext["error"] = _("Suspicious activity detected by Google reCaptcha.")
+                qcontext["error"] = _(RECAPTCHA_ERROR_MESSAGE)
                 return self._render_reset_response(qcontext)
             login = qcontext["login"]
             try:
