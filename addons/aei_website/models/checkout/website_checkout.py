@@ -38,8 +38,8 @@ class WebsiteCheckout(models.Model):
         company = dict(session.get("aei_checkout_company") or {})
         if not is_public:
             partner = self.env.user.partner_id.sudo()
-            company.setdefault("kind", "company")
-            company.setdefault("industry", "services")
+            company.setdefault("kind", partner.aei_account_kind or "company")
+            company.setdefault("industry", partner.aei_business_industry or "services")
             company.setdefault("name", partner.company_name or partner.name or "")
             company.setdefault("nit", partner.vat or "")
             company.setdefault("phone", partner.phone or "")
@@ -158,6 +158,8 @@ class WebsiteCheckout(models.Model):
             partner = self.env.user.partner_id.sudo()
             vals = {
                 "company_name": name,
+                "aei_account_kind": kind,
+                "aei_business_industry": industry,
                 "city": city,
                 "street": partner.street or city,
                 "zip": partner.zip or "0000",

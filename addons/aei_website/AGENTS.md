@@ -73,7 +73,7 @@ and `--workers=0 --max-cron-threads=0 --http-interface=127.0.0.1 --http-port=809
 ## Key files
 - `controllers/public_pages.py` (`/pricing`, `/account` redirect, and `/contactus/submit`)
 - `controllers/checkout.py` (`/checkout`, `/checkout/{company,prepare-qr,coupon,confirm}`, `/shop/cart` redirects)
-- `models/checkout/` (`website_checkout.py`, `website_checkout_qr.py`, `website_checkout_order.py`, `checkout_pricing_config.py`, `checkout_settings.py`)
+- `models/checkout/` (`website_checkout.py`, `website_checkout_qr.py`, `website_checkout_order.py`, `checkout_pricing_config.py`, `checkout_settings.py`, `partner_checkout_fields.py`)
 - `models/plans/`, `models/catalog/`, `models/contact/` (`website_contact.py`, `contact_rate_limit.py`, `contact_info.py`, `contact_settings.py`), `models/pages/website_page.py`
 - `views/layout.xml`, `views/home/*.xml`, `views/pricing/*.xml`, `views/checkout/*.xml`, `views/homepage.xml`, `views/account/*.xml`, `views/contact/contactus.xml`
 - `static/src/css/{foundation,refinements}/**`, `static/src/js/landing.js`, `migrations/`

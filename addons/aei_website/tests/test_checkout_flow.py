@@ -124,7 +124,7 @@ class TestCheckoutFlow(HttpCase):
                 "plan": "pro",
                 "cycle": "monthly",
                 "mode": "trial",
-                "kind": "company",
+                "kind": "person",
                 "industry": "industry",
                 "name": "Industrias Altiplano SA",
                 "nit": "987654321",
@@ -139,6 +139,18 @@ class TestCheckoutFlow(HttpCase):
         self.assertEqual(self.partner.company_name, "Industrias Altiplano SA")
         self.assertEqual(self.partner.vat, "987654321")
         self.assertEqual(self.partner.city, "Cochabamba")
+        self.assertEqual(self.partner.aei_account_kind, "person")
+        self.assertEqual(self.partner.aei_business_industry, "industry")
+
+        # Fresh session restores kind and industry from res.partner, and form view exposes them.
+        ctx = self.env["website"].get_current_website().with_user(self.env.ref("base.user_admin")).aei_checkout_context(
+            {"plan": "pro", "cycle": "monthly", "mode": "trial", "step": "2"}, {},
+        )
+        self.assertEqual(ctx["aei_company"]["kind"], "person")
+        self.assertEqual(ctx["aei_company"]["industry"], "industry")
+        partner_arch = self.env["res.partner"].get_view(view_type="form")["arch"]
+        self.assertIn("aei_account_kind", partner_arch)
+        self.assertIn("aei_business_industry", partner_arch)
 
     def test_e4_checkout_renders_safe_empty_state_when_no_plans_published(self):
         """GET /checkout returns HTTP 200 with a link to /contactus when no plans exist."""

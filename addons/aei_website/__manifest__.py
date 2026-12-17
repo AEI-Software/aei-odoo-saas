@@ -1,6 +1,6 @@
 {
     'name': 'AEI Software — Website & Landing Page',
-    'version': '18.0.1.11.0',
+    'version': '18.0.1.12.0',
     'summary': 'Public landing, pricing, account, and contact pages for AEI Software SaaS',
     'category': 'Website/Theme',
     'author': 'AEI Software',
@@ -41,6 +41,7 @@
         'views/pricing/pricing_comparison.xml',
         'views/pricing/pricing_page.xml',
         'views/checkout/checkout_settings_views.xml',
+        'views/checkout/partner_checkout_views.xml',
         'views/checkout/checkout_page.xml',
         'views/checkout/checkout_steps.xml',
         'views/checkout/checkout_payment.xml',
