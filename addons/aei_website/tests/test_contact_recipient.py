@@ -16,6 +16,7 @@ DEFAULT_HOURS = "08:30 a 18:00"
 PAYLOAD = {
     "name": "Gerencia Demo",
     "email_from": "gerencia@empresa.bo",
+    "rubro": "commerce",
     "subject": "Consulta Plan Pro",
     "description": "Quisiera una demostración para 10 usuarios.",
 }

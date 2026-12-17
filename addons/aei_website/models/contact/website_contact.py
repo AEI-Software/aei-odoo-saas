@@ -148,7 +148,7 @@ class WebsiteContact(models.Model):
 
     def _is_valid_contact_payload(self, cleaned, raw_payload):
         """Enforce required fields, allow-listed lengths, rubro allowlist, and anti-CRLF checks."""
-        for required_key in ("name", "email_from", "description"):
+        for required_key in ("name", "email_from", "rubro", "description"):
             if not cleaned.get(required_key):
                 return False
         for key in SINGLE_LINE_FIELDS:
@@ -158,7 +158,7 @@ class WebsiteContact(models.Model):
         for key, max_len in FIELD_MAX_LENGTHS.items():
             if len(cleaned.get(key, "")) > max_len:
                 return False
-        if cleaned["rubro"] and cleaned["rubro"] not in RUBRO_LABELS:
+        if cleaned["rubro"] not in RUBRO_LABELS:
             return False
         if not EMAIL_PATTERN.fullmatch(cleaned["email_from"]):
             return False

@@ -155,6 +155,7 @@ class TestAccountAndContact(HttpCase):
                 "phone": "+59170000000",
                 "email_from": "ronald@empresa.bo",
                 "company": "Empresa Demo SRL",
+                "rubro": "commerce",
                 "subject": "Consulta Plan Pro",
                 "description": "Quisiera agendar una demostración para 10 usuarios.",
             },

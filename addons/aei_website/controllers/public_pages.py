@@ -2,6 +2,7 @@
 from urllib.parse import urlencode
 
 from odoo import http
+from odoo.exceptions import UserError, ValidationError
 from odoo.http import request
 
 GENERIC_CONTACT_ERROR = "Revisa los datos ingresados e inténtalo nuevamente."
@@ -35,7 +36,7 @@ class AeiPublicPagesController(http.Controller):
     def submit_contact_form(self, **post):
         """Validate, rate-limit, and deliver the public contact form with CSRF protection."""
         cleaned_preview = request.website._clean_contact_payload(post)
-        if not request.env["ir.http"]._verify_request_recaptcha_token("contactus"):
+        if not self._verify_contact_recaptcha():
             return self._render_contact_error(RECAPTCHA_CONTACT_ERROR, cleaned_preview)
         client_ip = request.httprequest.remote_addr or ""
         if not request.website.aei_check_contact_rate_limit(client_ip):
@@ -51,6 +52,13 @@ class AeiPublicPagesController(http.Controller):
     def contact_thank_you(self, **_kwargs):
         """Render the AEI-styled confirmation page after a valid contact submission."""
         return request.render("aei_website.contactus_thanks_page")
+
+    def _verify_contact_recaptcha(self):
+        """Verify the Google reCAPTCHA v3 token for contactus, turning errors into a safe False."""
+        try:
+            return bool(request.env["ir.http"]._verify_request_recaptcha_token("contactus"))
+        except (UserError, ValidationError):
+            return False
 
     def _render_contact_error(self, message, values, status=200):
         """Render /contactus preserving visitor inputs and returning the proper HTTP status."""
