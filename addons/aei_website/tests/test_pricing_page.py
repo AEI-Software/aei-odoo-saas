@@ -46,6 +46,7 @@ class TestPricingPage(HttpCase):
         for check in (
             "Instancia privada",
             "Facturación SIAT*",
+            "MCP con Claude",
             "Roles y contador",
             "Respaldos y exportación",
         ):
@@ -67,13 +68,14 @@ class TestPricingPage(HttpCase):
         self.assertIn("aei-is-active", filters[0].get("class", ""))
         self.assertEqual(filters[0].get("aria-pressed"), "true")
         count = modulos.xpath('.//*[@data-module-count]')[0].text_content().strip()
-        self.assertEqual(count, "16 alcances")
+        self.assertEqual(count, "17 alcances")
 
         rows = modulos.xpath('.//table[contains(@class, "aei-comparison")]/tbody/tr[@data-module-row]')
-        self.assertEqual(len(rows), 16)
+        self.assertEqual(len(rows), 17)
         row_ids = [r.get("data-module-row") for r in rows]
         self.assertIn("analytics", row_ids)
         self.assertIn("reports", row_ids)
+        self.assertIn("mcp_claude", row_ids)
 
         reports_row = modulos.xpath('.//tr[@data-module-row="reports"]')[0].text_content()
         for phrase in ("7", "Reportes base", "15", "Base + adicionales", "Todo Pro"):

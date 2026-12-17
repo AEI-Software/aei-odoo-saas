@@ -3,7 +3,7 @@
 <odoo>
     <!-- Fallback poller: confirms recent pending QR Ganadero transactions if webhook was missed. -->
     <record id="ir_cron_qr_ganadero_poll" model="ir.cron">
-        <field name="name">QR Banco Ganadero: poll pending payments</field>
+        <field name="name">QR Banco Ganadero: verificar pagos pendientes</field>
         <field name="model_id" ref="payment.model_payment_transaction"/>
         <field name="state">code</field>
         <field name="code">model._cron_qr_ganadero_poll_pending()</field>

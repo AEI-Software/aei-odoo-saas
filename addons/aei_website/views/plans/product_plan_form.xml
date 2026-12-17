@@ -37,6 +37,9 @@
                         <field name="aei_plan_description"/>
                         <field name="aei_plan_badge_title" placeholder="Facturación electrónica incluida"/>
                         <field name="aei_plan_badge_subtitle" placeholder="SIAT · Integrada con tus ventas"/>
+                        <field name="aei_plan_mcp_enabled"/>
+                        <field name="aei_plan_mcp_title" invisible="not aei_plan_mcp_enabled" placeholder="MCP con Claude incluido"/>
+                        <field name="aei_plan_mcp_subtitle" invisible="not aei_plan_mcp_enabled" placeholder="Desde tu celular o laptop · Permisos por rol"/>
                         <field name="aei_plan_scope"/>
                         <field name="aei_plan_highlights" placeholder="One highlight per line"/>
                     </group>

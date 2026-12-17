@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- /terms: AEI Software's own terms and conditions, in Spanish, inside the AEI chrome.
+         It replaces Odoo's generic English placeholder. Legal wording still needs the business
+         or its lawyer to sign off (tracked in HU-20). -->
+
+    <template id="terms_page" name="AEI Software: terms and conditions">
+        <t t-call="website.layout">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <t t-set="additional_title">Términos y condiciones · AEI Software</t>
+            <t t-set="aei_contact" t-value="request.env['website'].aei_public_contact_info()"/>
+            <div id="wrap" class="aei-site">
+                <t t-call="aei_website.header"/>
+                <main id="aei-main" class="aei-main">
+                    <section class="aei-section aei-terms-section">
+                        <div class="aei-container aei-terms-card">
+                            <span class="aei-eyebrow">DOCUMENTO LEGAL</span>
+                            <h1>Términos y condiciones</h1>
+                            <p class="aei-terms-updated">Última actualización: 11 de diciembre de 2026.</p>
+                            <div class="aei-terms-doc">
+                                <h2>1. Quiénes somos y qué ofrecemos</h2>
+                                <p>AEI Software presta un servicio de gestión empresarial en la nube para empresas de Bolivia: cada cliente recibe su propio ambiente privado, con subdominio propio, los módulos incluidos en su plan, respaldos y soporte técnico. Al crear una cuenta o contratar un plan aceptas estos términos.</p>
+
+                                <h2>2. Planes, precios y pagos</h2>
+                                <p>Los planes (Starter, Pro y Advanced), sus capacidades y sus precios en Bolivianos (Bs) se publican en la página de planes. El pago se realiza por periodo anticipado, mensual o anual, mediante QR Empresarial del Banco Ganadero u otros medios habilitados. El descuento por pago anual y los cupones promocionales se aplican según las condiciones vigentes al momento de la compra.</p>
+
+                                <h2>3. Prueba gratuita de 15 días</h2>
+                                <p>La prueba gratuita dura 15 días, no requiere tarjeta y no genera cargos automáticos. Al terminar, puedes contratar un plan desde tu cuenta. Cada empresa puede activar una sola prueba gratuita.</p>
+
+                                <h2>4. Mora, suspensión y cierre</h2>
+                                <p>Si un pago vence, te enviaremos recordatorios y, pasado el plazo de gracia, el servicio se suspende hasta regularizar el pago. Si la suscripción se cierra, conservamos tus datos durante 7 días; luego se eliminan de forma definitiva e irrecuperable.</p>
+
+                                <h2>5. Tus datos y los respaldos</h2>
+                                <p>Los datos de tu empresa te pertenecen. AEI Software realiza respaldos automáticos diarios y puedes descargar un respaldo completo desde tu cuenta. No usamos tus datos para fines distintos a prestarte el servicio.</p>
+
+                                <h2>6. Soporte y disponibilidad</h2>
+                                <p>Cada plan incluye horas mensuales de soporte técnico atendidas por el portal de tickets, en horario hábil de Bolivia. Las horas no consumidas no se acumulan. Nuestro objetivo de disponibilidad es del 99% mensual, excluyendo mantenimientos programados avisados con al menos 24 horas.</p>
+
+                                <h2>7. Facturación electrónica</h2>
+                                <p>Tu ambiente incluye instalado el módulo de facturación electrónica. La emisión de facturas fiscales se activa cuando AEI Software y tu empresa completan los trámites de habilitación ante el Servicio de Impuestos Nacionales; te acompañamos en ese proceso.</p>
+
+                                <h2>8. Uso responsable</h2>
+                                <p>Te comprometes a usar el servicio conforme a la ley, a mantener la confidencialidad de tus credenciales y a no intentar acceder a ambientes de otros clientes ni afectar la plataforma.</p>
+
+                                <h2>9. Cancelación</h2>
+                                <p>Puedes cancelar tu suscripción desde tu cuenta en cualquier momento. El servicio permanece activo hasta el fin del periodo pagado y no hay reembolsos por periodos parciales.</p>
+
+                                <h2>10. Contacto</h2>
+                                <p>Para consultas sobre estos términos escríbenos a <a t-attf-href="mailto:#{aei_contact['email']}"><t t-out="aei_contact['email']"/></a> o usa el <a href="/contactus">formulario de contacto</a>.</p>
+                            </div>
+                        </div>
+                    </section>
+                </main>
+                <t t-call="aei_website.footer"/>
+            </div>
+        </t>
+    </template>
+</odoo>

@@ -22,6 +22,7 @@
                     </t>
                     <t t-else="">
                         <a class="aei-portal-link" href="/my">Mi cuenta</a>
+                        <a class="aei-portal-link" href="/web/session/logout?redirect=/">Cerrar sesión</a>
                     </t>
                     <a href="/pricing#planes" class="aei-btn aei-btn-primary">Pruébalo gratis ↗</a>
                 </div>
@@ -43,7 +44,7 @@
                         <a href="/">Inicio, misión y visión</a>
                         <a href="/pricing">Planes y precios</a>
                         <a href="/pricing#modulos">Módulos y procesos</a>
-                        <a href="/shop">Elige tu plan</a>
+                        <a href="/pricing#planes">Elige tu plan</a>
                         <a href="https://www.ribentek.com/nosotros">Nosotros</a>
                     </div>
                     <div>
@@ -70,6 +71,18 @@
             <div>
                 <strong><t t-out="aei_badge_title or 'Facturación electrónica incluida'"/></strong>
                 <span><t t-out="aei_badge_subtitle or 'SIAT · Integrada con tus ventas'"/></span>
+            </div>
+            <i class="fa fa-check-circle" aria-hidden="true"></i>
+        </div>
+    </template>
+
+    <!-- Claude MCP announcement badge shared by every published plan card and plan dialog. -->
+    <template id="mcp_badge" name="AEI Software: Claude MCP badge">
+        <div class="aei-mcp-badge">
+            <i class="fa fa-bolt" aria-hidden="true"></i>
+            <div>
+                <strong><t t-out="aei_mcp_title or 'MCP con Claude incluido'"/></strong>
+                <span><t t-out="aei_mcp_subtitle or 'Desde tu celular o laptop · Permisos por rol'"/></span>
             </div>
             <i class="fa fa-check-circle" aria-hidden="true"></i>
         </div>

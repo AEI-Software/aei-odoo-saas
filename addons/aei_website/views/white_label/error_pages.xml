@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Branded HTTP error pages (400, 403, 404 and the generic http_error): they all share one
+         AEI card inside the AEI chrome, in Spanish. Technical details (messages, tracebacks) are
+         shown only in debug mode or to editors, never to customers. -->
+
+    <template id="error_body" name="AEI Software: error page body">
+        <div id="wrap" class="aei-site">
+            <t t-call="aei_website.header"/>
+            <main id="aei-main" class="aei-main">
+                <section class="aei-section aei-error-section">
+                    <div class="aei-container aei-error-card" role="alert">
+                        <span class="aei-eyebrow"><t t-out="aei_error_code"/></span>
+                        <h1><t t-out="aei_error_title"/></h1>
+                        <p><t t-out="aei_error_text"/></p>
+                        <div class="aei-error-actions">
+                            <a class="aei-btn aei-btn-primary" href="/">Volver al inicio</a>
+                            <a class="aei-btn aei-btn-outline" href="/contactus">Contactar a nuestro equipo</a>
+                        </div>
+                    </div>
+                    <t t-if="editable or debug">
+                        <t t-call="http_routing.http_error_debug"/>
+                    </t>
+                </section>
+            </main>
+            <t t-call="aei_website.footer"/>
+        </div>
+    </template>
+
+    <!-- 404: keeps t-out="0" so the editor notice added by website.page_404 still renders. -->
+    <template id="error_404" inherit_id="http_routing.404" name="AEI Software: 404 page">
+        <xpath expr="//div[@id='wrap']" position="replace">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <t t-set="aei_error_code">ERROR 404</t>
+            <t t-set="aei_error_title">No encontramos la página que buscas</t>
+            <t t-set="aei_error_text">Puede que el enlace haya cambiado o que la dirección esté mal escrita. Vuelve al inicio o escríbenos y te ayudamos.</t>
+            <t t-out="0"/>
+            <t t-call="aei_website.error_body"/>
+        </xpath>
+    </template>
+
+    <template id="error_403" inherit_id="http_routing.403" name="AEI Software: 403 page">
+        <xpath expr="//div[@id='wrap']" position="replace">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <t t-set="aei_error_code">ERROR 403</t>
+            <t t-set="aei_error_title">No tienes acceso a esta página</t>
+            <t t-set="aei_error_text">Tu cuenta no tiene permiso para ver este contenido. Si crees que es un error, contáctanos.</t>
+            <t t-call="aei_website.error_body"/>
+        </xpath>
+    </template>
+
+    <template id="error_400" inherit_id="http_routing.400" name="AEI Software: 400 page">
+        <xpath expr="//div[@id='wrap']" position="replace">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <t t-set="aei_error_code">ERROR 400</t>
+            <t t-set="aei_error_title">No pudimos completar la operación</t>
+            <t t-set="aei_error_text">Revisa los datos e inténtalo de nuevo. Si el problema continúa, escríbenos y lo resolvemos contigo.</t>
+            <t t-call="aei_website.error_body"/>
+        </xpath>
+    </template>
+
+    <template id="error_generic" inherit_id="http_routing.http_error" name="AEI Software: generic error page">
+        <xpath expr="//div[@id='wrap']" position="replace">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <t t-set="aei_error_code">ERROR</t>
+            <t t-set="aei_error_title">Algo no salió como esperábamos</t>
+            <t t-set="aei_error_text">Ya registramos el problema. Inténtalo de nuevo en unos minutos o contáctanos.</t>
+            <t t-call="aei_website.error_body"/>
+        </xpath>
+    </template>
+</odoo>

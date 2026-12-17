@@ -72,10 +72,14 @@ class WebsiteCheckoutQr(models.Model):
             "error": False,
             "status_url": QR_STATUS_ROUTE,
             "poll_interval_ms": QR_POLL_INTERVAL_MS,
+            **self._aei_qr_wait_values(tx),
         }
 
-    def aei_prepare_checkout_qr(self, plan_key, cycle, coupon, session):
-        """Prepare the checkout order and QR transaction from an explicit CSRF-protected POST."""
+    def aei_prepare_checkout_qr(self, plan_key, cycle, coupon, session, renew=False):
+        """Prepare the checkout order and QR transaction from an explicit CSRF-protected POST.
+
+        With ``renew`` the open QR is cancelled first (unless the bank reports it paid).
+        """
         if self.env.user._is_public():
             return {}
         plans = self.env["product.template"].website_saas_plans()
@@ -83,6 +87,8 @@ class WebsiteCheckoutQr(models.Model):
         plan = next((p for p in plans if p["key"] == norm_key), plans[0] if plans else False)
         if not plan:
             return {}
+        if renew:
+            self._aei_cancel_open_qr(self.env.user.partner_id.sudo(), session)
         company = session.get("aei_checkout_company") or {}
         pricing = self._aei_checkout_pricing(plan["price"], cycle, "paid", coupon)
         return self._aei_prepare_qr_transaction(plan, pricing["total_amount"], company, session)
@@ -132,6 +138,7 @@ class WebsiteCheckoutQr(models.Model):
             "error": tx.state == "error",
             "status_url": QR_STATUS_ROUTE,
             "poll_interval_ms": QR_POLL_INTERVAL_MS,
+            **self._aei_qr_wait_values(tx),
         }
 
     def _aei_get_or_create_checkout_order(self, partner, plan, total_amount, instance_name, session=None):

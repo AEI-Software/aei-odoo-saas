@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Pricing page, section 2 (#modulos): interactive module filter bar and 16-row comparison
+    <!-- Pricing page, section 2 (#modulos): interactive module filter bar and comparison
          matrix across Starter, Pro, and Advanced, read from aei.website.catalog. -->
 
     <template id="pricing_comparison" name="AEI Software pricing: module comparison">

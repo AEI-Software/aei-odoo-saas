@@ -33,7 +33,7 @@ class TestGanaderoConnectionCheck(GanaderoProviderMixin, TransactionCase):
 
     def test_q1_success_always_asks_the_bank_and_caches_the_token(self):
         self.provider.write({'qr_ganadero_token_cache': 'stale-token', 'qr_ganadero_token_expires': 9999999999.0})
-        with patch('requests.post', side_effect=fake_bank(access=ACCESS_OK)) as post:
+        with patch('requests.Session.post', side_effect=fake_bank(access=ACCESS_OK)) as post:
             action = self.provider.action_qr_ganadero_test_connection()
         self.assertEqual(post.call_count, 1)
         self.assertEqual(action['params']['type'], 'success')
@@ -42,7 +42,7 @@ class TestGanaderoConnectionCheck(GanaderoProviderMixin, TransactionCase):
 
     def test_q1_bank_rejection_shows_its_code_and_message(self):
         rejection = {'result': 'COD001', 'message': 'API Key inválida', 'token': ''}
-        with patch('requests.post', side_effect=fake_bank(access=rejection)):
+        with patch('requests.Session.post', side_effect=fake_bank(access=rejection)):
             action = self.provider.action_qr_ganadero_test_connection()
         message = action['params']['message']
         self.assertEqual(action['params']['type'], 'danger')
@@ -53,13 +53,13 @@ class TestGanaderoConnectionCheck(GanaderoProviderMixin, TransactionCase):
     def test_q1_non_json_reply_is_reported_instead_of_crashing(self):
         reply = bank_reply({})
         reply.json.side_effect = ValueError('not json')
-        with patch('requests.post', return_value=reply), self.assertLogs(LOGGER, level='WARNING'):
+        with patch('requests.Session.post', return_value=reply), self.assertLogs(LOGGER, level='WARNING'):
             action = self.provider.action_qr_ganadero_test_connection()
         self.assertEqual(action['params']['type'], 'danger')
 
     def test_q1_demo_mode_never_calls_the_bank(self):
         self.provider.state = 'test'
-        with patch('requests.post') as post:
+        with patch('requests.Session.post') as post:
             action = self.provider.action_qr_ganadero_test_connection()
         post.assert_not_called()
         self.assertEqual(action['params']['type'], 'warning')
@@ -73,7 +73,7 @@ class TestGanaderoQrFailure(GanaderoProviderMixin, TransactionCase):
         provider = self._configure_provider()
         tx = self._create_pending_tx(provider, 'GAN-Q3-001')
         bank = fake_bank(access=ACCESS_OK, collections=REJECTED_QR)
-        with patch('requests.post', side_effect=bank), self.assertLogs(LOGGER, level='WARNING') as logs:
+        with patch('requests.Session.post', side_effect=bank), self.assertLogs(LOGGER, level='WARNING') as logs:
             values = tx._get_specific_rendering_values({'reference': tx.reference, 'amount': tx.amount})
         self.assertEqual(tx.state, 'error')
         self.assertTrue(tx.state_message)

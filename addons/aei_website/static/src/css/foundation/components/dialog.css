@@ -268,7 +268,8 @@
   border-color: #bdcbd9;
 }
 
-.aei-invoice-badge+.aei-dialog-summary {
+.aei-invoice-badge+.aei-dialog-summary,
+.aei-mcp-badge+.aei-dialog-summary {
   margin-top: 0;
 }
 

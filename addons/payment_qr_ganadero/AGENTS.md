@@ -14,6 +14,12 @@ This file adds the rules specific to this module.
     **never calls the bank**: to test against the bank QA environment use `state == 'enabled'`
     with the QA base URL (see `docs/specs/payment-qr-ganadero-bank-testing.md`).
   - 3-second frontend status polling and 2-minute fallback cron (`_cron_qr_ganadero_poll_pending`).
+    Both use the single safe check `tx._qr_ganadero_poll_one()` (`models/transaction/status_sync.py`):
+    claim (atomic UPDATE, 10 s throttle in UTC) -> commit -> ask the bank with no DB lock -> apply the
+    answer in a savepoint -> post-process at once. The cron only checks `enabled` providers, the last
+    24 h, in batches of 50 (least recently checked first). Unexpected answers and communication
+    failures are appended to `qr_ganadero_event_log` (visible on the transaction form). The first bank
+    `transactionId`/`payDate` is never overwritten. Spec: `docs/specs/hu11a-status-sync.md`.
     The status route also post-processes a confirmed transaction (`_post_process`), like Odoo's own poll.
   - Diagnostics for the bank certification: "Probar conexión" (`models/provider/connection_check.py`)
     and the "Generar QR de prueba" wizard (`models/diagnostics/test_qr_wizard.py`), which creates a
@@ -36,6 +42,27 @@ This file adds the rules specific to this module.
     HS256 signature and `exp` check. Must be **idempotent** on `qrId` (repeated notification
     returns `COD000` without double confirmation).
 - The simulate route (`/payment/qr_ganadero/simulate`) only works when `provider.state == 'test'`.
+- **Bank simulator (HU-21):** `models/simulator/bank_simulator.py` is the pure `SimulatedBank` (tests swap
+  `requests.Session.post` for `bank.post`); in test mode `/status` and `/transactions` answer from the
+  payment ledger (`provider_simulation.py`) with a failure scenario selectable on the provider. Setting
+  `AEI_BANK_SIMULATION=0` (production) blocks every simulated reply and the simulate route. Test tags:
+  `bank_sim` (verified in simulation) and `bank_real` (certified against the bank, skipped until QA
+  credentials exist). Spec: `docs/specs/hu21-bank-simulator.md`.
+- `/login` and `/payments` only answer while the provider is `enabled` (never in demo `test` mode),
+  are rate-limited per address (`controllers/bank_rate_limit.py`, plus Traefik `qr-bank-ratelimit`
+  and the Cloudflare rule) and log every rejected attempt without credentials or tokens.
+- `/payments` locks the transaction row before confirming; cancelled or errored transactions are
+  never confirmed and a different `transactionId` on a closed payment only logs a warning.
+- Outbound calls go through `models/provider/bank_http_client.py` (shared session, 3 s connect /
+  8 s read). The bank token lives 5 minutes: cache it by its `exp` claim and renew once on HTTP 401/500.
+- `gloss` is sanitized to letters, digits and spaces; dates use the Bolivia calendar; a `qrId` is
+  unique per transaction (partial unique index).
+- **Public QR routes (HU-11B):** `/payment/qr_ganadero/display`, `/status` and `/simulate` only serve the
+  payment's owner (logged in, `tx.partner_id == user.partner_id`) or the holder of its signed
+  `access_token` (`models/transaction/access.py`, same HMAC format as Odoo's payment utils but usable
+  outside a request). Every refusal is the same answer (`not available`; `/display` redirects to
+  `/payment/status`), so a stranger cannot tell a missing reference from someone else's. Browser
+  scripts only follow local paths (`/x`, never `//host`).
 - Never log tokens, API keys, passwords, or JWT secrets.
 - Every file under `addons/payment_qr_ganadero/` must stay under 200 lines (hard cap 250) and
   keep models inside logic sub-folders (`models/provider/`, `models/transaction/`,

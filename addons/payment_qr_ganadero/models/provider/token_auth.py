@@ -4,16 +4,20 @@
 import logging
 import threading
 import time
+
 import requests
 
 from odoo import _, models
 from odoo.exceptions import ValidationError
 
+from . import bank_http_client
+from .bank_formats import token_expiry
+
 _logger = logging.getLogger(__name__)
 
 _TOKEN_LOCK = threading.Lock()
-_TOKEN_REFRESH_MARGIN_S = 300
-_TOKEN_TTL_S = 55 * 60
+# The bank token lives 5 minutes: renew it 30 seconds before its real expiry.
+_TOKEN_REFRESH_MARGIN_S = 30
 _ACCESS_PATH = '/ws-servicio-codigo-qr-empresas/service/v1/qrcode/access'
 
 
@@ -41,7 +45,7 @@ class PaymentProviderGanaderoTokenAuth(models.Model):
                 return cached_token
 
             token = self._qr_ganadero_fetch_token()
-            expires_at = now + _TOKEN_TTL_S
+            expires_at = token_expiry(token, now)
             self.env.cr.execute(
                 'UPDATE payment_provider '
                 'SET qr_ganadero_token_cache = %s, qr_ganadero_token_expires = %s '
@@ -50,6 +54,17 @@ class PaymentProviderGanaderoTokenAuth(models.Model):
             )
             self.invalidate_recordset(['qr_ganadero_token_cache', 'qr_ganadero_token_expires'])
             return token
+
+    def _qr_ganadero_renew_token(self):
+        """Discard the cached token and fetch a new one (used after HTTP 401/500 from the bank)."""
+        self.ensure_one()
+        self.env.cr.execute(
+            'UPDATE payment_provider SET qr_ganadero_token_cache = NULL, qr_ganadero_token_expires = 0 '
+            'WHERE id = %s',
+            (self.id,),
+        )
+        self.invalidate_recordset(['qr_ganadero_token_cache', 'qr_ganadero_token_expires'])
+        return self._qr_ganadero_get_token()
 
     def _qr_ganadero_read_cached_token(self):
         """Read cached token and expiry directly from PostgreSQL after flushing ORM writes."""
@@ -82,12 +97,8 @@ class PaymentProviderGanaderoTokenAuth(models.Model):
             'password': (self.qr_ganadero_password or '').strip(),
         }
         try:
-            resp = requests.post(
-                url,
-                headers=headers,
-                json=payload,
-                timeout=15,
-                verify=bool(self.qr_ganadero_ssl_verify),
+            resp = bank_http_client.post_json(
+                url, headers, payload, verify=bool(self.qr_ganadero_ssl_verify)
             )
             resp.raise_for_status()
             data = resp.json() if resp.content else {}

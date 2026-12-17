@@ -31,7 +31,7 @@ class SaleSubscriptionTemplate(models.Model):
     plan = fields.Selection([
         ("starter", "Starter"),
         ("pro", "Pro"),
-        ("enterprise", "Enterprise")
+        ("enterprise", "Advanced")
     ], string="K8s Plan", default="starter",
        help="Compute resources allocated to instances on this plan.")
     storage_gi = fields.Integer(

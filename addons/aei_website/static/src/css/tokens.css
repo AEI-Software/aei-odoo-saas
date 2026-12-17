@@ -12,4 +12,14 @@
   --aei-blue: #3978f3;
   --aei-selected-border: #205fe2;
   --aei-star-surface: linear-gradient(135deg, #456684, #385673);
+  --aei-mcp-bg: #f3f0ff;
+  --aei-mcp-border: #cfc4fb;
+  --aei-mcp-title: #3b2680;
+  --aei-mcp-subtitle: #584599;
+  --aei-mcp-icon: #5c42c4;
+  --aei-mcp-star-bg: #a78bfa1f;
+  --aei-mcp-star-border: #c4b5fd66;
+  --aei-mcp-star-title: #e0d4ff;
+  --aei-mcp-star-subtitle: #d5dcf5;
+  --aei-mcp-star-icon: #c4b5fd;
 }

@@ -37,7 +37,8 @@ class AeiCheckoutController(WebsiteSale):
         plan = (post.get("plan") or "starter").strip().lower()
         cycle = "annual" if post.get("cycle") == "annual" else "monthly"
         coupon = (post.get("coupon") or "").strip().upper()
-        request.website.aei_prepare_checkout_qr(plan, cycle, coupon, request.session)
+        renew = bool(post.get("renew"))
+        request.website.aei_prepare_checkout_qr(plan, cycle, coupon, request.session, renew=renew)
         query = {"plan": plan, "cycle": cycle, "mode": "paid", "step": "3"}
         if coupon:
             query["coupon"] = coupon

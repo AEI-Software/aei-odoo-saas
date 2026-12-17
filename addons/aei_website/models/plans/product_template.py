@@ -5,7 +5,13 @@ reads them from the product, its subscription template and the module catalog.
 """
 from odoo import _, api, fields, models
 
-from .plan_copy import CSS_BY_STYLE, DEFAULT_BADGE_SUBTITLE, DEFAULT_BADGE_TITLE
+from .plan_copy import (
+    CSS_BY_STYLE,
+    DEFAULT_BADGE_SUBTITLE,
+    DEFAULT_BADGE_TITLE,
+    DEFAULT_MCP_SUBTITLE,
+    DEFAULT_MCP_TITLE,
+)
 from .plan_pricing import annual_amounts, format_money, format_number
 
 SAAS_CATEGORY_XMLID = "odoo_k8s_saas.product_category_odoo_saas"
@@ -102,6 +108,9 @@ class ProductTemplate(models.Model):
             "report_count": catalog.report_count(level),
             "badge_title": product.aei_plan_badge_title or DEFAULT_BADGE_TITLE,
             "badge_subtitle": product.aei_plan_badge_subtitle or DEFAULT_BADGE_SUBTITLE,
+            "mcp_enabled": bool(product.aei_plan_mcp_enabled),
+            "mcp_title": product.aei_plan_mcp_title or DEFAULT_MCP_TITLE,
+            "mcp_subtitle": product.aei_plan_mcp_subtitle or DEFAULT_MCP_SUBTITLE,
             "variant_id": product.product_variant_id.id,
             "copy": self._website_plan_copy(product),
         }

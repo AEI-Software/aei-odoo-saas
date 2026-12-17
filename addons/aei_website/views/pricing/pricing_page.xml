@@ -47,6 +47,7 @@
                 <div class="aei-plans-common">
                     <span><i class="fa fa-check" aria-hidden="true"></i> Instancia privada</span>
                     <span><i class="fa fa-check" aria-hidden="true"></i> Facturación SIAT*</span>
+                    <span><i class="fa fa-check" aria-hidden="true"></i> MCP con Claude</span>
                     <span><i class="fa fa-check" aria-hidden="true"></i> Roles y contador</span>
                     <span><i class="fa fa-check" aria-hidden="true"></i> Respaldos y exportación</span>
                 </div>

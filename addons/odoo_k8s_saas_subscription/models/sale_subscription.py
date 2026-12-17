@@ -11,7 +11,6 @@ Stage transitions:
 """
 import logging
 import os
-import re
 
 import requests
 
@@ -411,8 +410,11 @@ class SaleSubscription(models.Model):
             # → In Progress: create and provision
             if stage_in_progress and new_stage_id == stage_in_progress.id:
                 # Guard: only provision if the template is marked as a SaaS plan
+                # Only a free trial may start an environment from here. A paid order gets
+                # its environment when the invoice is paid (saas_sale.py), never before.
                 if (not instances and rec.sale_order_id
-                        and rec.template_id and getattr(rec.template_id, 'is_saas_plan', False)):
+                        and rec.template_id and getattr(rec.template_id, 'is_saas_plan', False)
+                        and rec._saas_may_start_trial()):
                     # Collect ALL SaaS order lines (one instance per line)
                     saas_category = self.env.ref(
                         "odoo_k8s_saas.product_category_odoo_saas",
@@ -433,7 +435,7 @@ class SaleSubscription(models.Model):
                         saas_product = sol.product_id
                         sub_code = (rec.name or "").lower().replace("/", "-")
                         tenant_id = rec._generate_saas_tenant_id(
-                            rec.partner_id, sub_code)
+                            rec.partner_id, sub_code, sol)
                         # Append version suffix when there are multiple SaaS lines
                         if len(saas_lines) > 1 and saas_product.odoo_version:
                             tenant_id = f"{tenant_id}-{saas_product.odoo_version.replace('.', '')}"
@@ -485,6 +487,8 @@ class SaleSubscription(models.Model):
                             "custom_image": saas_product.custom_image if saas_product else False,
                             "install_modules": saas_product.install_modules if saas_product else False,
                             "addons_repos_json": saas_product.addons_repos_json if saas_product else "[]",
+                            "is_trial": True,
+                            "trial_company_key": self.env["saas.instance"]._saas_trial_key(rec.partner_id),
                         })
                         logger.info(
                             "Created saas.instance %s (version=%s) from "
@@ -494,19 +498,8 @@ class SaleSubscription(models.Model):
                         )
                         instances |= inst
 
-                # Provision any draft/error instances
-                for inst in instances.filtered(lambda i: i.state in ("draft", "error")):
-                    logger.info(
-                        "Subscription %s → In Progress: provisioning instance %s",
-                        rec.display_name, inst.tenant_id,
-                    )
-                    try:
-                        inst.action_provision()
-                    except Exception:
-                        logger.exception(
-                            "Failed to provision %s from subscription %s",
-                            inst.tenant_id, rec.display_name,
-                        )
+                # Single entry point: provisions draft/failed instances and e-mails once.
+                instances._saas_start_environment()
 
             # → Closed: suspend instances and record closed_date for grace-period tracking
             elif stage_closed and new_stage_id == stage_closed.id:
@@ -530,14 +523,14 @@ class SaleSubscription(models.Model):
 
         return res
 
-    def _generate_saas_tenant_id(self, partner, suffix=""):
-        """Generate a URL-safe tenant_id from partner name + suffix."""
-        slug = re.sub(r"[^a-z0-9]+", "-", (partner.name or "tenant").lower()).strip("-")
-        slug = slug[:25].rstrip("-")
-        suffix = re.sub(r"[^a-z0-9]+", "-", suffix).strip("-")
-        if not suffix:
-            suffix = self.env["ir.sequence"].next_by_code("saas.tenant.id") or "001"
-        return f"{slug}-{suffix}"
+    def _generate_saas_tenant_id(self, partner, suffix="", order_line=None):
+        """Return the tenant id of a new environment, named after the customer's company.
+
+        ``suffix`` (the subscription code) is only used when the plain name is taken.
+        """
+        Instance = self.env["saas.instance"]
+        company = Instance._saas_company_name(partner, order_line)
+        return Instance._saas_build_tenant_id(company, suffix)
 
     def _is_saas_category(self, categ, saas_categ):
         """Return True if categ is saas_categ or a child of it."""

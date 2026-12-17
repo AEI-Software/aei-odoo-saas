@@ -6,7 +6,7 @@
              Assign your SaaS subscription products to this category
              (or a child of it) so that paid invoices trigger provisioning. -->
         <record id="product_category_odoo_saas" model="product.category">
-            <field name="name">Odoo-SaaS</field>
+            <field name="name">AEI Software SaaS</field>
         </record>
 
         <!-- Sequence for generating unique tenant IDs -->

@@ -23,7 +23,7 @@
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
                 <p>Tu suscripción al plan <strong><t t-out="(object.plan or 'SaaS').capitalize()"/></strong>
-                tiene un pago pendiente. Tu instancia de Odoo sigue activa por ahora.</p>
+                tiene un pago pendiente. Tu instancia AEI sigue activa por ahora.</p>
 
                 <table style="width: 100%; margin: 20px 0; border-collapse: collapse;">
                     <tr style="background-color: #f0f0f0;">
@@ -92,7 +92,7 @@
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
                 <p>Tu suscripción lleva <strong>más de 3 días con pago pendiente</strong>.
-                Si no regularizas el pago hoy, tu instancia de Odoo será
+                Si no regularizas el pago hoy, tu instancia AEI será
                 <strong>suspendida mañana</strong> y no podrás acceder a ella.</p>
 
                 <div style="background-color: #fdf2f2; border-left: 4px solid #d9534f;
@@ -139,7 +139,7 @@
         <record id="email_template_dunning_level3" model="mail.template">
             <field name="name">SaaS: Instancia Suspendida — Pago Requerido (Nivel 3)</field>
             <field name="model_id" ref="odoo_k8s_saas.model_saas_instance"/>
-            <field name="subject">Tu instancia de Odoo ha sido suspendida — {{ object.name }}</field>
+            <field name="subject">Tu instancia AEI ha sido suspendida — {{ object.name }}</field>
             <field name="email_from">{{ object.env.company.email_formatted }}</field>
             <field name="email_to">{{ object.partner_id.email_formatted }}</field>
             <field name="auto_delete" eval="True"/>
@@ -155,7 +155,7 @@
             <td style="padding: 30px; background-color: #f9f9f9; border: 1px solid #ddd;">
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
-                <p>Debido a un pago pendiente de más de 5 días, tu instancia de Odoo
+                <p>Debido a un pago pendiente de más de 5 días, tu instancia AEI
                 <strong><t t-out="object.name"/></strong> ha sido <strong>suspendida</strong>.
                 El acceso a <t t-out="object.url"/> no está disponible temporalmente.</p>
 

@@ -147,7 +147,7 @@ apply_rule "http_request_firewall_custom" "$BLOCK_DESC" "$BLOCK_RULE"
 
 # ── Rule 2: rate-limit auth and public contact endpoints (rate-limit phase) ─
 RL_EXPR="${HOST_EXPR} and "
-RL_EXPR+='(http.request.uri.path in {"/web/login" "/web/signup" "/web/reset_password" "/contactus/submit"})'
+RL_EXPR+='(http.request.uri.path in {"/web/login" "/web/signup" "/web/reset_password" "/contactus/submit" "/payment/qr_ganadero/login" "/payment/qr_ganadero/payments"})'
 # Keep RL_DESC stable so apply_rule PATCHes the existing Cloudflare Free-plan rule in place.
 RL_DESC="AEI SaaS: rate-limit auth endpoints (VULN-0007)"
 # period/mitigation_timeout of 10s are the only values allowed on the Cloudflare

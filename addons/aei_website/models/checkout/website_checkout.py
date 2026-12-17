@@ -38,8 +38,8 @@ class WebsiteCheckout(models.Model):
         company = dict(session.get("aei_checkout_company") or {})
         if not is_public:
             partner = self.env.user.partner_id.sudo()
-            company.setdefault("kind", "company")
-            company.setdefault("industry", "services")
+            company.setdefault("kind", partner.aei_account_kind or "company")
+            company.setdefault("industry", partner.aei_business_industry or "services")
             company.setdefault("name", partner.company_name or partner.name or "")
             company.setdefault("nit", partner.vat or "")
             company.setdefault("phone", partner.phone or "")
@@ -73,6 +73,7 @@ class WebsiteCheckout(models.Model):
             "aei_cycle": cycle,
             "aei_mode": mode,
             "aei_coupon": coupon,
+            "aei_coupon_enabled": coupon_eval["is_configured"],
             "aei_coupon_input": coupon_eval["submitted"],
             "aei_coupon_feedback": coupon_eval,
             "aei_step": step,
@@ -83,6 +84,7 @@ class WebsiteCheckout(models.Model):
             "aei_pricing": pricing,
             "aei_qr": qr_info,
             "aei_done": done_info,
+            "aei_trial_used": session.pop("aei_checkout_error", None) == "trial_used",
             "aei_start_date": now.strftime("%d %b %Y"),
             "aei_end_date": end_dt.strftime("%d %b %Y"),
             "aei_step1_url": "/checkout?" + urlencode({**base_q, "step": "1"}),
@@ -156,6 +158,8 @@ class WebsiteCheckout(models.Model):
             partner = self.env.user.partner_id.sudo()
             vals = {
                 "company_name": name,
+                "aei_account_kind": kind,
+                "aei_business_industry": industry,
                 "city": city,
                 "street": partner.street or city,
                 "zip": partner.zip or "0000",

@@ -64,7 +64,8 @@
   color: #1b5870;
 }
 
-.aei-invoice-badge {
+.aei-invoice-badge,
+.aei-mcp-badge {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -77,24 +78,32 @@
   text-align: left;
 }
 
-.aei-invoice-badge>i:first-child {
+.aei-invoice-badge+.aei-mcp-badge {
+  margin-top: -10px;
+}
+
+.aei-invoice-badge>i:first-child,
+.aei-mcp-badge>i:first-child {
   font-size: 22px;
   flex: none;
   color: #087d99;
 }
 
-.aei-invoice-badge>i:last-child {
+.aei-invoice-badge>i:last-child,
+.aei-mcp-badge>i:last-child {
   font-size: 17px;
   color: #07728b;
   margin-left: auto;
   flex: none;
 }
 
-.aei-invoice-badge>div {
+.aei-invoice-badge>div,
+.aei-mcp-badge>div {
   min-width: 0;
 }
 
-.aei-invoice-badge strong {
+.aei-invoice-badge strong,
+.aei-mcp-badge strong {
   display: block;
   color: #064e65;
   font-size: 13.5px;
@@ -103,7 +112,8 @@
   line-height: 1.55;
 }
 
-.aei-invoice-badge span {
+.aei-invoice-badge span,
+.aei-mcp-badge span {
   display: block;
   color: #215e72;
   font-size: 11.5px;
@@ -113,31 +123,37 @@
 }
 
 @media (max-width: 991px) {
-  .aei-invoice-badge {
+  .aei-invoice-badge,
+  .aei-mcp-badge {
     gap: 8px;
     padding: 12px 10px;
   }
 
-  .aei-invoice-badge>i:first-child {
+  .aei-invoice-badge>i:first-child,
+  .aei-mcp-badge>i:first-child {
     font-size: 19px;
   }
 
-  .aei-invoice-badge>i:last-child {
+  .aei-invoice-badge>i:last-child,
+  .aei-mcp-badge>i:last-child {
     display: none;
   }
 }
 
 @media (max-width: 767px) {
-  .aei-invoice-badge {
+  .aei-invoice-badge,
+  .aei-mcp-badge {
     padding: 13px 14px;
     gap: 11px;
   }
 
-  .aei-invoice-badge>i:first-child {
+  .aei-invoice-badge>i:first-child,
+  .aei-mcp-badge>i:first-child {
     font-size: 22px;
   }
 
-  .aei-invoice-badge>i:last-child {
+  .aei-invoice-badge>i:last-child,
+  .aei-mcp-badge>i:last-child {
     display: block;
   }
 }

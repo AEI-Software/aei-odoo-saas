@@ -20,19 +20,29 @@ function renderStatusBanner(container, cssClass, messageText) {
     container.appendChild(span);
 }
 
+/** Only follow redirects that stay on this site (HU-11B): "/path", never "//host" or "https://host". */
+function safeLocalPath(path, fallback) {
+    if (typeof path === "string" && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\")) {
+        return path;
+    }
+    return fallback;
+}
+
 function startQrGanaderoPolling() {
     const refInput = document.getElementById("qr_ganadero_reference");
     const statusUrlInput = document.getElementById("qr_ganadero_status_url");
     const landingInput = document.getElementById("qr_ganadero_landing");
     const msgEl = document.getElementById("qr_ganadero_status_msg");
+    const tokenInput = document.getElementById("qr_ganadero_access_token");
 
     if (!refInput || !statusUrlInput) {
         return;
     }
 
     const reference = refInput.value;
+    const accessToken = (tokenInput && tokenInput.value) || "";
     const statusUrl = statusUrlInput.value;
-    const landingRoute = (landingInput && landingInput.value) || "/payment/status";
+    const landingRoute = safeLocalPath(landingInput && landingInput.value, "/payment/status");
     if (!reference || !statusUrl) {
         return;
     }
@@ -54,7 +64,7 @@ function startQrGanaderoPolling() {
             const resp = await fetch(statusUrl, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: { reference } }),
+                body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: { reference, access_token: accessToken } }),
             });
             const data = await resp.json();
             const result = data.result || {};
@@ -107,7 +117,7 @@ function startQrGanaderoPolling() {
                     body: JSON.stringify({
                         jsonrpc: "2.0",
                         method: "call",
-                        params: { reference },
+                        params: { reference, access_token: accessToken },
                     }),
                 });
                 const data = await resp.json();
@@ -121,7 +131,7 @@ function startQrGanaderoPolling() {
                         "Pago simulado correctamente. Redirigiendo..."
                     );
                     browser.setTimeout(() => {
-                        window.location.href = result.landing_route || landingRoute;
+                        window.location.href = safeLocalPath(result.landing_route, landingRoute);
                     }, 1200);
                 } else {
                     isSimulating = false;

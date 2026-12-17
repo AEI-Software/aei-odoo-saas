@@ -17,12 +17,15 @@ from datetime import datetime
 import httpx
 import psycopg2
 from psycopg2 import sql
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, field_validator
 import re
 
 from k8s_utils.manifests import all_manifests, pdb_manifest, PLAN_RESOURCES, BASE_DOMAIN, URL_SCHEME, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_PORT_PRIMARY, GIT_TOKEN, SUPPORT_USER_LOGIN
+from k8s_utils.reserved import is_reserved
+from k8s_utils.status import status_from_info
+from k8s_utils.tenant_lock import TenantBusy, tenant_lock
 from k8s_utils.client import apply_manifest, delete_namespace, get_deployment_status, delete_pdb
 from metrics import record_operation, record_error
 
@@ -113,6 +116,8 @@ class CreateInstanceRequest(BaseModel):
     def validate_tenant_id(cls, v: str) -> str:
         if not re.match(r"^[a-z0-9][a-z0-9\-]{0,46}[a-z0-9]$", v):
             raise ValueError("tenant_id must be lowercase alphanumeric/hyphens, 2-48 chars")
+        if is_reserved(v):
+            raise ValueError(f"tenant_id '{v}' is reserved")
         return v
 
 
@@ -130,6 +135,15 @@ class InstanceResponse(BaseModel):
 
 
 # ── endpoints ────────────────────────────────────────────────────────────────
+
+def reject_reserved_tenant(tenant_id: str) -> None:
+    """Route dependency: answer 422 for platform names (``admin``, ``stg``, ``kube-*``...).
+
+    It runs before the route body, so a reserved name never reaches Kubernetes or Postgres.
+    """
+    if is_reserved(tenant_id):
+        raise HTTPException(status_code=422, detail=f"Tenant name '{tenant_id}' is reserved")
+
 
 @router.get("/list", response_model=list[InstanceResponse])
 def list_instances(user_count: bool = False):
@@ -169,7 +183,7 @@ def list_instances(user_count: bool = False):
     return result
 
 
-@router.get("/check/{tenant_id}")
+@router.get("/check/{tenant_id}", dependencies=[Depends(reject_reserved_tenant)])
 def check_availability(tenant_id: str):
     """Check whether a tenant_id is available (namespace + DB don't exist)."""
     namespace = f"odoo-{tenant_id}"
@@ -207,7 +221,21 @@ def create_instance(req: CreateInstanceRequest, background_tasks: BackgroundTask
     1. Creates a dedicated Postgres role + database.
     2. Applies K8s manifests (namespace, secret, configmap, deployment, …).
     Returns immediately; poll GET /instances/{id} for readiness.
+
+    Two requests for the same name never run together: the second gets HTTP 409.
     """
+    try:
+        with tenant_lock(req.tenant_id, _pg_conn):
+            return _create_instance_locked(req)
+    except TenantBusy as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Tenant '{req.tenant_id}' is already being created. Try again later.",
+        ) from exc
+
+
+def _create_instance_locked(req: CreateInstanceRequest) -> InstanceResponse:
+    """Create the tenant; the caller holds the per-tenant lock."""
     # Guard: reject duplicate tenant IDs immediately
     namespace = f"odoo-{req.tenant_id}"
     from k8s_utils.client import namespace_exists
@@ -229,6 +257,11 @@ def create_instance(req: CreateInstanceRequest, background_tasks: BackgroundTask
         _create_pg_user(pg_user, db_password, db_name)
     except Exception as exc:
         logger.exception("Failed to create Postgres user %s", pg_user)
+        # The role may exist without its database (or the reverse): leave nothing behind.
+        try:
+            _drop_pg_user(pg_user, db_name)
+        except Exception:
+            logger.warning("Rollback: could not drop pg user %s", pg_user)
         raise HTTPException(status_code=500, detail=f"Postgres setup failed: {exc}") from exc
 
     # Step 2 — K8s manifests
@@ -287,7 +320,7 @@ def create_instance(req: CreateInstanceRequest, background_tasks: BackgroundTask
     )
 
 
-@router.get("/{tenant_id}", response_model=InstanceResponse)
+@router.get("/{tenant_id}", response_model=InstanceResponse, dependencies=[Depends(reject_reserved_tenant)])
 def get_instance(tenant_id: str):
     """Poll the readiness of a tenant instance."""
     namespace = f"odoo-{tenant_id}"
@@ -296,7 +329,7 @@ def get_instance(tenant_id: str):
     if info["phase"] == "NotFound":
         raise HTTPException(status_code=404, detail="Instance not found")
 
-    status = "ready" if info["ready"] else "provisioning"
+    status = status_from_info(info)
     user_count = 0
     if status == "ready":
         user_count = _get_user_count(tenant_id)
@@ -310,7 +343,7 @@ def get_instance(tenant_id: str):
     )
 
 
-@router.delete("/{tenant_id}", status_code=204)
+@router.delete("/{tenant_id}", status_code=204, dependencies=[Depends(reject_reserved_tenant)])
 def delete_instance(tenant_id: str):
     """Delete all K8s resources for a tenant by deleting its namespace."""
     namespace = f"odoo-{tenant_id}"
@@ -330,7 +363,7 @@ def delete_instance(tenant_id: str):
     except Exception as exc:
         logger.warning("Could not drop Postgres user %s: %s", pg_user, exc)
 
-@router.post("/{tenant_id}/stop")
+@router.post("/{tenant_id}/stop", dependencies=[Depends(reject_reserved_tenant)])
 def stop_instance(tenant_id: str):
     """Suspend a tenant instance (scale to 0 and remove PDB to silence false alerts)."""
     namespace = f"odoo-{tenant_id}"
@@ -345,7 +378,7 @@ def stop_instance(tenant_id: str):
     threading.Thread(target=_fire_webhook, args=(tenant_id, "stopped"), daemon=True).start()
     return {"status": "suspended"}
 
-@router.post("/{tenant_id}/start")
+@router.post("/{tenant_id}/start", dependencies=[Depends(reject_reserved_tenant)])
 def start_instance(tenant_id: str):
     """Resume a tenant instance (scale to 1 and restore PDB protection)."""
     namespace = f"odoo-{tenant_id}"
@@ -366,7 +399,7 @@ class UpgradeRequest(BaseModel):
     storage_gi: int | None = None  # Optional: expand PVC
 
 
-@router.patch("/{tenant_id}/upgrade")
+@router.patch("/{tenant_id}/upgrade", dependencies=[Depends(reject_reserved_tenant)])
 def upgrade_instance(tenant_id: str, req: UpgradeRequest):
     """Upgrade a running tenant to a different plan tier.
 
@@ -467,7 +500,7 @@ def _ensure_extra_addons_path(conf_text: str) -> str:
 
     return re.sub(r"addons_path\s*=\s*(.+)", _add, conf_text, count=1)
 
-@router.get("/{tenant_id}/config")
+@router.get("/{tenant_id}/config", dependencies=[Depends(reject_reserved_tenant)])
 def get_instance_config(tenant_id: str):
     namespace = f"odoo-{tenant_id}"
     from k8s_utils.client import read_namespaced_config_map
@@ -485,13 +518,13 @@ def get_instance_config(tenant_id: str):
             pass
     return {"odoo_conf": data.get("odoo.conf", ""), "addons_repos": addons}
 
-@router.put("/{tenant_id}/config")
+@router.put("/{tenant_id}/config", dependencies=[Depends(reject_reserved_tenant)])
 def update_instance_config(tenant_id: str, req: ConfigUpdateRequest):
     if req.odoo_conf is None:
         raise HTTPException(status_code=400, detail="odoo_conf is required for PUT")
     return patch_instance_config(tenant_id, req)
 
-@router.patch("/{tenant_id}/config")
+@router.patch("/{tenant_id}/config", dependencies=[Depends(reject_reserved_tenant)])
 def patch_instance_config(tenant_id: str, req: ConfigUpdateRequest):
     namespace = f"odoo-{tenant_id}"
     from k8s_utils.client import patch_namespaced_config_map, restart_deployment, read_namespaced_config_map
@@ -519,7 +552,7 @@ def patch_instance_config(tenant_id: str, req: ConfigUpdateRequest):
         raise HTTPException(status_code=500, detail=str(exc))
     return {"status": "restarting"}
 
-@router.get("/{tenant_id}/logs")
+@router.get("/{tenant_id}/logs", dependencies=[Depends(reject_reserved_tenant)])
 def get_instance_logs(tenant_id: str, lines: int = 200):
     namespace = f"odoo-{tenant_id}"
     from k8s_utils.client import read_namespaced_pod_log
@@ -658,7 +691,7 @@ def _drop_pg_user(pg_user: str, db_name: str) -> None:
         conn.close()
 
 
-@router.get("/{tenant_id}/backup")
+@router.get("/{tenant_id}/backup", dependencies=[Depends(reject_reserved_tenant)])
 async def download_backup(tenant_id: str):
     """Stream a complete Odoo backup (DB + filestore ZIP) for a tenant.
 

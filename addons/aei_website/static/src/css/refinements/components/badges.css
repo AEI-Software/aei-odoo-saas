@@ -71,21 +71,67 @@
   color: #8adbff;
 }
 
+.aei-mcp-badge {
+  border: 1px solid var(--aei-mcp-border);
+  background: var(--aei-mcp-bg);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.aei-mcp-badge strong {
+  color: var(--aei-mcp-title);
+  font-size: 12px;
+}
+
+.aei-mcp-badge span {
+  font-size: 10.5px;
+  color: var(--aei-mcp-subtitle);
+}
+
+.aei-mcp-badge>i:first-child,
+.aei-mcp-badge>i:last-child {
+  color: var(--aei-mcp-icon);
+}
+
+.aei-mcp-badge>i:last-child {
+  display: none;
+}
+
+.aei-plan-star .aei-mcp-badge {
+  background: var(--aei-mcp-star-bg);
+  border-color: var(--aei-mcp-star-border);
+}
+
+.aei-plan-star .aei-mcp-badge strong {
+  color: var(--aei-mcp-star-title);
+}
+
+.aei-plan-star .aei-mcp-badge span {
+  color: var(--aei-mcp-star-subtitle);
+}
+
+.aei-plan-star .aei-mcp-badge i {
+  color: var(--aei-mcp-star-icon);
+}
+
 .aei-final-cta .aei-eyebrow {
   color: #9fdbff;
 }
 
 @media (max-width: 991px) {
-  .aei-invoice-badge {
+  .aei-invoice-badge,
+  .aei-mcp-badge {
     gap: 7px;
     padding: 12px 9px;
   }
 
-  .aei-invoice-badge strong {
+  .aei-invoice-badge strong,
+  .aei-mcp-badge strong {
     font-size: 11px;
   }
 
-  .aei-invoice-badge span {
+  .aei-invoice-badge span,
+  .aei-mcp-badge span {
     font-size: 10px;
   }
 }
@@ -99,16 +145,19 @@
     font-size: 8px;
   }
 
-  .aei-invoice-badge {
+  .aei-invoice-badge,
+  .aei-mcp-badge {
     padding: 14px;
     gap: 12px;
   }
 
-  .aei-invoice-badge strong {
+  .aei-invoice-badge strong,
+  .aei-mcp-badge strong {
     font-size: 13px;
   }
 
-  .aei-invoice-badge span {
+  .aei-invoice-badge span,
+  .aei-mcp-badge span {
     font-size: 11px;
   }
 }

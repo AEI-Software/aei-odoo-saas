@@ -128,6 +128,7 @@ class TestPasswordResetHardening(HttpCase):
         main_b = " ".join(html.fromstring(resp_b.content).xpath("string(//main)").split())
         self.assertTrue(main_a)
         self.assertEqual(main_a, main_b)
+        self.assertIn("Si existe una cuenta asociada a ese correo electrónico", main_a)
         self.assertNotIn(self.test_email, main_a)
         self.assertNotIn(missing_email, main_b)
         self.assertFalse(any(missing_email in line for line in captured.output))

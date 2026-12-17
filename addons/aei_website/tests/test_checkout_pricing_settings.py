@@ -155,3 +155,28 @@ class TestCheckoutCouponHttp(HttpCase):
         invalid_text = " ".join(html.fromstring(invalid.content).text_content().split())
         self.assertIn("no es válido", invalid_text.lower())
         self.assertIn("Bs 349,00", invalid_text)
+
+    def test_empty_or_zero_coupon_hides_form_and_ignores_submitted_codes(self):
+        """Clearing coupon code in Settings or setting 0% hides the form and blocks discounts."""
+        settings = self.env["res.config.settings"].create({"aei_coupon_code": False})
+        settings.execute()
+
+        page = self._open("/checkout?plan=starter&cycle=monthly&mode=paid&step=1&coupon=AEI10")
+        self.assertEqual(page.status_code, 200)
+        tree = html.fromstring(page.content)
+        text = " ".join(tree.text_content().split())
+        self.assertFalse(tree.xpath('//form[@action="/checkout/coupon"]'))
+        self.assertNotIn("¿Tienes un cupón?", text)
+        self.assertNotIn("AEI10", text)
+        self.assertIn("Bs 349,00", text)
+
+        self.params.set_param(PARAM_CODE, "PROMO20")
+        self.params.set_param(PARAM_RATE, "0")
+        zero_page = self._open("/checkout?plan=starter&cycle=monthly&mode=paid&step=1&coupon=PROMO20")
+        zero_tree = html.fromstring(zero_page.content)
+        self.assertFalse(zero_tree.xpath('//form[@action="/checkout/coupon"]'))
+        self.assertIn("Bs 349,00", " ".join(zero_tree.text_content().split()))
+
+        self.params.set_param(PARAM_RATE, "15")
+        restored = html.fromstring(self._open("/checkout?plan=starter&cycle=monthly&mode=paid&step=1").content)
+        self.assertEqual(len(restored.xpath('//form[@action="/checkout/coupon"]')), 1)

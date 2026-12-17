@@ -65,6 +65,10 @@ PLAN_COPY = {
 DEFAULT_BADGE_TITLE = "Facturación electrónica incluida"
 DEFAULT_BADGE_SUBTITLE = "SIAT · Integrada con tus ventas"
 
+# Claude MCP announcement badge shown on every plan card and detail window when enabled.
+DEFAULT_MCP_TITLE = "MCP con Claude incluido"
+DEFAULT_MCP_SUBTITLE = "Desde tu celular o laptop · Permisos por rol"
+
 # Card style stored on the product for each legacy css class.
 STYLE_BY_CSS = {"": "normal", "aei-plan-featured": "featured", "aei-plan-star": "star"}
 CSS_BY_STYLE = {style: css for css, style in STYLE_BY_CSS.items()}

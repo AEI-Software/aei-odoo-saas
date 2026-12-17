@@ -68,6 +68,19 @@ class ProductTemplate(models.Model):
         string="Invoicing badge subtitle",
         help="Second line of the invoicing badge. Empty uses the default text.",
     )
+    aei_plan_mcp_enabled = fields.Boolean(
+        string="Show Claude MCP badge",
+        default=True,
+        help="Show the MCP with Claude announcement badge on this plan card and its detail modal.",
+    )
+    aei_plan_mcp_title = fields.Char(
+        string="Claude MCP badge title",
+        help="Title of the Claude MCP announcement badge. Empty uses 'MCP con Claude incluido'.",
+    )
+    aei_plan_mcp_subtitle = fields.Char(
+        string="Claude MCP badge subtitle",
+        help="Second line of the Claude MCP announcement badge. Empty uses the default text.",
+    )
     aei_plan_users = fields.Integer(
         related="subscription_template_id.included_users", readonly=False, string="Included users",
     )

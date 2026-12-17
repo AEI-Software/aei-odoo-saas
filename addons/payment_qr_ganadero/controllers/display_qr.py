@@ -20,17 +20,17 @@ class QrGanaderoDisplayController(http.Controller):
         methods=['GET'],
         sitemap=False,
     )
-    def display_qr(self, reference=None, **kwargs):
-        """Show the generated QR code page and start frontend status polling."""
-        if not reference:
-            return request.redirect('/payment/status')
+    def display_qr(self, reference=None, access_token=None, **kwargs):
+        """Show the generated QR code page and start frontend status polling.
 
-        tx = request.env['payment.transaction'].sudo().search(
-            [('reference', '=', reference), ('provider_code', '=', 'qr_ganadero')],
-            limit=1,
+        Strangers are sent to the generic payment status page without learning
+        whether the reference exists (HU-11B).
+        """
+        tx = request.env['payment.transaction']._qr_ganadero_find_authorized(
+            reference, access_token, request.env.user,
         )
         if not tx:
-            _logger.warning('QR Banco Ganadero: transacción no encontrada ref=%s', reference)
+            _logger.info('QR Banco Ganadero: acceso a la pantalla QR no autorizado')
             return request.redirect('/payment/status')
 
         base_url = request.httprequest.host_url.rstrip('/')
@@ -38,6 +38,7 @@ class QrGanaderoDisplayController(http.Controller):
 
         return request.render('payment_qr_ganadero.qr_ganadero_display', {
             'reference': reference,
+            'access_token': tx._qr_ganadero_access_token(),
             'qr_image': tx.qr_ganadero_image or '',
             'qr_id': tx.qr_ganadero_qr_id or '',
             'amount': tx.amount,

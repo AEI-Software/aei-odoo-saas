@@ -4,7 +4,14 @@
 All credentials below are fake values used only by the test suite.
 """
 
+import base64
+import hashlib
+import hmac
+import json
+import time
 from unittest.mock import MagicMock
+
+import requests
 
 FAKE_CREDENTIALS = {
     'qr_ganadero_base_url': 'https://bank.example.test/qa',
@@ -30,8 +37,42 @@ def bank_reply(payload):
     return response
 
 
+def http_error_reply(status_code):
+    """Build a fake requests.Response whose raise_for_status() fails with the given HTTP status."""
+    response = bank_reply({})
+    response.status_code = status_code
+    response.raise_for_status.side_effect = requests.exceptions.HTTPError(response=response)
+    return response
+
+
+def _b64url(raw):
+    """Encode bytes as unpadded URL-safe Base64 (JWT segment)."""
+    return base64.urlsafe_b64encode(raw).rstrip(b'=').decode('ascii')
+
+
+def fake_jwt(expires_in, tag='A'):
+    """Return an unsigned-looking bank JWT that expires `expires_in` seconds from now."""
+    header = _b64url(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())
+    payload = _b64url(json.dumps({'exp': int(time.time()) + expires_in, 'jti': tag}).encode())
+    return f'{header}.{payload}.{_b64url(b"signature")}'
+
+
+def forge_jwt(secret, payload, header=None, signature='valid'):
+    """Build an inbound-style JWT; signature may be 'valid', 'tampered' or 'none' (alg none)."""
+    header = {'alg': 'HS256', 'typ': 'JWT'} if header is None else header
+    signing_input = '.'.join(
+        _b64url(json.dumps(part, separators=(',', ':')).encode()) for part in (header, payload)
+    )
+    if signature == 'none':
+        return f'{signing_input}.'
+    digest = hmac.new(secret.encode(), signing_input.encode('ascii'), hashlib.sha256).digest()
+    if signature == 'tampered':
+        digest = bytes([digest[0] ^ 0xFF]) + digest[1:]
+    return f'{signing_input}.{_b64url(digest)}'
+
+
 def fake_bank(**replies):
-    """Return a requests.post side effect keyed by the endpoint name (access, collections...)."""
+    """Return a requests.Session.post side effect keyed by the endpoint name (access, collections...)."""
     def _post(url, **_kwargs):
         endpoint = url.rstrip('/').rsplit('/', 1)[-1]
         return bank_reply(replies[endpoint])
@@ -40,6 +81,11 @@ def fake_bank(**replies):
 
 class GanaderoProviderMixin:
     """Helpers to configure the QR Ganadero provider and create transactions in tests."""
+
+    @staticmethod
+    def _route_params(tx):
+        """Return the JSON parameters an authorized browser sends to the public QR routes."""
+        return {'reference': tx.reference, 'access_token': tx._qr_ganadero_access_token()}
 
     @classmethod
     def _configure_provider(cls, state='enabled'):

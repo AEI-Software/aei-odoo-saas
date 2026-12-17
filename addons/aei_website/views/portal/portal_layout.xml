@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Customer portal (/my and every /my/* page): replaces Odoo's native header and footer
+         with the AEI chrome. The #wrap.o_portal_wrap container and the breadcrumbs stay
+         untouched so orders, invoices, subscriptions and tickets keep working. -->
+
+    <template id="portal_layout_aei" inherit_id="portal.portal_layout" name="AEI Software: portal chrome">
+        <!-- AEI header goes first, above the breadcrumbs, and hides the native header and footer. -->
+        <xpath expr="//t[@t-call='portal.frontend_layout']/t[@t-set='is_portal']" position="after">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <div class="aei-site">
+                <t t-call="aei_website.header"/>
+            </div>
+        </xpath>
+        <!-- AEI footer goes right after the portal content wrapper. -->
+        <xpath expr="//div[@id='wrap']" position="after">
+            <div class="aei-site">
+                <t t-call="aei_website.footer"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>

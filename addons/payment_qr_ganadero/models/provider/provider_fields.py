@@ -1,9 +1,17 @@
 # -*- coding: utf-8 -*-
 """Configuration and credential fields on payment.provider for Banco Ganadero."""
 
+import re
+
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
+# Point 8: the bank logs in with alphanumeric values only, up to 50 characters.
+_INBOUND_CREDENTIAL_RE = re.compile(r'[A-Za-z0-9]{1,50}')
+_INBOUND_CREDENTIAL_FIELDS = (
+    ('qr_ganadero_bank_user', 'Usuario Entrante'),
+    ('qr_ganadero_bank_password', 'Contraseña Entrante'),
+)
 _REQUIRED_ENABLED_FIELDS = (
     ('qr_ganadero_base_url', 'URL Base API (Ganadero)'),
     ('qr_ganadero_api_key', 'API Key (Ganadero)'),
@@ -112,3 +120,15 @@ class PaymentProviderGanaderoFields(models.Model):
                 raise ValidationError(
                     _('QR Banco Ganadero requiere configurar: %s') % ', '.join(missing)
                 )
+
+    @api.constrains('qr_ganadero_bank_user', 'qr_ganadero_bank_password')
+    def _check_qr_ganadero_inbound_credentials(self):
+        """Reject inbound login values the bank could never send (spaces, symbols, accents, over 50 chars)."""
+        for provider in self:
+            for field_name, label in _INBOUND_CREDENTIAL_FIELDS:
+                value = provider[field_name]
+                if value and not _INBOUND_CREDENTIAL_RE.fullmatch(value):
+                    raise ValidationError(
+                        _('%s debe tener solo letras y números (máximo 50 caracteres), sin espacios ni símbolos.')
+                        % label
+                    )

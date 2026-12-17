@@ -172,23 +172,38 @@ def delete_namespace(namespace: str) -> None:
             raise
 
 
+# Container waiting reasons that mean the pod will not start without intervention.
+_BROKEN_POD_REASONS = frozenset({
+    "CrashLoopBackOff", "ImagePullBackOff", "ErrImagePull", "CreateContainerConfigError", "InvalidImageName",
+})
+
+
 def get_deployment_status(namespace: str, name: str = "odoo") -> dict:
-    """Return pod readiness info for a namespace."""
+    """Return what is really running in a tenant namespace.
+
+    ``phase`` is ``NotFound`` (no namespace), ``Pending`` (nothing to run yet), ``Stopped``
+    (scaled to zero), ``Error`` (pod cannot start) or the pod's own phase. Listing pods of a
+    missing namespace returns an empty list instead of a 404, so the namespace is read first.
+    """
     try:
-        pods = _core().list_namespaced_pod(namespace=namespace, label_selector="app=odoo")
-        if not pods.items:
-            return {"phase": "Pending", "ready": False}
-        pod = pods.items[0]
-        phase = pod.status.phase or "Unknown"
-        ready = any(
-            c.ready
-            for c in (pod.status.container_statuses or [])
-        )
-        return {"phase": phase, "ready": ready}
+        _core().read_namespace(name=namespace)
+        deployment = _apps().read_namespaced_deployment(name=name, namespace=namespace)
     except client.exceptions.ApiException as e:
-        if e.status == 404:
-            return {"phase": "NotFound", "ready": False}
-        raise
+        if e.status != 404:
+            raise
+        # A 404 on the deployment (not the namespace) means it is still being created.
+        return {"phase": "NotFound" if not namespace_exists(namespace) else "Pending", "ready": False}
+    if (deployment.spec.replicas or 0) == 0:
+        return {"phase": "Stopped", "ready": False}
+    pods = _core().list_namespaced_pod(namespace=namespace, label_selector="app=odoo")
+    if not pods.items:
+        return {"phase": "Pending", "ready": False}
+    pod = pods.items[0]
+    statuses = pod.status.container_statuses or []
+    waiting = {c.state.waiting.reason for c in statuses if c.state and c.state.waiting}
+    if waiting & _BROKEN_POD_REASONS:
+        return {"phase": "Error", "ready": False}
+    return {"phase": pod.status.phase or "Unknown", "ready": any(c.ready for c in statuses)}
 
 
 def namespace_exists(namespace: str) -> bool:

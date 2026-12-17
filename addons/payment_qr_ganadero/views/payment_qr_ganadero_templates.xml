@@ -10,6 +10,7 @@
             method="get"
         >
             <input type="hidden" name="reference" t-att-value="reference"/>
+            <input type="hidden" name="access_token" t-att-value="access_token"/>
         </form>
     </template>
 
@@ -104,6 +105,7 @@
                     </div>
 
                     <input type="hidden" id="qr_ganadero_reference" t-att-value="reference"/>
+                    <input type="hidden" id="qr_ganadero_access_token" t-att-value="access_token"/>
                     <input type="hidden" id="qr_ganadero_status_url" value="/payment/qr_ganadero/status"/>
                     <input type="hidden" id="qr_ganadero_simulate_url" value="/payment/qr_ganadero/simulate"/>
                     <input type="hidden" id="qr_ganadero_landing" t-att-value="landing_route"/>

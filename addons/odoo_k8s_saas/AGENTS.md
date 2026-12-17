@@ -51,6 +51,24 @@ models/billing/    invoice_provisioning.py  payment state, provision when paid
 data/mail/         one file per mail template
 ```
 
+## Environment names (HU-12)
+
+- The subdomain comes from the **company** name, never the person's: `saas_instance_name` on the order
+  line (typed at checkout), then `partner.company_name`, then the commercial partner, then the contact
+  (`models/naming/instance_naming.py::_saas_company_name`). Both billing and subscription generators
+  call `saas.instance._saas_build_tenant_id`, which cleans accents, caps at 48 characters and resolves
+  collisions (`-<subscription code>`, then `-2`, `-3`...).
+- Reserved names (`admin`, `stg`, `portal`, `kube-*`...) live in `tools/tenant_names.py`, repeated in
+  `portal/k8s_utils/reserved.py`; a test fails if the two lists differ. `odoo-admin` is production.
+- The plan key `enterprise` is shown to people as **Advanced**.
+- Tests: tag `saas_naming` (Odoo) and `portal/tests` (run from `portal/` with `pytest --import-mode=importlib`).
+- `_saas_start_environment()` runs after the commit (`cr.postcommit`, own cursor): a rolled-back invoice can no
+  longer leave an orphan namespace, and the portal call no longer holds the accounting transaction. Tests run it
+  inline; use context `saas_defer_start=True` to test the deferral.
+- Portal (`portal/`): `GET /instances/{id}` answers `ready` / `provisioning` / `stopped` / `error` and 404 when the
+  namespace is gone; `POST /instances` takes a Postgres advisory lock per name (HTTP 409 if busy) and drops any
+  half-created role/database on failure. Tests: `cd portal && pytest --import-mode=importlib tests`.
+
 ## Memory (Engram)
 Follow the root `AGENTS.md` memory rules. Topic key prefix: `saas-core/odoo_k8s_saas-`.
 Save: state-machine decisions, provisioning payload gotchas, portal API behavior.

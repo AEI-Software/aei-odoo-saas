@@ -15,10 +15,11 @@ class TestModuleCatalog(TransactionCase):
         super().setUp()
         self.catalog = self.env["aei.website.catalog"]
 
-    def test_catalog_has_the_fifteen_modules_of_the_design(self):
+    def test_catalog_has_the_sixteen_modules_of_the_design(self):
         modules = self.catalog.modules()
-        self.assertEqual(len(modules), 15)
+        self.assertEqual(len(modules), 16)
         self.assertEqual({m["level"] for m in modules}, {0, 1, 2})
+        self.assertTrue(self.catalog.module("mcp_claude"))
 
     def test_report_count_grows_with_the_plan_level(self):
         self.assertEqual(self.catalog.report_count(0), 7)

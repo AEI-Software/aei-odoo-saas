@@ -10,20 +10,20 @@
             <field name="model_id" ref="odoo_k8s_saas.model_saas_instance"/>
             <field name="email_from">{{ (object.env.company.email_formatted or user.email_formatted) }}</field>
             <field name="email_to">{{ object.partner_id.email_formatted }}</field>
-            <field name="subject">Estamos preparando tu sistema Odoo — {{ object.name }}</field>
+            <field name="subject">Estamos preparando tu sistema AEI — {{ object.name }}</field>
             <field name="body_html" type="html">
 <div style="margin: 0; padding: 0;">
     <table width="600" style="margin: 20px auto; font-family: Arial, sans-serif; border-collapse: collapse;">
         <tr>
             <td style="background-color: #1A2238; padding: 20px; color: #fff; text-align: center; border-radius: 8px 8px 0 0;">
-                <h1 style="margin: 0; font-size: 22px;">&#128640; Tu sistema Odoo está en camino</h1>
+                <h1 style="margin: 0; font-size: 22px;">&#128640; Tu sistema AEI está en camino</h1>
             </td>
         </tr>
         <tr>
             <td style="padding: 30px; background-color: #f9f9f9; border: 1px solid #ddd;">
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
-                <p>¡Gracias por tu compra! Ya estamos preparando tu sistema Odoo.
+                <p>¡Gracias por tu compra! Ya estamos preparando tu sistema AEI.
                 El proceso toma solo unos minutos.</p>
 
                 <table style="width: 100%; margin: 20px 0; border-collapse: collapse;">

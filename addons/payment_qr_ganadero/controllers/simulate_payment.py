@@ -3,7 +3,7 @@
 
 import logging
 
-from odoo import http
+from odoo import fields, http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -18,17 +18,16 @@ class QrGanaderoSimulateController(http.Controller):
         auth='public',
         methods=['POST'],
     )
-    def simulate_payment(self, reference=None, **kwargs):
-        """Mark a pending QR Ganadero transaction as done when provider is in test mode."""
-        if not reference:
-            return {'status': 'error', 'message': 'missing reference'}
+    def simulate_payment(self, reference=None, access_token=None, **kwargs):
+        """Mark a pending QR Ganadero transaction as done when provider is in test mode.
 
-        tx = request.env['payment.transaction'].sudo().search(
-            [('reference', '=', reference), ('provider_code', '=', 'qr_ganadero')],
-            limit=1,
+        Requires the payment's signed token or its logged-in owner (HU-11B).
+        """
+        tx = request.env['payment.transaction']._qr_ganadero_find_authorized(
+            reference, access_token, request.env.user,
         )
         if not tx:
-            return {'status': 'error', 'message': 'transaction not found'}
+            return {'status': 'error', 'message': 'not available'}
 
         if tx.provider_id.state != 'test':
             _logger.warning(
@@ -36,6 +35,10 @@ class QrGanaderoSimulateController(http.Controller):
                 reference,
             )
             return {'status': 'error', 'message': 'test mode not enabled'}
+
+        if not tx.provider_id._qr_ganadero_simulation_allowed():
+            _logger.warning('QR Banco Ganadero: simulación bloqueada por el ambiente (ref=%s)', reference)
+            return {'status': 'error', 'message': 'simulation blocked'}
 
         if tx.state in ('done', 'cancel', 'error'):
             return {
@@ -45,6 +48,11 @@ class QrGanaderoSimulateController(http.Controller):
             }
 
         try:
+            # The simulated bank reports this payment with a transaction number and date.
+            tx.write({
+                'qr_ganadero_transaction_id': str(900000000 + tx.id),
+                'qr_ganadero_pay_date': fields.Datetime.now().strftime('%d%m%Y'),
+            })
             tx._set_done()
             tx._post_process()
         except Exception:

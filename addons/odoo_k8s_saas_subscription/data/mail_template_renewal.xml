@@ -24,7 +24,7 @@
             <td style="padding: 30px; background-color: #f9f9f9; border: 1px solid #ddd;">
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
-                <p>Tu factura de renovación para el servicio Odoo SaaS está disponible.
+                <p>Tu factura de renovación para el servicio AEI Software SaaS está disponible.
                 Por favor, realiza el pago para mantener tu servicio sin interrupciones.</p>
 
                 <table style="width: 100%; margin: 20px 0; border-collapse: collapse; border: 1px solid #ddd;">

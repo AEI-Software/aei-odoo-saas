@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Contacts form: shows the AEI account kind and business activity captured in /checkout Step 2. -->
+
+    <record id="res_partner_view_form_aei_checkout" model="ir.ui.view">
+        <field name="name">res.partner.view.form.aei.checkout</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <!-- Place AEI onboarding classification right after Tax ID / NIT for sales visibility. -->
+            <xpath expr="//field[@name='vat']" position="after">
+                <field name="aei_account_kind"/>
+                <field name="aei_business_industry"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
