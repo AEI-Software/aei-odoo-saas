@@ -47,10 +47,14 @@ Siguiendo la convención de controladores de Odoo del proyecto (como en `payment
   `https://staging.aeisoftware.com/payment/qr_ganadero/payments`
 
 ### 3.2 Endpoints para Ambiente de Producción
+> Decisión del 17/12/2026: el dominio público oficial de producción es `www.aeisoftware.com`
+> (el Ingress `odoo-admin-ingress` ya enruta ese host hacia `odoo-admin`). El host `admin.aeisoftware.com`
+> queda solo para administración interna y no se entrega al banco.
+
 - **Autenticación en Empresa (Punto 6):**  
-  `https://admin.aeisoftware.com/payment/qr_ganadero/login`
+  `https://www.aeisoftware.com/payment/qr_ganadero/login`
 - **Registro de Pago en Empresa (Punto 7):**  
-  `https://admin.aeisoftware.com/payment/qr_ganadero/payments`
+  `https://www.aeisoftware.com/payment/qr_ganadero/payments`
 
 > **Riesgo a confirmar (Punto 8):** el manual dice que el path debe ser idéntico al especificado (`/.../login`, `/.../payments`) y que no se deben agregar sub-rutas "antes o después del nombre del endpoint". El prefijo `/payment/qr_ganadero/` es una **propuesta nuestra** y podría violar esa regla. Hay que preguntar al banco si lo acepta o si el path debe ser exactamente `/login` y `/payments` (en ese caso habría que verificar que no choquen con rutas existentes de Odoo, p. ej. usando un subdominio dedicado). Ver "Pendientes de confirmar" al final.
 
