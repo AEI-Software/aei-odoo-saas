@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """HU-09: what we send to /qrcode/collections and how we store what the bank answers."""
 
+import hashlib
 import time
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -44,6 +45,8 @@ class TestGanaderoFormats(TransactionCase):
     def test_demo_qr_ids_stay_unique_and_within_20_characters(self):
         first = bank_formats.demo_qr_id('S00123-2026-AAAAAAAA')
         second = bank_formats.demo_qr_id('S00123-2026-BBBBBBBB')
+        expected_first = 'TEST-' + hashlib.sha256(b'TEST-S00123-2026-AAAAAAAA').hexdigest()[:15]
+        self.assertEqual(first, expected_first)
         self.assertNotEqual(first, second)
         self.assertTrue(len(first) <= 20 and len(second) <= 20)
         self.assertEqual(bank_formats.demo_qr_id('S0002'), 'TEST-S0002')

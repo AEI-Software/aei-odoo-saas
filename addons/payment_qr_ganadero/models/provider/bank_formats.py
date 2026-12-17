@@ -60,7 +60,7 @@ def demo_qr_id(suffix):
     candidate = f'TEST-{suffix}'
     if len(candidate) <= QR_ID_MAX_LENGTH:
         return candidate
-    return 'TEST-' + hashlib.sha1(candidate.encode()).hexdigest()[:QR_ID_MAX_LENGTH - 5]
+    return 'TEST-' + hashlib.sha256(candidate.encode()).hexdigest()[:QR_ID_MAX_LENGTH - 5]
 
 
 def token_expiry(token, now=None):
