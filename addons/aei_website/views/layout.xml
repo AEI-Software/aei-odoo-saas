@@ -82,7 +82,7 @@
             <i class="fa fa-bolt" aria-hidden="true"></i>
             <div>
                 <strong><t t-out="aei_mcp_title or 'MCP con Claude incluido'"/></strong>
-                <span><t t-out="aei_mcp_subtitle or 'IA conectada · Permisos por rol'"/></span>
+                <span><t t-out="aei_mcp_subtitle or 'Desde tu celular o laptop · Permisos por rol'"/></span>
             </div>
             <i class="fa fa-check-circle" aria-hidden="true"></i>
         </div>

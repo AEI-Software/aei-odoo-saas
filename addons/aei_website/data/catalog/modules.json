@@ -284,8 +284,9 @@
   "group": "platform",
   "level": 0,
   "icon": "bolt",
-  "summary": "Conecta tu espacio privado con Claude usando permisos controlados por rol.",
+  "summary": "Conecta tu espacio privado con Claude desde celular o laptop con permisos controlados por rol.",
   "processes": [
+   "Acceso remoto desde Claude en tu celular o laptop, incluido en Starter, Pro y Advanced.",
    "Activación opt-in por usuario con roles de Solo lectura, Lectura y escritura o Administrador IA.",
    "Consulta y operación asistida sobre datos comerciales, contables y operativos autorizados.",
    "Bloqueo automático de acciones críticas de usuarios, permisos, módulos y configuración."

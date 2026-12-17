@@ -19,7 +19,7 @@ class TestPlanMcpFieldsAndSeed(TransactionCase):
             plan = self._plan(key)
             self.assertTrue(plan.aei_plan_mcp_enabled, key)
             self.assertEqual(plan.aei_plan_mcp_title, "MCP con Claude incluido", key)
-            self.assertEqual(plan.aei_plan_mcp_subtitle, "IA conectada · Permisos por rol", key)
+            self.assertEqual(plan.aei_plan_mcp_subtitle, "Desde tu celular o laptop · Permisos por rol", key)
             # Highlights stay 1:1 with no hidden extra line injected.
             self.assertEqual(len(plan.aei_plan_highlights.splitlines()), 5, key)
 
@@ -38,6 +38,11 @@ class TestPlanMcpFieldsAndSeed(TransactionCase):
         self.env["product.template"].aei_seed_launch_plans()
         self.assertEqual(starter.aei_plan_mcp_title, "MCP con Claude · Próximamente")
         self.assertEqual(starter.aei_plan_mcp_subtitle, "Disponible en el lanzamiento v1.0")
+
+        # Previous default subtitle is migrated cleanly on upgrade.
+        starter.aei_plan_mcp_subtitle = "IA conectada · Permisos por rol"
+        self.env["product.template"].aei_seed_launch_plans()
+        self.assertEqual(starter.aei_plan_mcp_subtitle, "Desde tu celular o laptop · Permisos por rol")
 
 
 @tagged("post_install", "-at_install", "mcp_announcement")
@@ -59,7 +64,7 @@ class TestPlanMcpRendering(HttpCase):
                 self.assertEqual(len(badges), 1, f"{key} on {path}")
                 text = " ".join(badges[0].text_content().split())
                 self.assertIn("MCP con Claude incluido", text)
-                self.assertIn("IA conectada · Permisos por rol", text)
+                self.assertIn("Desde tu celular o laptop · Permisos por rol", text)
 
     def test_e2_product_edits_toggle_and_escape_mcp_badge_safely(self):
         """Admin edits reflect live, disabling hides the badge, and HTML input is escaped."""
@@ -86,6 +91,7 @@ class TestPlanMcpRendering(HttpCase):
             dialog = tree.xpath('//dialog[@id="aei-plan-dialog-%s"]' % key)[0]
             self.assertEqual(len(dialog.xpath('.//*[contains(@class, "aei-mcp-badge")]')), 1, key)
             self.assertIn("Conexión IA con Claude (MCP)", dialog.text_content(), key)
+            self.assertIn("celular o laptop", dialog.text_content(), key)
 
         row = tree.xpath('//tr[@data-module-row="mcp_claude"][@data-group="platform"]')
         self.assertEqual(len(row), 1)

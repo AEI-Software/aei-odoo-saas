@@ -173,19 +173,19 @@ Escenario: Cliente compara las capacidades y precios de los tres planes disponib
 **Para** reconocer de inmediato el diferencial de inteligencia artificial incluido en todos los planes y revisar su alcance detallado antes de contratar.
 
 **Criterios de Aceptación:**
-- [x] Cada tarjeta de plan (Starter, Pro y Advanced) en la página principal y en la página de precios muestra el distintivo de integración MCP con Claude con su título y subtítulo de permisos por rol (`16/12/2026`).
+- [x] Cada tarjeta de plan (Starter, Pro y Advanced) en la página principal y en la página de precios muestra el distintivo de integración MCP con Claude indicando que funciona desde celular o laptop con permisos por rol (`17/12/2026`).
 - [x] El equipo comercial puede activar, ocultar o personalizar el título y subtítulo del anuncio MCP en cada plan desde la ficha interna de productos sin tocar código ni alterar la lista editable de características del plan (`16/12/2026`).
-- [x] La ventana «Ver módulos y procesos» de cada plan, la matriz comparativa de la página de precios y la franja de beneficios comunes muestran la conexión IA con Claude (MCP) incluida en los tres planes (`16/12/2026`).
+- [x] La ventana «Ver módulos y procesos» de cada plan, la matriz comparativa de la página de precios y la franja de beneficios comunes muestran la conexión IA con Claude (MCP) desde celular o laptop incluida en los tres planes (`17/12/2026`).
 - [x] El anuncio mantiene la marca blanca de AEI Software, contrasta correctamente tanto en tarjetas claras como en la tarjeta oscura de Advanced, y cuenta con pruebas automatizadas TDD (`16/12/2026`).
-- [ ] Verificación visual en navegador (escritorio y móvil) y alineación del texto final con la entrada en producción de la conexión MCP real (`HU-31`) para no publicar una promesa comercial adelantada.
+- [ ] Verificación visual en navegador (escritorio y móvil) del distintivo en tarjetas claras, tarjeta oscura y tabla comparativa.
 
 **Escenario Gherkin:**
 ```gherkin
 Escenario: Cliente visualiza el anuncio de MCP con Claude en todos los planes y en la comparativa
   Dado que el Cliente ingresa a la página principal o a la página de Planes y Precios
   Cuando revisa las tarjetas de los planes Starter, Pro y Advanced
-  Entonces cada tarjeta muestra el distintivo "MCP con Claude incluido" con "IA conectada · Permisos por rol"
-  Y al abrir "Ver módulos y procesos" o filtrar por "Plataforma" en la comparativa ve el detalle de la conexión IA con Claude incluida en los tres planes
+  Entonces cada tarjeta muestra el distintivo "MCP con Claude incluido" con "Desde tu celular o laptop · Permisos por rol"
+  Y al abrir "Ver módulos y procesos" o filtrar por "Plataforma" en la comparativa ve el detalle de la conexión IA con Claude desde celular o laptop incluida en los tres planes
 ```
 
 > [!note]- Notas técnicas de implementación (referencia para desarrollo)
@@ -1282,6 +1282,7 @@ Escenario: Un ambiente nuevo nace listo para conectar Claude respetando los perm
 > - **Whitelist y guardrail ORM:** precargar modelos de negocio permitidos en `muk_mcp_access` (excluyendo `ir.module.module`, `ir.config_parameter`, `res.users`, `res.groups`, `ir.cron`, `ir.actions.server`, `ir.mail_server`) y guardrail gateado por `context.get('mcp_name')` bloqueando `res.users.create/write`, `ir.module.module.button_*` e `ir.config_parameter.set_param` incluso para `admin`.
 > - **Borde K3s:** middleware Traefik de rate-limit para `/mcp` sin compresión gzip en `k8s/03-traefik-middleware.yaml`; verificar `POST /mcp` sin token → `401` y con `Authorization: Bearer <clave>` → `200`.
 > - **Pruebas:** TDD `TransactionCase`/`HttpCase` de `aei_mcp_roles` + prueba en vivo en Staging K3s conectando Claude con `Authorization: Bearer <clave>`.
+> - **Coordinación comercial (`HU-02B`):** antes de publicar el distintivo «MCP con Claude incluido» en Producción (`18.0`), confirmar que esta historia está cerrada (o cambiar el subtítulo del badge a «Próximamente» desde Productos mientras se termina).
 
 ---
 

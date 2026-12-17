@@ -24,7 +24,7 @@ Mostrar de forma clara y visible en cada servicio/plan publicado (`Starter`, `Pr
 ### E1 — Anuncio visible en cada plan publicado (`/` y `/pricing`)
 - **Dado** que los planes `Starter`, `Pro` y `Advanced` están publicados con la opción MCP habilitada,
 - **Cuando** un visitante abre `/` o `/pricing`,
-- **Entonces** cada tarjeta de plan (`[data-plan-card]`) muestra el badge de MCP con Claude con su título y subtítulo configurados (ej. «MCP con Claude incluido» / «IA conectada · Permisos por rol»),
+- **Entonces** cada tarjeta de plan (`[data-plan-card]`) muestra el badge de MCP con Claude con su título y subtítulo configurados (ej. «MCP con Claude incluido» / «Desde tu celular o laptop · Permisos por rol»),
 - **Y** el bloque conserva contraste legible en tarjetas claras (`Starter`, `Pro`) y en la tarjeta oscura (`Advanced`, `.aei-plan-star`).
 
 ### E2 — Control y edición desde el formulario de producto (`HU-06`)
@@ -69,7 +69,7 @@ Mostrar de forma clara y visible en cada servicio/plan publicado (`Starter`, `Pr
   3. Reutiliza exactamente el mismo patrón ya probado del badge de facturación (`aei_plan_badge_title` / `aei_plan_badge_subtitle`).
 
 ### Detalle de cambios previstos
-1. **`models/plans/plan_copy.py`:** constantes `DEFAULT_MCP_TITLE = "MCP con Claude incluido"` y `DEFAULT_MCP_SUBTITLE = "IA conectada · Permisos por rol"` (ajustables según decisión comercial).
+1. **`models/plans/plan_copy.py`:** constantes `DEFAULT_MCP_TITLE = "MCP con Claude incluido"` y `DEFAULT_MCP_SUBTITLE = "Desde tu celular o laptop · Permisos por rol"` (ajustables según decisión comercial).
 2. **`models/plans/plan_fields.py`:** agregar `aei_plan_mcp_enabled` (`Boolean`, default `True`), `aei_plan_mcp_title` (`Char`) y `aei_plan_mcp_subtitle` (`Char`).
 3. **`models/plans/plan_seed.py`:** sembrar `aei_plan_mcp_title` y `aei_plan_mcp_subtitle` solo si están vacíos (no destructivo).
 4. **`models/plans/product_template.py`:** exponer `mcp_enabled`, `mcp_title` y `mcp_subtitle` dentro de `_website_saas_plan_values()`.
