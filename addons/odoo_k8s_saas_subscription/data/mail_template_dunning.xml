@@ -33,7 +33,7 @@
                     <tr>
                         <td style="padding: 8px; font-weight: bold;">URL:</td>
                         <td style="padding: 8px;">
-                            <a t-attf-href="{{ object.url }}" style="color: #875A7B;"><t t-out="object.url"/></a>
+                            <a t-attf-href="{{ object.url }}" style="color: #6C63FF;"><t t-out="object.url"/></a>
                         </td>
                     </tr>
                     <tr style="background-color: #f0f0f0;">
@@ -47,7 +47,7 @@
 
                 <p style="text-align: center; margin: 30px 0;">
                     <a t-attf-href="{{ object.get_base_url() }}/my/subscriptions/{{ object.subscription_id.id }}"
-                       style="background-color: #875A7B; color: #fff; padding: 12px 28px;
+                       style="background-color: #6C63FF; color: #fff; padding: 12px 28px;
                               border-radius: 5px; text-decoration: none; font-weight: bold;">
                         Ver mi suscripción y pagar
                     </a>
@@ -169,7 +169,7 @@
 
                 <p style="text-align: center; margin: 30px 0;">
                     <a t-attf-href="{{ object.get_base_url() }}/my/subscriptions/{{ object.subscription_id.id }}"
-                       style="background-color: #875A7B; color: #fff; padding: 14px 32px;
+                       style="background-color: #6C63FF; color: #fff; padding: 14px 32px;
                               border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 16px;">
                         Pagar y reactivar mi instancia
                     </a>

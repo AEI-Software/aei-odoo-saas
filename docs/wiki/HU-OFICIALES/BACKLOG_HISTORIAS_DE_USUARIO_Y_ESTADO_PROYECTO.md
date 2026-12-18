@@ -642,12 +642,12 @@ Escenario: Un cliente intenta activar una segunda prueba gratuita
 - [x] El resumen muestra el enlace directo al ambiente asignado, el usuario administrador y el botón «Abrir mi ambiente ↗».
 - [x] En modo de demostración la pantalla muestra la contraseña temporal para pruebas, mientras que en producción la oculta por seguridad.
 - [x] Existen las plantillas de correo automáticas para avisar cuando el ambiente está en preparación y cuando ya está listo con los datos de acceso.
-- [ ] El plan, el estado y la fecha de vigencia que se muestran en la pantalla salen exclusivamente del pedido y suscripción reales del cliente; abrir el enlace de confirmación sin una compra o prueba activa nunca muestra «Pago confirmado».
-- [ ] La contraseña de demostración se muestra una sola vez y nunca aparece por error si falta configurar el medio de pago; en entornos reales el botón siempre abre la dirección web segura del cliente (HTTPS) y nunca una dirección local de pruebas.
+- [x] El plan, el estado y la fecha de vigencia que se muestran en la pantalla salen exclusivamente del pedido y suscripción reales del cliente; abrir el enlace de confirmación sin una compra o prueba activa nunca muestra «Pago confirmado» (`18/12/2026`).
+- [x] La contraseña de demostración se muestra una sola vez y nunca aparece por error si falta configurar el medio de pago; en entornos reales el botón siempre abre la dirección web segura del cliente (HTTPS) y nunca una dirección local de pruebas (`18/12/2026`).
 - [x] La plantilla de correo «Ambiente en preparación» queda registrada automáticamente tanto en instalaciones nuevas como al actualizar ambientes existentes (`11/12/2026`).
-- [ ] Las credenciales entregadas por correo no dejan contraseñas definitivas expuestas en texto plano (se acuerda enlace de activación de un solo uso o contraseña temporal con cambio obligatorio) y el correo se elimina de los registros tras entregarse *(decisión pendiente del negocio)*.
-- [ ] Todos los correos de bienvenida y acceso usan únicamente la identidad visual y los colores de AEI Software, con enlaces completos y sin mencionar a terceros (`HU-20`).
-- [ ] **Pendiente externo:** completar la activación del servidor de correo saliente productivo (Brevo / SMTP corporativo) para garantizar la entrega en la bandeja real del cliente.
+- [x] Las credenciales entregadas por correo no dejan contraseñas definitivas expuestas en texto plano: el correo trae un enlace de un solo uso (vence en 7 días y exige iniciar sesión con la cuenta dueña) y el correo se elimina de los registros tras entregarse (`18/12/2026`).
+- [x] Todos los correos de bienvenida y acceso usan únicamente la identidad visual y los colores de AEI Software, con enlaces completos y sin mencionar a terceros (`HU-20`, `18/12/2026`).
+- [ ] **Pendiente externo:** completar la activación del servidor de correo saliente productivo (Brevo / SMTP corporativo) para garantizar la entrega en la bandeja real del cliente (Brevo validó la cuenta el `18/12/2026`; falta la prueba de envío real).
 
 **Escenario Gherkin:**
 ```gherkin
@@ -665,8 +665,8 @@ Escenario: Un usuario sin compra intenta abrir directamente la pantalla de éxit
 
 > [!note]- Notas técnicas de implementación (referencia para desarrollo)
 > - Vistas y lógica en `addons/aei_website/views/checkout/checkout_done.xml`, `controllers/checkout.py`, `addons/odoo_k8s_saas` (`18.0.3.4.0`, `mail_template_instance_provisioned` registrada en `__manifest__.py` el `11/12/2026`, `email_template_saas_credentials`).
-> - Huecos verificados a cerrar: hoy `/checkout?step=done` lee `plan`, `mode` y fechas de los parámetros de la URL en lugar de la `sale.order` / `sale.subscription` real; sin proveedor de pago configurado asume modo `test` y expone `admin_password` en cada recarga; fuera de local el enlace debe construirse con el dominio HTTPS real (evitar `<subdominio>.localhost:8080`).
-> - Seguridad de credenciales: definir con negocio entre enlace de reset one-time o contraseña temporal con cambio obligatorio; purgar el `mail.mail` tras envío (`auto_delete=True`).
+> - Cerrada en código el `18/12/2026`: la pantalla final se arma solo con el pedido, la suscripción y el ambiente reales (`aei_website/models/checkout/checkout_done.py`); sin compra vuelve al Paso 1. Con el medio de pago en `enabled` o sin configurar usa siempre `https://` y nunca muestra la contraseña; en `test` la muestra una sola vez (`demo_password_shown`). El correo ya no imprime la contraseña: lleva un enlace de un solo uso (`/my/environment/credentials/<token>`, token guardado como hash, vence en 7 días, exige sesión de la cuenta dueña y pide confirmar con POST + CSRF para que un escáner de correo no lo consuma). Los correos de mora y renovación dejaron el morado de la plataforma (`#875A7B`) por el acento AEI (`#6C63FF`). Migraciones `odoo_k8s_saas` `18.0.3.6.0` y `odoo_k8s_saas_subscription` `18.0.1.16.0` para bases existentes.
+> - La contraseña sigue guardada en el ambiente para que soporte pueda ayudar al cliente; solo deja de viajar por correo.
 > - SMTP productivo: Brevo SMTP configurado en Cruzoil Staging (`14/12/2026`), pendiente activación transaccional de Brevo y configuración equivalente en Producción.
 
 ---

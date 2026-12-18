@@ -1,7 +1,6 @@
 """Checkout confirmation (demo QR / 15-day trial) and Step Done summary."""
 import logging
 from datetime import datetime, timedelta
-import re
 
 from odoo import fields, models
 
@@ -71,31 +70,3 @@ class WebsiteCheckoutOrder(models.Model):
         if order and session is not None:
             session.pop(SESSION_ORDER_KEY, None)
         return order.id if order else False
-
-    def _aei_build_done_summary(self, mode, company):
-        """Build the confirmation summary shown on Step Done (.aei-success)."""
-        raw_name = company.get("name") or self.env.user.name or "mi-empresa"
-        slug = re.sub(r"[^a-z0-9]+", "-", raw_name.lower()).strip("-")[:32] or "mi-empresa"
-        partner = self.env.user.partner_id.sudo()
-        inst = self.env["saas.instance"].sudo().search(
-            [("partner_id", "=", partner.id)], order="id desc", limit=1
-        )
-        tenant_slug = (inst.tenant_id if inst and inst.tenant_id else slug)
-        if inst and inst.url:
-            domain = re.sub(r"^https?://", "", inst.url).rstrip("/")
-        else:
-            domain = f"{tenant_slug}.aeisoftware.com"
-        provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
-        # Demo only: with no SMTP the customer cannot receive the credentials e-mail, so the
-        # generated password is shown here. Never shown when the provider is enabled (production).
-        is_demo = not provider or provider.state == "test"
-        login_url = f"http://{tenant_slug}.localhost:8080/web/login" if is_demo else f"https://{domain}/web/login"
-        return {
-            "status_label": "En prueba" if mode == "trial" else "Activa",
-            "domain": domain,
-            "login_url": login_url,
-            "tenant_login": "admin",
-            "demo_password": (inst.admin_password or "") if (inst and is_demo) else "",
-            "email": self.env.user.email or self.env.user.login,
-            "user_first_name": (self.env.user.name or "Cliente").split()[0],
-        }

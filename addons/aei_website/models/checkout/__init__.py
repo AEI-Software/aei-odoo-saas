@@ -6,3 +6,4 @@ from . import website_checkout
 from . import website_checkout_qr
 from . import website_checkout_qr_wait
 from . import website_checkout_order
+from . import checkout_done

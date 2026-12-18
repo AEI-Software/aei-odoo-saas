@@ -3,3 +3,5 @@
 
 from . import test_line_instances
 from . import test_plan_name
+from . import test_credentials_page
+from . import test_email_branding

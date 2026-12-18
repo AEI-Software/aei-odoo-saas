@@ -328,7 +328,7 @@ class SaasInstance(models.Model):
         rec = self if self.env.uid else self.with_user(SUPERUSER_ID)
         template = rec.env.ref("odoo_k8s_saas.email_template_saas_credentials", raise_if_not_found=False)
         if template and rec.partner_id and rec.partner_id.email:
-            template.send_mail(rec.id, force_send=True)
+            template.with_context(credentials_url=rec._saas_issue_credentials_url()).send_mail(rec.id, force_send=True)
             rec.message_post(body=_("Credentials email dispatched to %s") % rec.partner_id.email)
 
     def action_request_delete(self):

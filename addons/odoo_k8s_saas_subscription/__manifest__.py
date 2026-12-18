@@ -1,6 +1,6 @@
 {
     'name': 'Odoo K8s SaaS — Subscription Bridge',
-    'version': '18.0.1.15.0',
+    'version': '18.0.1.16.0',
     'summary': 'Links subscription_oca lifecycle to SaaS instance provisioning',
     'category': 'Technical',
     'author': 'AEI Software',
@@ -20,6 +20,7 @@
         'views/sale_subscription_views.xml',
         'views/subscription_template_views.xml',
         'views/subscription_portal_templates.xml',
+        'views/credentials_page.xml',
         'views/checkout_address_override.xml',
     ],
     'assets': {

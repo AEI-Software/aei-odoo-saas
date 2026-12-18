@@ -61,7 +61,10 @@ class WebsiteCheckout(models.Model):
         if not is_public and step == "3" and mode == "paid":
             qr_info = self._aei_read_qr_transaction(plan, pricing["total_amount"], session)
         elif not is_public and step == "done":
-            done_info = self._aei_build_done_summary(mode, company)
+            done_info = self._aei_build_done_summary()
+            if not done_info:
+                # Nothing was bought: never show "Pago confirmado", send the customer back to Step 1.
+                step = "1"
 
         base_q = {"plan": "advanced" if plan_key == "enterprise" else plan_key, "cycle": cycle, "mode": mode}
         if coupon:

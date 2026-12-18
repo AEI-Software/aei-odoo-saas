@@ -48,13 +48,14 @@
                     </tr>
                     <tr>
                         <td style="padding: 8px; font-weight: bold;">Contraseña:</td>
-                        <td style="padding: 8px;"><code style="background: #EEF0FF; padding: 2px 8px; border-radius: 4px;"><t t-out="object.admin_password or ''"/></code></td>
+                        <td style="padding: 8px;"><a t-attf-href="{{ ctx.get('credentials_url') or (object.get_base_url() + '/my') }}" style="color: #6C63FF; font-weight: bold;">Ver mi contraseña (enlace de un solo uso)</a></td>
                     </tr>
                 </table>
 
                 <div style="background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 15px; margin: 20px 0;">
                     <strong>&#128274; Importante — Seguridad</strong><br/>
-                    Cambia esta contraseña en tu primer ingreso
+                    Por tu seguridad la contraseña no viaja por correo: el enlace funciona una sola vez,
+                    vence en 7 días y pide iniciar sesión con tu cuenta. Cámbiala en tu primer ingreso
                     (Ajustes &#8594; Usuarios &#8594; admin) y guárdala en un lugar seguro.
                     Este correo se elimina de nuestros servidores tras el envío.
                 </div>
