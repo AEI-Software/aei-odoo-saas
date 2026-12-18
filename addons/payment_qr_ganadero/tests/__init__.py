@@ -14,4 +14,5 @@ from . import test_public_routes
 from . import test_route_access
 from . import test_simulator_provider
 from . import test_status_sync
+from . import test_status_sync_session_expiry
 from . import test_test_qr_wizard
