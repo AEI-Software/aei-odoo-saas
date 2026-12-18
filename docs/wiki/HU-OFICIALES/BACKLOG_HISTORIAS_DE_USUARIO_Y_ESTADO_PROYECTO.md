@@ -366,7 +366,7 @@ Escenario: Cliente recupera su contraseña desde el enlace de su correo
 - [x] La página de contacto presenta los canales directos de atención (WhatsApp, correo electrónico, horario y ubicación en Santa Cruz de la Sierra) junto al formulario de consulta con estética AEI Software.
 - [x] El sistema valida que el nombre, el correo electrónico válido y el mensaje estén completos antes de aceptar el envío.
 - [x] Al enviar una consulta válida, el sistema registra el mensaje dirigido al equipo comercial y muestra una pantalla de confirmación de recepción.
-- [x] El formulario exige elegir un rubro de negocio de una lista cerrada de 6 opciones y lo incluye claramente en el correo que recibe el equipo comercial (`10/12/2026`).
+- [x] El formulario exige elegir un rubro de negocio de una lista cerrada de 6 opciones (y al elegir **Otro**, abre un campo obligatorio para especificarlo) e incluye el resultado claramente en el correo que recibe el equipo comercial (`10/12/2026`, `18/12/2026`).
 - [x] El campo «Asunto» es opcional; si el visitante lo deja vacío, el sistema asigna automáticamente un asunto claro con el rubro seleccionado (`10/12/2026`).
 - [x] El formulario cuenta con protección contra envíos automáticos y spam (límite de envíos repetidos, verificación humana y trampa invisible para bots) (`10/12/2026`).
 - [x] Los campos de texto rechazan manipulaciones de encabezados de correo, y cada consulta sale siempre desde un remitente oficial de AEI Software dejando el correo del visitante listo para responder directamente (`10/12/2026`).
@@ -384,7 +384,7 @@ Escenario: Visitante envía una consulta comercial desde la página de contacto
 ```
 
 > [!note]- Notas técnicas de implementación (referencia para desarrollo)
-> - Entregado en `aei_website` `18.0.1.9.0` (`10/12/2026`) y reforzado el `17/12/2026` (`b75817e`): `models/contact/website_contact.py` (`rubro` obligatorio también en servidor), `contact_rate_limit.py`, `static/src/js/contact_recaptcha.js` (widget `AeiContactCaptcha` para `#contactus_form`), `controllers/public_pages.py` (captura segura de `UserError`/`ValidationError` en reCAPTCHA), `views/contact/contactus.xml`, especificación en `docs/specs/hu08-contact-form.md`.
+> - Entregado en `aei_website` `18.0.1.9.0` (`10/12/2026`), reforzado el `17/12/2026` (`b75817e`) y completado el `18/12/2026` con `rubro_other` («Especifica tu rubro» obligatorio y saneado al elegir `Otro` vía `static/src/js/contact_rubro.js` + `models/contact/website_contact.py` + `views/contact/contactus.xml`): `contact_rate_limit.py`, `static/src/js/contact_recaptcha.js` (widget `AeiContactCaptcha` para `#contactus_form`), `controllers/public_pages.py` (captura segura de `UserError`/`ValidationError` en reCAPTCHA), especificación en `docs/specs/hu08-contact-form.md`.
 > - Rutas `/contactus`, `/contactus/submit` (con `csrf_token`) y `/contactus-thank-you`; asunto automático `Consulta comercial — <Rubro>`.
 > - Anti-spam en 3 capas: regla Cloudflare (`infra/apply-cf-security-rules.sh`), middleware Traefik `contact-ratelimit` (`k8s/03-traefik-middleware.yaml`), más `_verify_request_recaptcha_token('contactus')`, límite deslizante por IP (HTTP `429`) y campo honeypot.
 > - Rechazo de `\r`/`\n` en campos de una línea, escape HTML, `email_from` corporativo y correo del visitante solo en `Reply-To`.

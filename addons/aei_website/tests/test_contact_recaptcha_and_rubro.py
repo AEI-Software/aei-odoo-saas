@@ -102,3 +102,67 @@ class TestContactRecaptchaAndRubro(HttpCase):
         self.assertIn("#contactus_form", source)
         self.assertIn('"contactus"', source)
         self.assertIn("recaptcha_token_response", source)
+
+    def test_rubro_other_requires_custom_text_and_sanitizes_it(self):
+        """Selecting rubro='other' requires rubro_other, sanitizes CRLF/HTML, and formats subject/body."""
+        mails = self.env["mail.mail"].sudo()
+        before = mails.search([]).ids
+
+        for bad in ("", "   ", "A" * 81, "Salud\r\nBcc: evil@test.bo", "Salud\nExtra"):
+            ok, _ = self.website.submit_aei_contact_form({
+                "name": "Lucía", "email_from": "lucia@empresa.bo",
+                "rubro": "other", "rubro_other": bad, "description": "Consulta con rubro otro.",
+            })
+            self.assertFalse(ok, repr(bad))
+        self.assertFalse(mails.search([("id", "not in", before)]))
+
+        ok, cleaned = self.website.submit_aei_contact_form({
+            "name": "Lucía", "email_from": "lucia@empresa.bo",
+            "rubro": "other", "rubro_other": "Gastronomía <script>x</script>",
+            "description": "Necesito controlar stock de cocina.",
+        })
+        self.assertTrue(ok)
+        self.assertEqual(cleaned["rubro_other"], "Gastronomía <script>x</script>")
+        created = mails.search([("id", "not in", before)])
+        self.assertEqual(len(created), 1)
+        self.assertIn("Otro (Gastronomía", created.subject)
+        self.assertNotIn("<script>", created.body_html)
+        self.assertIn("Otro (Gastronomía &lt;script&gt;x&lt;/script&gt;)", created.body_html)
+
+    def test_rubro_other_is_ignored_for_standard_rubros_and_rendered_in_form(self):
+        """Standard rubros ignore stale rubro_other; /contactus ships the hidden field and JS toggle."""
+        mails = self.env["mail.mail"].sudo()
+        before = mails.search([]).ids
+        ok, _ = self.website.submit_aei_contact_form({
+            "name": "Lucía", "email_from": "lucia@empresa.bo",
+            "rubro": "commerce", "rubro_other": "Texto residual",
+            "description": "Consulta comercial estándar.",
+        })
+        self.assertTrue(ok)
+        created = mails.search([("id", "not in", before)])
+        self.assertNotIn("Texto residual", created.body_html)
+        self.assertNotIn("Texto residual", created.subject)
+
+        tree = html.fromstring(self._open("/contactus").content)
+        wraps = tree.xpath('//form[@action="/contactus/submit"]//*[@data-aei-rubro-other-wrap]')
+        self.assertEqual(len(wraps), 1)
+        self.assertIn("hidden", wraps[0].attrib)
+        self.assertTrue(wraps[0].xpath('.//input[@name="rubro_other"]'))
+
+        csrf = tree.xpath('//form[@action="/contactus/submit"]//input[@name="csrf_token"]/@value')[0]
+        err_resp = self._open(
+            "/contactus/submit",
+            data={
+                "csrf_token": csrf, "name": "Lucía", "email_from": "lucia@empresa.bo",
+                "rubro": "other", "rubro_other": "", "description": "Sin especificar otro.",
+            },
+            allow_redirects=False,
+        )
+        self.assertEqual(err_resp.status_code, 200)
+        err_tree = html.fromstring(err_resp.content)
+        err_wrap = err_tree.xpath('//*[@data-aei-rubro-other-wrap]')[0]
+        self.assertNotIn("hidden", err_wrap.attrib)
+        self.assertTrue(err_wrap.xpath('.//input[@name="rubro_other" and @required]'))
+
+        loaded = get_manifest("aei_website")["assets"]["web.assets_frontend"]
+        self.assertIn("aei_website/static/src/js/contact_rubro.js", loaded)

@@ -15,10 +15,11 @@ FIELD_MAX_LENGTHS = {
     "email_from": 150,
     "company": 120,
     "rubro": 60,
+    "rubro_other": 80,
     "subject": 180,
     "description": 4000,
 }
-SINGLE_LINE_FIELDS = ("name", "phone", "email_from", "company", "rubro", "subject")
+SINGLE_LINE_FIELDS = ("name", "phone", "email_from", "company", "rubro", "rubro_other", "subject")
 RUBRO_OPTIONS = (
     ("commerce", "Comercial"),
     ("import", "Importadora / Distribuidora"),
@@ -57,6 +58,8 @@ class WebsiteContact(models.Model):
             return False, cleaned
 
         rubro_label = RUBRO_LABELS.get(cleaned["rubro"], "")
+        if cleaned["rubro"] == "other" and cleaned.get("rubro_other"):
+            rubro_label = f"{rubro_label} ({cleaned['rubro_other']})"
         subject = cleaned["subject"] or (
             f"Consulta comercial — {rubro_label}" if rubro_label else "Consulta comercial"
         )
@@ -159,6 +162,8 @@ class WebsiteContact(models.Model):
             if len(cleaned.get(key, "")) > max_len:
                 return False
         if cleaned["rubro"] not in RUBRO_LABELS:
+            return False
+        if cleaned["rubro"] == "other" and not cleaned.get("rubro_other"):
             return False
         if not EMAIL_PATTERN.fullmatch(cleaned["email_from"]):
             return False

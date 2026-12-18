@@ -98,6 +98,7 @@
             'aei_website/static/src/js/landing.js',
             'aei_website/static/src/js/checkout_payment_poll.js',
             'aei_website/static/src/js/contact_recaptcha.js',
+            'aei_website/static/src/js/contact_rubro.js',
         ],
     },
     'installable': True,

@@ -59,6 +59,15 @@
                                                     </t>
                                                 </select>
                                             </label>
+                                            <!-- Shown and required only when the visitor selects "Otro". -->
+                                            <label class="aei-full" data-aei-rubro-other-wrap="1"
+                                                   t-att-hidden="'hidden' if aei_rubro_val != 'other' else None">
+                                                Especifica tu rubro
+                                                <input name="rubro_other" type="text" maxlength="80"
+                                                       placeholder="Ej. Gastronomía, Salud, Agrícola"
+                                                       t-att-required="'required' if aei_rubro_val == 'other' else None"
+                                                       t-att-value="aei_vals.get('rubro_other') or request.params.get('rubro_other', '')"/>
+                                            </label>
                                             <label>Asunto <span>(opcional)</span>
                                                 <input name="subject" type="text" maxlength="180"
                                                        placeholder="Ej. Consulta sobre planes"
