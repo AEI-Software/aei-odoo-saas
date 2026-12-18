@@ -49,6 +49,9 @@ function startQrGanaderoPolling() {
 
     let attempts = 0;
     const intervalId = setInterval(async () => {
+        if (document.visibilityState === "hidden") {
+            return;
+        }
         attempts += 1;
         if (attempts > MAX_ATTEMPTS) {
             clearInterval(intervalId);

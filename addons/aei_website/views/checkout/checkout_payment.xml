@@ -129,7 +129,7 @@
                          t-att-data-aei-done-url="aei_step_done_url"
                          t-att-data-aei-poll-interval="aei_qr.get('poll_interval_ms')"
                          t-att-data-aei-access-token="aei_qr.get('access_token')"
-                         t-att-data-aei-expires-in="aei_qr.get('expires_in')">
+                         t-att-data-aei-expires-in="str(aei_qr.get('expires_in', 0))">
                         <span class="aei-status-dot"></span>
                         <div>
                             <strong>Esperando la confirmación del pago</strong>

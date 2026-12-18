@@ -1,6 +1,9 @@
 """HU-11B: Step 3 gives the browser what it needs to wait safely, and a customer can renew an old QR."""
+from datetime import timedelta
+
 from lxml import html
 
+from odoo import fields
 from odoo.tests import HttpCase, tagged
 
 STEP3 = "/checkout?plan=starter&cycle=monthly&mode=paid&step=3"
@@ -68,3 +71,17 @@ class TestCheckoutQrWait(HttpCase):
         first = self._open_transactions()
         self._prepare()
         self.assertEqual(self._open_transactions(), first)
+
+    def test_expired_qr_renders_zero_seconds_and_local_urls(self):
+        """A QR older than 30 minutes reports expires_in=0 and keeps local status/done routes."""
+        self._prepare()
+        tx = self._open_transactions()
+        old = fields.Datetime.now() - timedelta(minutes=35)
+        self.env.cr.execute("UPDATE payment_transaction SET create_date = %s WHERE id = %s", (old, tx.id))
+        tx.invalidate_recordset()
+        tree = html.fromstring(self._open(STEP3).content)
+        status = tree.xpath('//*[@data-aei-qr-poll]')[0]
+        self.assertEqual(status.get("data-aei-expires-in"), "0")
+        for attr in ("data-aei-status-url", "data-aei-done-url"):
+            url = status.get(attr, "")
+            self.assertTrue(url.startswith("/") and not url.startswith("//"), f"Non-local {attr}: {url}")
