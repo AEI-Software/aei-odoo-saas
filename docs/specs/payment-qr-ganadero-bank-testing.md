@@ -2,7 +2,7 @@
 
 - **Estado:** En ejecución (20/11/2026). Fases 0, 1, 2 y 4 completadas y verificadas contra el servidor QA del Banco Ganadero (`COD000` en `/access` y `/collections`, ver §9).
 - **Módulos:** `addons/payment_qr_ganadero` (principal) y `addons/aei_website` (solo Paso 3 de `/checkout`).
-- **Referencias:** [manualBanco.md](../../manualBanco.md) (especificación v1.17.4), [payment-qr-ganadero.md](payment-qr-ganadero.md) (SDD base del módulo, ya implementado).
+- **Referencias:** [INTEGRACION_QR_BANCO_GANADERO.md](../INTEGRACION_QR_BANCO_GANADERO.md) (resumen de la especificación v1.17.4), [payment-qr-ganadero.md](payment-qr-ganadero.md) (SDD base del módulo, ya implementado).
 - **Regla de secretos:** ninguna credencial del banco (apiKey, usuario, clave) se escribe en el repositorio, en este documento ni en logs. Se cargan solo desde la pantalla del proveedor en Odoo.
 
 ---

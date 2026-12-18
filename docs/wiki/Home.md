@@ -15,7 +15,6 @@ Multi-node K3s platform (Ceph RBD storage) that hosts multiple Odoo 18 tenants w
 - [Odoo SaaS Addon](Odoo-SaaS-Addon.md) — `odoo_k8s_saas` module: models, actions, cron, views
 - [Sales Integration](Sales-Integration.md) — **quote-to-provision pipeline**: sale order → invoice → payment → auto-provision
 - [Subscription Integration](Subscription-Integration.md) — **recurring billing**: subscription_oca + bridge module for SaaS lifecycle management, **customer portal** at `/my/subscriptions`, per-user billing
-- [Payment QR Mercantil](Payment-QR-Mercantil.md) — QR payment provider for Banco Mercantil Santa Cruz (Bolivia)
 - [Portal API Reference](Portal-API-Reference.md) — FastAPI endpoints for provisioning, status, deletion
 
 ## Operations
