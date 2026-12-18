@@ -37,4 +37,7 @@ class WebsitePage(models.Model):
             params.set_param("auth_signup.invitation_scope", "b2c")
         if params.get_param("sale.automatic_invoice") != "True":
             params.set_param("sale.automatic_invoice", "True")
+        # The invoice PDF goes out through Odoo's queue, never inside the payment transaction (HU-12).
+        if params.get_param("sale.async_emails") != "True":
+            params.set_param("sale.async_emails", "True")
         return pages.ids

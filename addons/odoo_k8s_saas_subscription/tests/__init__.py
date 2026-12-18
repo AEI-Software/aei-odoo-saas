@@ -2,3 +2,4 @@
 """Tests for odoo_k8s_saas_subscription (HU-12)."""
 
 from . import test_line_instances
+from . import test_plan_name

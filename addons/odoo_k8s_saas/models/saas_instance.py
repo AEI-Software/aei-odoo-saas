@@ -35,11 +35,11 @@ class SaasInstance(models.Model):
     state = fields.Selection(
         [
             ("draft", "Draft"),
-            ("provisioning", "Provisioning"),
-            ("ready", "Ready"),
-            ("suspended", "Suspended"),
+            ("provisioning", "En preparación"),
+            ("ready", "Listo"),
+            ("suspended", "Detenido"),
             ("pending_delete", "Pending Delete"),
-            ("error", "Error"),
+            ("error", "Con errores"),
             ("deleted", "Deleted"),
         ],
         default="draft", required=True, tracking=True,
@@ -552,17 +552,7 @@ class SaasInstance(models.Model):
                 )
                 continue
 
-            if rec.state == "provisioning" and k8s_status == "ready":
-                rec.write({"state": "ready", "error_msg": False})
-                rec.action_send_credentials_email()
-                logger.info("_cron_reconcile_all: %s provisioning→ready", tenant_id)
-
-            elif rec.state == "ready" and k8s_status == "not_ready":
-                rec.write({
-                    "state": "error",
-                    "error_msg": "Pod not ready in K8s — check logs in the portal.",
-                })
-                logger.warning("_cron_reconcile_all: %s ready→error (pod not ready)", tenant_id)
+            rec._saas_follow_portal(k8s_status)
 
         # ── 2. Detect Odoo records whose namespace no longer exists in K8s ────
         live_states = ("provisioning", "ready", "suspended")

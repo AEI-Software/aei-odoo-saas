@@ -83,7 +83,7 @@ El módulo `addons/aei_website` (`v18.0.1.12.0`) está estructurado separando es
 | **HU-11A** | Verificación periódica automática de pagos QR pendientes con el Banco Ganadero *(antes parte de HU-11)* | **6 h** | P0 | `v1.0` | `[x]` |
 | **HU-11B** | Pantalla de espera de pago con avance automático y protección de privacidad *(antes parte de HU-11)* | **3 h** | P1 | `v1.0` | `[x]` |
 | **HU-11C** | Conciliación diaria de cobros con el Banco Ganadero (Punto 4 v1.17.4) *(antes parte de HU-11)* | **7 h** | P1 | `v1.1` | `[~]` |
-| **HU-12** | Facturación automática, activación de suscripción y creación del ambiente privado del cliente | **10 h** | P0 | `v1.0` | `[~]` |
+| **HU-12** | Facturación automática, activación de suscripción y creación del ambiente privado del cliente | **10 h** | P0 | `v1.0` | `[x]` |
 | **HU-13** | Pantalla de confirmación con acceso real al ambiente y entrega segura de credenciales | **7 h** | P1 | `v1.0` | `[~]` |
 | **HU-14** | Diseño de marca AEI Software en el Portal de Clientes | **8 h** | P1 | `v1.0` | `[~]` |
 | **HU-15** | Ciclo de vida de suscripciones: renovación, suspensión por mora y reactivación automática | **14 h** | P0 | `v1.0` | `[~]` |
@@ -103,7 +103,7 @@ El módulo `addons/aei_website` (`v18.0.1.12.0`) está estructurado separando es
 | **HU-29** | **NUEVA** — Habilitación fiscal SIAT: trámites de AEI y del cliente, servicio SBA y activación de la emisión *(después de `v1.0`)* | **12 h** | Post | `v1.1` | `[ ]` |
 | **HU-30** | **NUEVA** — Promesa comercial transparente sobre la facturación SIAT en `v1.0` | **4 h** | P0 | `v1.0` | `[ ]` |
 | **HU-31** | **NUEVA** — Conexión segura del asistente de inteligencia artificial (Claude) con permisos por rol | **6 h** | P1 | `v1.0` | `[ ]` |
-| **SUBTOTAL `v1.0`** | **29 historias para la 1ra versión oficial (55 h cerradas · 90 h parciales · 102 h sin iniciar)** | **247 h** | — | `v1.0` | — |
+| **SUBTOTAL `v1.0`** | **29 historias para la 1ra versión oficial (65 h cerradas · 80 h parciales · 102 h sin iniciar)** | **247 h** | — | `v1.0` | — |
 | **SUBTOTAL `v1.1`** | **5 historias post-producción (0 h cerradas · 7 h parciales · 45 h sin iniciar)** | **52 h** | — | `v1.1` | — |
 | **TOTAL** | **34 historias (HU-11 dividida en 3, HU-02B y 15 historias nuevas) — 55 h cerradas · 97 h parciales · 147 h sin iniciar** | **299 h** | — | — | — |
 
@@ -595,12 +595,12 @@ Escenario: El administrador financiero concilia los cobros del día
 - [x] Cada compra dispara una única creación controlada del ambiente (sin duplicados si el pedido tiene varios productos), y siempre envía el correo de «Ambiente en preparación» en todos los flujos.
 - [x] Ningún ambiente se crea antes de que exista un pago confirmado: confirmar un pedido manualmente sin factura pagada no levanta ningún ambiente (la prueba gratuita de 15 días es la única excepción).
 - [x] Cada empresa o cuenta puede activar una sola prueba gratuita de 15 días; un segundo intento se rechaza invitando a contratar un plan.
-- [ ] Los planes anuales se facturan con su monto y vigencia anual exactos, sin distorsionar el precio mensual del catálogo.
+- [x] Los planes anuales se facturan con su monto y vigencia anual exactos, sin distorsionar el precio mensual del catálogo (`18/12/2026`).
 - [x] Los nombres reservados del sistema (como `admin` o `stg`) no pueden ser asignados como subdominio de ningún cliente.
-- [ ] El estado visible del ambiente refleja siempre su situación real («en preparación», «listo», «detenido» o «con errores») y nunca informa como «en preparación» un ambiente que ya no existe.
+- [x] El estado visible del ambiente refleja siempre su situación real («en preparación», «listo», «detenido» o «con errores») y nunca informa como «en preparación» un ambiente que ya no existe (`18/12/2026`).
 - [x] Si ocurre un fallo a mitad de la creación del ambiente, todo recurso creado a medias se limpia automáticamente y dos solicitudes simultáneas con el mismo nombre no interfieren entre sí.
-- [ ] El envío de la factura en PDF, los correos y la creación del ambiente ocurren de forma desacoplada para no bloquear ni fallar junto con la confirmación contable del pago.
-- [ ] El nombre de cada plan es idéntico en toda la experiencia del cliente: sitio web, portal, correos y contratos (sin mezclar «Advanced» con «Enterprise»).
+- [x] El envío de la factura en PDF, los correos y la creación del ambiente ocurren de forma desacoplada para no bloquear ni fallar junto con la confirmación contable del pago (`18/12/2026`).
+- [x] El nombre de cada plan es idéntico en toda la experiencia del cliente: sitio web, portal, correos y contratos (sin mezclar «Advanced» con «Enterprise») (`18/12/2026`).
 
 **Escenario Gherkin:**
 ```gherkin
@@ -626,7 +626,8 @@ Escenario: Un cliente intenta activar una segunda prueba gratuita
 > - Aprovisionamiento en K3s: base de datos y rol exclusivos en PostgreSQL, namespace `odoo-<subdominio>`, `Secret` con `APP_ADMIN_PASSWORD` de 16 caracteres (`secrets`), `ResourceQuota`, `LimitRange`, `NetworkPolicy`, `PVC`, `Deployment` Odoo 18 e `Ingress`.
 > - Bugs verificados a resolver: hoy el subdominio usa el nombre de la persona (`saas_instance_name` enviado por el sitio no existe en el modelo), hay dos rutas de aprovisionamiento que pueden duplicar instancias u omitir el correo «Instancia en Preparación», falta límite de 1 prueba gratuita por cuenta/empresa, el plan `Advanced` usa código interno `enterprise` visible en backend/plantillas, faltan reversión ante fallos parciales y bloqueo contra condiciones de carrera en nombres repetidos, y las llamadas HTTP/correos ocurren dentro de la transacción contable en vez de diferirse tras commit.
 > - Lista de subdominios reservados coordinada con `HU-17`; estado `ready` real verificado contra los pods del namespace.
-> - Avance `16/12/2026` (pruebas en verde; `saas_naming`, `saas_provision` y `portal/tests`): subdominio desde la empresa con nombres reservados (modelo y API, HTTP 422), punto único de arranque con correo una sola vez y después del commit, sin ambiente antes del pago, una prueba gratuita por empresa (NIT, o dominio de correo), un ambiente por línea con índice único, estado real del portal (`ready`/`provisioning`/`stopped`/`error`, 404), bloqueo por nombre (HTTP 409) y limpieza ante fallos. **Pendiente:** facturación anual exacta (cantidad 12 con precio mensual; requiere validar la renovación con `subscription_oca`), mostrar en Odoo los estados `detenido` y `con errores` que ya informa el portal, correo de la factura en PDF desacoplado, y revisar el nombre «Advanced» en portal, correos y contratos (hoy solo en backend).
+> - Avance `16/12/2026` (pruebas en verde; `saas_naming`, `saas_provision` y `portal/tests`): subdominio desde la empresa con nombres reservados (modelo y API, HTTP 422), punto único de arranque con correo una sola vez y después del commit, sin ambiente antes del pago, una prueba gratuita por empresa (NIT, o dominio de correo), un ambiente por línea con índice único, estado real del portal (`ready`/`provisioning`/`stopped`/`error`, 404), bloqueo por nombre (HTTP 409) y limpieza ante fallos.
+> - Cerrada el `18/12/2026`: facturación anual = 12 mensualidades al precio de catálogo con el descuento anual en la línea (`checkout_order_line.py`; la suscripción dura 12 meses y el catálogo no cambia), estados `En preparación` / `Listo` / `Detenido` / `Con errores` alineados con el portal (`environment_status.py`, `/list` ya informa `stopped` y `error`), factura PDF enviada por la cola nativa (`sale.async_emails`) y nombre «Advanced» en correos, portal y contrato (`plan_label` + migraciones `18.0.3.5.0` y `18.0.1.15.0`). Pruebas: `22` nuevas en Odoo y `1` nueva en el portal.
 
 ---
 

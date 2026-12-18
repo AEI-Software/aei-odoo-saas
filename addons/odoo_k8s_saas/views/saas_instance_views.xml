@@ -100,10 +100,10 @@
                   </div>
               </button>
           </div>
-          <widget name="web_ribbon" title="Ready" bg_color="text-bg-success" invisible="state != 'ready'"/>
-          <widget name="web_ribbon" title="Error" bg_color="text-bg-danger" invisible="state != 'error'"/>
-          <widget name="web_ribbon" title="Provisioning" bg_color="text-bg-warning" invisible="state != 'provisioning'"/>
-          <widget name="web_ribbon" title="Suspended" bg_color="text-bg-warning" invisible="state != 'suspended'"/>
+          <widget name="web_ribbon" title="Listo" bg_color="text-bg-success" invisible="state != 'ready'"/>
+          <widget name="web_ribbon" title="Con errores" bg_color="text-bg-danger" invisible="state != 'error'"/>
+          <widget name="web_ribbon" title="En preparación" bg_color="text-bg-warning" invisible="state != 'provisioning'"/>
+          <widget name="web_ribbon" title="Detenido" bg_color="text-bg-warning" invisible="state != 'suspended'"/>
           <widget name="web_ribbon" title="Deleting..." bg_color="text-bg-dark" invisible="state != 'pending_delete'"/>
           <widget name="web_ribbon" title="Deleted" bg_color="text-bg-secondary" invisible="state != 'deleted'"/>
 

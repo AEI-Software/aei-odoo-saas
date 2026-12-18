@@ -5,7 +5,7 @@ import re
 
 from odoo import fields, models
 
-from .website_checkout_qr import SESSION_ORDER_KEY
+from .website_checkout_qr import MONTHS_PER_YEAR, SESSION_ORDER_KEY
 
 _logger = logging.getLogger(__name__)
 
@@ -28,9 +28,12 @@ class WebsiteCheckoutOrder(models.Model):
             return False
         company = session.get("aei_checkout_company") or {}
         pricing = clean_self._aei_checkout_pricing(plan["price"], cycle, mode, coupon)
+        months = MONTHS_PER_YEAR if cycle == "annual" else 1
         partner = clean_self.env.user.partner_id.sudo()
         if mode == "paid":
-            qr_info = clean_self._aei_prepare_qr_transaction(plan, pricing["total_amount"], company, session)
+            qr_info = clean_self._aei_prepare_qr_transaction(
+                plan, pricing["total_amount"], company, session, months,
+            )
             if not qr_info.get("is_demo"):
                 # Real provider: only the bank (Point 7 webhook) may mark the payment as done.
                 return False
