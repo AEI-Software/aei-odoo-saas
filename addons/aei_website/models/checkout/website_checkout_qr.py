@@ -1,10 +1,14 @@
 """Isolated session sale.order and Banco Ganadero v1.17.4 QR transaction helpers."""
 from odoo import models
 
+from .checkout_order_line import order_line_values
+
 # Public JSON route of payment_qr_ganadero that reports the state of a transaction.
 QR_STATUS_ROUTE = "/payment/qr_ganadero/status"
 # How often Step 3 asks for the payment state. The route itself throttles calls to the bank.
 QR_POLL_INTERVAL_MS = 3000
+# An annual plan is paid as twelve monthly units.
+MONTHS_PER_YEAR = 12
 # Session key storing the isolated draft sale.order created by this checkout flow.
 SESSION_ORDER_KEY = "aei_checkout_order_id"
 
@@ -91,12 +95,15 @@ class WebsiteCheckoutQr(models.Model):
             self._aei_cancel_open_qr(self.env.user.partner_id.sudo(), session)
         company = session.get("aei_checkout_company") or {}
         pricing = self._aei_checkout_pricing(plan["price"], cycle, "paid", coupon)
-        return self._aei_prepare_qr_transaction(plan, pricing["total_amount"], company, session)
+        months = MONTHS_PER_YEAR if cycle == "annual" else 1
+        return self._aei_prepare_qr_transaction(plan, pricing["total_amount"], company, session, months)
 
-    def _aei_prepare_qr_transaction(self, plan, total_amount, company, session=None):
+    def _aei_prepare_qr_transaction(self, plan, total_amount, company, session=None, months=1):
         """Create or update the isolated checkout order and Banco Ganadero QR transaction."""
         partner = self.env.user.partner_id.sudo()
-        order = self._aei_get_or_create_checkout_order(partner, plan, total_amount, company.get("name"), session)
+        order = self._aei_get_or_create_checkout_order(
+            partner, plan, total_amount, company.get("name"), session, months,
+        )
         provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
         if not provider:
             return {"ready": False, "reference": order.name, "qr_image": "", "qr_id": "", "is_demo": True}
@@ -141,8 +148,14 @@ class WebsiteCheckoutQr(models.Model):
             **self._aei_qr_wait_values(tx),
         }
 
-    def _aei_get_or_create_checkout_order(self, partner, plan, total_amount, instance_name, session=None):
-        """Ensure a dedicated draft sale.order exists for this checkout session without touching others."""
+    def _aei_get_or_create_checkout_order(
+        self, partner, plan, total_amount, instance_name, session=None, months=1,
+    ):
+        """Ensure a dedicated draft sale.order exists for this checkout session without touching others.
+
+        An annual plan is ``months`` = 12 at the catalogue price with the annual discount, so the
+        invoice is the exact annual amount and the subscription lasts twelve months.
+        """
         SaleOrder = self.env["sale.order"].sudo()
         order = self._aei_get_session_order(partner, session)
         bob = self.env["res.currency"].sudo().search([("name", "=", "BOB")], limit=1)
@@ -154,10 +167,12 @@ class WebsiteCheckoutQr(models.Model):
             pl = self.env["product.pricelist"].sudo().search([("currency_id", "=", bob.id)], limit=1)
             if pl:
                 order.pricelist_id = pl.id
+        quantity, price_unit, discount = order_line_values(plan["price"], months, total_amount)
         line_vals = {
             "product_id": plan["variant_id"],
-            "product_uom_qty": 1.0,
-            "price_unit": total_amount,
+            "product_uom_qty": quantity,
+            "price_unit": price_unit,
+            "discount": discount,
             "tax_id": [(5, 0, 0)],
         }
         if "saas_instance_name" in self.env["sale.order.line"]._fields and instance_name:

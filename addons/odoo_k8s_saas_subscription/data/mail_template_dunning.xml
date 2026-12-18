@@ -22,7 +22,7 @@
             <td style="padding: 30px; background-color: #f9f9f9; border: 1px solid #ddd;">
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
-                <p>Tu suscripción al plan <strong><t t-out="(object.plan or 'SaaS').capitalize()"/></strong>
+                <p>Tu suscripción al plan <strong><t t-out="(object.plan_label or 'SaaS')"/></strong>
                 tiene un pago pendiente. Tu instancia AEI sigue activa por ahora.</p>
 
                 <table style="width: 100%; margin: 20px 0; border-collapse: collapse;">
@@ -33,12 +33,12 @@
                     <tr>
                         <td style="padding: 8px; font-weight: bold;">URL:</td>
                         <td style="padding: 8px;">
-                            <a t-attf-href="{{ object.url }}" style="color: #875A7B;"><t t-out="object.url"/></a>
+                            <a t-attf-href="{{ object.url }}" style="color: #6C63FF;"><t t-out="object.url"/></a>
                         </td>
                     </tr>
                     <tr style="background-color: #f0f0f0;">
                         <td style="padding: 8px; font-weight: bold;">Plan:</td>
-                        <td style="padding: 8px;"><t t-out="(object.plan or 'starter').capitalize()"/></td>
+                        <td style="padding: 8px;"><t t-out="(object.plan_label or 'Starter')"/></td>
                     </tr>
                 </table>
 
@@ -47,7 +47,7 @@
 
                 <p style="text-align: center; margin: 30px 0;">
                     <a t-attf-href="{{ object.get_base_url() }}/my/subscriptions/{{ object.subscription_id.id }}"
-                       style="background-color: #875A7B; color: #fff; padding: 12px 28px;
+                       style="background-color: #6C63FF; color: #fff; padding: 12px 28px;
                               border-radius: 5px; text-decoration: none; font-weight: bold;">
                         Ver mi suscripción y pagar
                     </a>
@@ -107,7 +107,7 @@
                     </tr>
                     <tr>
                         <td style="padding: 8px; font-weight: bold;">Plan:</td>
-                        <td style="padding: 8px;"><t t-out="(object.plan or 'starter').capitalize()"/></td>
+                        <td style="padding: 8px;"><t t-out="(object.plan_label or 'Starter')"/></td>
                     </tr>
                 </table>
 
@@ -169,7 +169,7 @@
 
                 <p style="text-align: center; margin: 30px 0;">
                     <a t-attf-href="{{ object.get_base_url() }}/my/subscriptions/{{ object.subscription_id.id }}"
-                       style="background-color: #875A7B; color: #fff; padding: 14px 32px;
+                       style="background-color: #6C63FF; color: #fff; padding: 14px 32px;
                               border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 16px;">
                         Pagar y reactivar mi instancia
                     </a>

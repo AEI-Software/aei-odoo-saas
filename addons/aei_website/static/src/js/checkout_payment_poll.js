@@ -68,10 +68,18 @@ publicWidget.registry.AeiCheckoutQrPoll = publicWidget.Widget.extend({
         this._timer = setTimeout(() => this._poll(), this._nextInterval());
     },
 
-    /** Back on the tab: check right away instead of waiting out the old delay. */
+    /** Pause immediately when hidden; on return, show expired if past deadline or check at once. */
     _handleVisibility() {
+        if (document.visibilityState === "hidden") {
+            clearTimeout(this._timer);
+            return;
+        }
         if (document.visibilityState === "visible" && !this._finished && this._reference) {
             clearTimeout(this._timer);
+            if (Date.now() >= this._deadline) {
+                this._showExpired();
+                return;
+            }
             this._poll();
         }
     },
@@ -111,8 +119,8 @@ publicWidget.registry.AeiCheckoutQrPoll = publicWidget.Widget.extend({
         this.el.hidden = true;
     },
 
-    /** Only same-site paths are followed, never an absolute or protocol-relative URL. */
+    /** Only same-site paths are followed, never absolute, protocol-relative (//) or backslash (/\) URLs. */
     _isLocalPath(url) {
-        return typeof url === "string" && url.startsWith("/") && !url.startsWith("//");
+        return typeof url === "string" && url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\");
     },
 });

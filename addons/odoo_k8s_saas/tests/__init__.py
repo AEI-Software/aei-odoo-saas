@@ -4,3 +4,5 @@
 from . import test_tenant_names
 from . import test_instance_naming
 from . import test_environment_start
+from . import test_environment_status
+from . import test_credentials_link

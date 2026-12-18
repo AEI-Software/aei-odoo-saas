@@ -162,7 +162,7 @@
                                 <i class="fa fa-server me-2"/>Tu Sistema AEI
                             </span>
                             <span class="aei-plan-chip">
-                                <t t-esc="(inst.plan or 'starter').upper()"/>
+                                <t t-esc="(inst.plan_label or 'Starter').upper()"/>
                             </span>
                         </div>
 

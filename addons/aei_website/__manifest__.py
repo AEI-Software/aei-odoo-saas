@@ -1,6 +1,6 @@
 {
     'name': 'AEI Software — Website & Landing Page',
-    'version': '18.0.1.12.0',
+    'version': '18.0.1.13.0',
     'summary': 'Public landing, pricing, account, and contact pages for AEI Software SaaS',
     'category': 'Website/Theme',
     'author': 'AEI Software',
@@ -98,6 +98,7 @@
             'aei_website/static/src/js/landing.js',
             'aei_website/static/src/js/checkout_payment_poll.js',
             'aei_website/static/src/js/contact_recaptcha.js',
+            'aei_website/static/src/js/contact_rubro.js',
         ],
     },
     'installable': True,

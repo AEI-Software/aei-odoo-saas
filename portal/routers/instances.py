@@ -161,12 +161,8 @@ def list_instances(user_count: bool = False):
         tenant_id = namespace.removeprefix("odoo-")
         info = get_deployment_status(namespace)
 
-        if info["phase"] == "NotFound":
-            status = "not_ready"
-        elif info.get("ready"):
-            status = "ready"
-        else:
-            status = "provisioning" if info["phase"] == "Pending" else "not_ready"
+        # Same four words as the detail route; a namespace that vanished meanwhile counts as an error.
+        status = "error" if info["phase"] == "NotFound" else status_from_info(info)
 
         count = 0
         if user_count and status == "ready":

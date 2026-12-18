@@ -35,11 +35,11 @@ class SaasInstance(models.Model):
     state = fields.Selection(
         [
             ("draft", "Draft"),
-            ("provisioning", "Provisioning"),
-            ("ready", "Ready"),
-            ("suspended", "Suspended"),
+            ("provisioning", "En preparación"),
+            ("ready", "Listo"),
+            ("suspended", "Detenido"),
             ("pending_delete", "Pending Delete"),
-            ("error", "Error"),
+            ("error", "Con errores"),
             ("deleted", "Deleted"),
         ],
         default="draft", required=True, tracking=True,
@@ -328,7 +328,7 @@ class SaasInstance(models.Model):
         rec = self if self.env.uid else self.with_user(SUPERUSER_ID)
         template = rec.env.ref("odoo_k8s_saas.email_template_saas_credentials", raise_if_not_found=False)
         if template and rec.partner_id and rec.partner_id.email:
-            template.send_mail(rec.id, force_send=True)
+            template.with_context(credentials_url=rec._saas_issue_credentials_url()).send_mail(rec.id, force_send=True)
             rec.message_post(body=_("Credentials email dispatched to %s") % rec.partner_id.email)
 
     def action_request_delete(self):
@@ -552,17 +552,7 @@ class SaasInstance(models.Model):
                 )
                 continue
 
-            if rec.state == "provisioning" and k8s_status == "ready":
-                rec.write({"state": "ready", "error_msg": False})
-                rec.action_send_credentials_email()
-                logger.info("_cron_reconcile_all: %s provisioning→ready", tenant_id)
-
-            elif rec.state == "ready" and k8s_status == "not_ready":
-                rec.write({
-                    "state": "error",
-                    "error_msg": "Pod not ready in K8s — check logs in the portal.",
-                })
-                logger.warning("_cron_reconcile_all: %s ready→error (pod not ready)", tenant_id)
+            rec._saas_follow_portal(k8s_status)
 
         # ── 2. Detect Odoo records whose namespace no longer exists in K8s ────
         live_states = ("provisioning", "ready", "suspended")

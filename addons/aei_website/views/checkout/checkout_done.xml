@@ -1,33 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Checkout Step Done (.aei-success confirmation screen) showing the assigned
-         environment summary and portal navigation links. -->
+    <!-- Checkout Step Done (.aei-success confirmation screen). Everything it shows comes from the
+         customer's real purchase (aei_done); it is never rendered without one. -->
 
     <template id="checkout_step_done" name="AEI Software checkout: step done">
         <div class="aei-success">
             <div class="aei-success-icon" aria-hidden="true">✓</div>
             <span class="aei-eyebrow">
-                <t t-out="'TU PRUEBA ESTÁ LISTA' if aei_mode == 'trial' else 'PAGO CONFIRMADO · BANCO GANADERO'"/>
+                <t t-out="'TU PRUEBA ESTÁ LISTA' if aei_done.get('is_trial') else 'PAGO CONFIRMADO · BANCO GANADERO'"/>
             </span>
             <h2>
-                <t t-out="'Tu próximo capítulo empieza hoy.' if aei_mode == 'trial' else 'Bienvenido a una gestión más simple.'"/>
+                <t t-out="'Tu próximo capítulo empieza hoy.' if aei_done.get('is_trial') else 'Bienvenido a una gestión más simple.'"/>
             </h2>
             <p>
-                <t t-out="'Activamos tus 15 días gratis.' if aei_mode == 'trial' else 'El pago se confirmó correctamente.'"/>
+                <t t-out="'Activamos tus 15 días gratis.' if aei_done.get('is_trial') else 'El pago se confirmó correctamente.'"/>
                 Enviamos el enlace de tu ambiente y tus credenciales a
                 <strong><t t-out="aei_done.get('email', '')"/></strong>.
             </p>
             <div class="aei-success-details">
-                <span><small>PLAN</small><strong><t t-out="aei_plan['name']"/></strong></span>
+                <span><small>PLAN</small><strong><t t-out="aei_done.get('plan_name')"/></strong></span>
                 <span><small>ESTADO</small><strong><t t-out="aei_done.get('status_label', 'Activa')"/></strong></span>
-                <span><small>HASTA EL</small><strong><t t-out="aei_end_date"/></strong></span>
+                <span><small>HASTA EL</small><strong><t t-out="aei_done.get('end_date')"/></strong></span>
             </div>
-            <p class="aei-delivery-check">✓ Suscripción y ambiente registrados en tu cuenta.</p>
+            <p class="aei-delivery-check">✓ Suscripción registrada en tu cuenta.</p>
             <div class="aei-email-preview">
                 <div class="aei-email-head">
                     <i class="fa fa-envelope-o" aria-hidden="true"></i>
                     <div>
-                        <strong>Tu ambiente AEI ya está listo</strong>
+                        <strong t-if="aei_done.get('env_ready')">Tu ambiente AEI ya está listo</strong>
+                        <strong t-else="">Estamos preparando tu ambiente AEI</strong>
                         <span>Para: <t t-out="aei_done.get('email', '')"/></span>
                     </div>
                     <span class="aei-demo-tag">RESUMEN DE ACCESO</span>
@@ -35,13 +36,16 @@
                 <div class="aei-email-body">
                     <p>
                         Hola, <t t-out="aei_done.get('user_first_name', 'Cliente')"/>.
-                        <t t-out="'Tu prueba de ' + aei_plan['name'] + ' ya está activa.' if aei_mode == 'trial' else 'Tu plan ' + aei_plan['name'] + ' ya está activo.'"/>
+                        <t t-out="'Tu prueba de ' + aei_done.get('plan_name', '') + ' ya está activa.' if aei_done.get('is_trial') else 'Tu plan ' + aei_done.get('plan_name', '') + ' ya está activo.'"/>
                     </p>
-                    <dl>
+                    <p t-if="not aei_done.get('env_ready')">
+                        Tu ambiente se está creando. Te avisaremos por correo apenas esté listo; también lo verás en tu portal.
+                    </p>
+                    <dl t-if="aei_done.get('env_ready')">
                         <div>
                             <dt>Ambiente asignado</dt>
                             <dd>
-                                <a t-att-href="aei_done.get('login_url', '#')" target="_blank" rel="noopener">
+                                <a t-att-href="aei_done.get('login_url')" target="_blank" rel="noopener">
                                     <code><t t-out="aei_done.get('domain', '')"/></code> ↗
                                 </a>
                             </dd>
@@ -56,11 +60,11 @@
                         </div>
                     </dl>
                     <p class="aei-demo-note" t-if="aei_done.get('demo_password')">
-                        Modo demo: en producción esta contraseña llega solo por correo.
+                        Modo demo: se muestra una sola vez. En producción la contraseña se entrega con un enlace de un solo uso.
                     </p>
                 </div>
             </div>
-            <a class="aei-btn aei-btn-primary" t-att-href="aei_done.get('login_url', '/my')" target="_blank" rel="noopener">Abrir mi ambiente <span aria-hidden="true">↗</span></a>
+            <a t-if="aei_done.get('env_ready')" class="aei-btn aei-btn-primary" t-att-href="aei_done.get('login_url')" target="_blank" rel="noopener">Abrir mi ambiente <span aria-hidden="true">↗</span></a>
             <a class="aei-btn aei-btn-outline" href="/my">Ir a mi portal</a>
             <a class="aei-btn aei-btn-outline" href="/pricing#planes">Seguir explorando</a>
         </div>
