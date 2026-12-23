@@ -140,3 +140,16 @@ spec:
     average: 30
     burst: 20
     period: 1m
+
+---
+# Rate limiting for authentication endpoints /web/login and /web/session/authenticate (HU-16).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: auth-ratelimit
+  namespace: kube-system
+spec:
+  rateLimit:
+    average: 10
+    burst: 20
+    period: 1m

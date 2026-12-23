@@ -51,10 +51,11 @@ data:
     data_dir = /var/lib/odoo
     workers = 2
     max_cron_threads = 1
+    db_maxconn = 32
     gevent_port = 8072
     proxy_mode = True
-    limit_time_cpu = 1200
-    limit_time_real = 2400
+    limit_time_cpu = 120
+    limit_time_real = 240
 
 ---
 apiVersion: apps/v1
@@ -77,9 +78,15 @@ spec:
       initContainers:
         # 1. Clone the SaaS addons from GitHub
         - name: copy-addon
-          image: alpine/git
+          image: alpine/git:2.47.2
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           env:
+            - name: HOME
+              value: "/tmp"
             - name: ADDON_GIT_BRANCH
               valueFrom:
                 configMapKeyRef:
@@ -90,7 +97,7 @@ spec:
             - -c
             - |
               echo "==> Cloning branch: $ADDON_GIT_BRANCH"
-              # Clone SaaS repo (base addons + payment_qr_mercantil + local OCA)
+              # Clone SaaS repo (base addons + local OCA)
               git clone --depth=1 -b "$ADDON_GIT_BRANCH" https://github.com/AEI-Software/aei-odoo-saas.git /tmp/repo
               # Copy all custom modules from addons/ automatically
               if [ -d /tmp/repo/addons ]; then
@@ -110,6 +117,10 @@ spec:
         # Uses sed with literal placeholders (no ${} in template) to avoid YAML/shell quoting issues.
         - name: render-config
           image: alpine:3.19
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           command:
             - sh
             - -c
@@ -117,8 +128,8 @@ spec:
               sed -e "s|REPLACE_DB_PASSWORD|${DB_PASSWORD}|g" \
                   -e "s|REPLACE_ADMIN_PASSWD|${ADMIN_PASSWD}|g" \
                   /tmpl/odoo.conf.tmpl > /etc/odoo/odoo.conf
-              echo "odoo.conf rendered:"
-              cat /etc/odoo/odoo.conf
+              chmod 0400 /etc/odoo/odoo.conf
+              echo "odoo.conf rendered"
           env:
             - name: DB_PASSWORD
               valueFrom:
@@ -139,12 +150,18 @@ spec:
       containers:
         - name: odoo
           image: ghcr.io/aei-software/aei-odoo-saas/odoo:stable
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           # No --update flag: run manually with:
           # kubectl exec -n odoo-admin deploy/odoo-admin -- odoo -u <module> --stop-after-init
           ports:
             - containerPort: 8069
             - containerPort: 8072
           env:
+            - name: AEI_BANK_SIMULATION
+              value: "0"
             - name: SAAS_PORTAL_URL
               value: "http://portal.aeisoftware.svc.cluster.local:8000"
             - name: SAAS_PORTAL_KEY
@@ -183,6 +200,7 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 100
+        runAsGroup: 101
         fsGroup: 101
       volumes:
         - name: odoo-conf-tmpl
@@ -259,3 +277,166 @@ spec:
                 name: odoo-admin-svc
                 port:
                   number: 8069
+
+---
+# Rate-limited Ingress for public contact form submissions (/contactus/submit).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: odoo-admin-contact-ratelimit-ingress
+  namespace: odoo-admin
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-odoo-headers@kubernetescrd,kube-system-security-headers@kubernetescrd,kube-system-contact-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: admin.aeisoftware.com
+      http:
+        paths:
+          - path: /contactus/submit
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+    - host: www.aeisoftware.com
+      http:
+        paths:
+          - path: /contactus/submit
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+
+---
+# Rate-limited Ingress for authentication endpoints (/web/login, /web/session/authenticate).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: odoo-admin-auth-ratelimit-ingress
+  namespace: odoo-admin
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-odoo-headers@kubernetescrd,kube-system-security-headers@kubernetescrd,kube-system-auth-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: admin.aeisoftware.com
+      http:
+        paths:
+          - path: /web/login
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+          - path: /web/session/authenticate
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+    - host: www.aeisoftware.com
+      http:
+        paths:
+          - path: /web/login
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+          - path: /web/session/authenticate
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+
+---
+# Rate-limited Ingress for Banco Ganadero inbound QR endpoints.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: odoo-admin-qr-bank-ratelimit-ingress
+  namespace: odoo-admin
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-odoo-headers@kubernetescrd,kube-system-security-headers@kubernetescrd,kube-system-qr-bank-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: admin.aeisoftware.com
+      http:
+        paths:
+          - path: /payment/qr_ganadero/login
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+          - path: /payment/qr_ganadero/payments
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+    - host: www.aeisoftware.com
+      http:
+        paths:
+          - path: /payment/qr_ganadero/login
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+          - path: /payment/qr_ganadero/payments
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-admin-svc
+                port:
+                  number: 8069
+
+---
+# Per-namespace least-privilege RBAC for backup-runner filestore backups (HU-17).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backup-filestore-runner
+  namespace: odoo-admin
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backup-filestore-runner
+  namespace: odoo-admin
+subjects:
+  - kind: ServiceAccount
+    name: backup-runner
+    namespace: backup-system
+roleRef:
+  kind: Role
+  name: backup-filestore-runner
+  apiGroup: rbac.authorization.k8s.io

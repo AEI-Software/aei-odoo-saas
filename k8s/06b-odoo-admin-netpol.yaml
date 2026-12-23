@@ -1,10 +1,11 @@
 # NetworkPolicy for odoo-admin namespace
 # Only allows:
-#   - Ingress from Traefik (kube-system) on ports 8069/8072
-#   - Ingress from portal (aeisoftware) on port 8069
-#   - Egress to PostgreSQL (aeisoftware) on port 5000
+#   - Ingress from Traefik (kube-system or traefik) on ports 8069/8072
+#   - Ingress from portal (aeisoftware, app=portal) on port 8069
 #   - Egress to DNS (kube-system) on port 53
+#   - Egress to PostgreSQL (aeisoftware or external PG HA 192.168.0.0/24) on port 5000
 #   - Egress to portal (aeisoftware) on port 8000
+#   - Egress to public HTTPS (443) and SMTP (587), excluding private/metadata CIDRs
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -25,26 +26,32 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app: odoo
+      app: odoo-admin
   policyTypes:
     - Ingress
     - Egress
   ingress:
-    # Traefik reverse proxy → Odoo HTTP + longpolling
+    # Traefik reverse proxy (kube-system or traefik namespace) → Odoo HTTP + longpolling
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: kube-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
       ports:
         - port: 8069
           protocol: TCP
         - port: 8072
           protocol: TCP
-    # Portal API calls → Odoo XML-RPC
+    # Portal API calls / webhooks → Odoo
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: aeisoftware
+          podSelector:
+            matchLabels:
+              app: portal
       ports:
         - port: 8069
           protocol: TCP
@@ -59,11 +66,13 @@ spec:
           protocol: UDP
         - port: 53
           protocol: TCP
-    # PostgreSQL (HAProxy primary)
+    # PostgreSQL (in-cluster service or external HAProxy primary in 192.168.0.0/24)
     - to:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: aeisoftware
+        - ipBlock:
+            cidr: 192.168.0.0/24
       ports:
         - port: 5000
           protocol: TCP
@@ -72,6 +81,23 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: aeisoftware
+          podSelector:
+            matchLabels:
+              app: portal
       ports:
         - port: 8000
+          protocol: TCP
+    # Public HTTPS (copy-addon git clone, bank APIs) and SMTP (Brevo) — block private/metadata CIDRs
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32
+      ports:
+        - port: 443
+          protocol: TCP
+        - port: 587
           protocol: TCP

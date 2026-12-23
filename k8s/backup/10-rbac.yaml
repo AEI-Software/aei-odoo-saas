@@ -5,11 +5,15 @@ metadata:
   name: backup-runner
   namespace: backup-system
 ---
-# ClusterRole: permisos mínimos para el orquestador de backups
-# - list/get namespaces (enumerar tenants por label managed-by=saas-portal)
-# - list/get pods en cualquier namespace (encontrar pod odoo de cada tenant)
-# - create pods/exec en namespaces odoo-* y odoo-admin (tar filestore)
-# - get secrets en backup-system (sólo el propio ns — montados por K8s directamente)
+# ClusterRole: minimal cluster-scoped permission for filestore-dump-all.sh (31-cronjob-filestore.yaml).
+# Note: pg-logical-dump (30) and backup-prune (32) do NOT use this ServiceAccount
+# (automountServiceAccountToken: false). Secrets in backup-system are mounted by
+# kubelet directly and require no API RBAC.
+#
+# Per-namespace permissions (pods, pods/exec, persistentvolumeclaims) are granted
+# exclusively via Role/backup-filestore-runner + RoleBinding/backup-filestore-runner
+# inside odoo-admin (k8s/06-odoo-admin.yaml, k8s/prod/06-odoo-admin-cloud.yaml)
+# and each tenant namespace provisioned by portal/.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -18,12 +22,6 @@ rules:
   - apiGroups: [""]
     resources: ["namespaces"]
     verbs: ["get", "list"]
-  - apiGroups: [""]
-    resources: ["pods"]
-    verbs: ["get", "list"]
-  - apiGroups: [""]
-    resources: ["pods/exec"]
-    verbs: ["create"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

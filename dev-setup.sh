@@ -30,7 +30,11 @@ fi
 
 export DB_PASSWORD="${DB_PASSWORD:-$(openssl rand -hex 16)}"
 export API_KEY="${API_KEY:-$(openssl rand -hex 16)}"
-export ADMIN_PASSWD="${ADMIN_PASSWD:-admin}"
+if [[ -z "${ADMIN_PASSWD:-}" ]]; then
+  ADMIN_PASSWD="$(openssl rand -hex 12)"
+  export ADMIN_PASSWD
+  echo "[INFO]  Generated ephemeral ADMIN_PASSWD for local dev (set ADMIN_PASSWD in .secrets.env or env to override)."
+fi
 export SAAS_WEBHOOK_KEY="${SAAS_WEBHOOK_KEY:-$(openssl rand -hex 16)}"
 
 # ── colours ──────────────────────────────────────────────────────────────────
