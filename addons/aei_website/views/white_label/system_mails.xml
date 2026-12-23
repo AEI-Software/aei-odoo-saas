@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- White label of the e-mails the platform sends on its own (HU-19): the password reset
+         message, the new-device alert and the two layouts that wrap every notification. Each
+         one carried "Powered by Odoo" with a link to odoo.com; the reset message also said it
+         was an Odoo account. Everything below speaks Spanish and names AEI Software only. -->
+
+    <!-- Password reset: same flow, AEI text and AEI blue button. -->
+    <template id="reset_password_email_aei" inherit_id="auth_signup.reset_password_email" priority="50">
+        <xpath expr="//td[@valign='top']/div" position="replace">
+            <div>
+                Hola <t t-out="object.name or ''"/>,<br/><br/>
+                Recibimos una solicitud para restablecer la contraseña de tu cuenta de AEI Software
+                asociada a este correo. Puedes cambiarla con el siguiente enlace, válido durante
+                <t t-out="user.env['ir.config_parameter'].sudo().get_param('auth_signup.reset_password.validity.hours', 4)"/>
+                horas:<br/>
+                <div style="margin: 16px 0px 16px 0px;">
+                    <a t-att-href="object.partner_id._get_signup_url()"
+                       style="background-color: #3978f3; padding: 8px 16px 8px 16px; text-decoration: none; color: #fff; border-radius: 5px; font-size: 13px;">
+                        Cambiar contraseña
+                    </a>
+                </div>
+                Si no fuiste tú, puedes ignorar este correo con seguridad.<br/><br/>
+                Gracias,<br/>
+                Equipo AEI Software
+            </div>
+        </xpath>
+        <xpath expr="//a[contains(@href, 'odoo.com')]" position="replace">
+            <a target="_blank" href="https://www.aeisoftware.com" style="color: #3978f3;">AEI Software</a>
+        </xpath>
+    </template>
+
+    <!-- New-device alert: only the "Powered by" signature changes. -->
+    <template id="alert_login_new_device_aei" inherit_id="auth_signup.alert_login_new_device" priority="50">
+        <xpath expr="//a[contains(@href, 'odoo.com')]" position="replace">
+            <a target="_blank" href="https://www.aeisoftware.com" style="color: #3978f3;">AEI Software</a>
+        </xpath>
+    </template>
+
+    <!-- Layouts of chatter notifications and light e-mails: the "Powered by" signature. -->
+    <template id="mail_notification_layout_aei" inherit_id="mail.mail_notification_layout" priority="50">
+        <xpath expr="//a[contains(@href, 'odoo.com')]" position="replace">
+            <a target="_blank" href="https://www.aeisoftware.com" style="color: #3978f3;">AEI Software</a>
+        </xpath>
+    </template>
+
+    <template id="mail_notification_light_aei" inherit_id="mail.mail_notification_light" priority="50">
+        <xpath expr="//a[contains(@href, 'odoo.com')]" position="replace">
+            <a target="_blank" href="https://www.aeisoftware.com" style="color: #3978f3;">AEI Software</a>
+        </xpath>
+    </template>
+</odoo>

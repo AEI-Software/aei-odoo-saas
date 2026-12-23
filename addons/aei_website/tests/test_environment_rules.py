@@ -68,7 +68,21 @@ class TestEnvironmentRules(TransactionCase):
         subscription.write({"stage_id": stage.id})
         self.assertFalse(self.Instance.search([("sale_order_id", "=", order.id)]))
 
-    def test_a_paid_checkout_starts_exactly_one_environment_and_one_email(self):
+    def test_unpaid_invoice_creates_no_environment(self):
+        """Confirming and invoicing a paid order without payment must not start an environment."""
+        partner = self.ana.partner_id
+        website = self.env["website"].with_user(self.ana)
+        order = website._aei_get_or_create_checkout_order(
+            partner.sudo(), self.plan, 349.0, "Acme SRL", {"aei_checkout_company": {}},
+        )
+        order.sudo().action_confirm()
+        invoice = order.sudo()._create_invoices(final=True)
+        invoice.action_post()
+        self.assertEqual(invoice.payment_state, "not_paid")
+        self.assertFalse(self.Instance.search([("sale_order_id", "=", order.id)]))
+
+    def test_a_paid_checkout_reconciles_invoice_and_starts_one_environment(self):
+        """A confirmed QR transaction reconciles its invoice and provisions without manual steps."""
         provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
         if not provider:
             self.skipTest("payment_qr_ganadero is not installed")
@@ -80,12 +94,16 @@ class TestEnvironmentRules(TransactionCase):
         session = {"aei_checkout_company": {"name": "Acme SRL"}}
         order_id = website.aei_confirm_checkout("starter", "monthly", "paid", "", session)
         order = self.env["sale.order"].browse(order_id)
-        invoice = order.invoice_ids
-        self.assertEqual(invoice.payment_state, "not_paid", "no environment before the invoice is paid")
-        self.assertFalse(self.Instance.search([("sale_order_id", "=", order_id)]))
-        self.env["account.payment.register"].with_context(
-            active_model="account.move", active_ids=invoice.ids,
-        ).create({"amount": invoice.amount_residual})._create_payments()
+        tx = order.transaction_ids[:1]
+        invoice = order.invoice_ids[:1]
+        self.assertTrue(tx.operation, "transaction must carry an operation so Odoo reconciles its invoice")
+        self.assertTrue(tx.payment_id, "post-processing must create an account.payment")
+        self.assertIn(
+            invoice.payment_state,
+            ("in_payment", "paid"),
+            f"QR payment must reconcile the invoice automatically (got {invoice.payment_state})",
+        )
+        self.assertAlmostEqual(invoice.amount_residual, 0.0, places=2)
         instances = self.Instance.search([("sale_order_id", "=", order_id)])
         self.assertEqual(len(instances), 1, f"invoice={invoice.payment_state}")
         self.assertFalse(instances.is_trial)

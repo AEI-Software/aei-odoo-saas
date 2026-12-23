@@ -2,12 +2,13 @@
 <odoo>
     <!-- /terms: AEI Software's own terms and conditions, in Spanish, inside the AEI chrome.
          It replaces Odoo's generic English placeholder. Legal wording still needs the business
-         or its lawyer to sign off (tracked in HU-20). -->
+         or its lawyer to sign off (tracked in HU-19). -->
 
     <template id="terms_page" name="AEI Software: terms and conditions">
         <t t-call="website.layout">
             <t t-set="no_header" t-value="True"/>
             <t t-set="no_footer" t-value="True"/>
+            <t t-set="title">Términos y condiciones · AEI Software</t>
             <t t-set="additional_title">Términos y condiciones · AEI Software</t>
             <t t-set="aei_contact" t-value="request.env['website'].aei_public_contact_info()"/>
             <div id="wrap" class="aei-site">
@@ -17,7 +18,7 @@
                         <div class="aei-container aei-terms-card">
                             <span class="aei-eyebrow">DOCUMENTO LEGAL</span>
                             <h1>Términos y condiciones</h1>
-                            <p class="aei-terms-updated">Última actualización: 11 de diciembre de 2026.</p>
+                            <p class="aei-terms-updated">Última actualización: 21 de diciembre de 2026.</p>
                             <div class="aei-terms-doc">
                                 <h2>1. Quiénes somos y qué ofrecemos</h2>
                                 <p>AEI Software presta un servicio de gestión empresarial en la nube para empresas de Bolivia: cada cliente recibe su propio ambiente privado, con subdominio propio, los módulos incluidos en su plan, respaldos y soporte técnico. Al crear una cuenta o contratar un plan aceptas estos términos.</p>
@@ -29,13 +30,43 @@
                                 <p>La prueba gratuita dura 15 días, no requiere tarjeta y no genera cargos automáticos. Al terminar, puedes contratar un plan desde tu cuenta. Cada empresa puede activar una sola prueba gratuita.</p>
 
                                 <h2>4. Mora, suspensión y cierre</h2>
-                                <p>Si un pago vence, te enviaremos recordatorios y, pasado el plazo de gracia, el servicio se suspende hasta regularizar el pago. Si la suscripción se cierra, conservamos tus datos durante 7 días; luego se eliminan de forma definitiva e irrecuperable.</p>
+                                <p>Si una factura de renovación vence sin pagarse, te enviaremos un recordatorio el día +1 y un aviso final el día +3, contados en días calendario desde la fecha de vencimiento. Si el pago sigue pendiente el día +5, el servicio se suspende hasta regularizarlo y se reactiva automáticamente al registrarse el pago. Si la suscripción se cierra, conservamos tus datos durante 7 días; luego se eliminan de forma definitiva e irrecuperable.</p>
 
                                 <h2>5. Tus datos y los respaldos</h2>
-                                <p>Los datos de tu empresa te pertenecen. AEI Software realiza respaldos automáticos diarios y puedes descargar un respaldo completo desde tu cuenta. No usamos tus datos para fines distintos a prestarte el servicio.</p>
+                                <p>Los datos de tu empresa te pertenecen. AEI Software realiza respaldos automáticos diarios cifrados y puedes solicitar un respaldo completo a nuestro equipo de soporte. Consulta los detalles sobre el tratamiento de tu información en nuestra <a href="/privacy">Política de privacidad</a>.</p>
 
-                                <h2>6. Soporte y disponibilidad</h2>
-                                <p>Cada plan incluye horas mensuales de soporte técnico atendidas por el portal de tickets, en horario hábil de Bolivia. Las horas no consumidas no se acumulan. Nuestro objetivo de disponibilidad es del 99% mensual, excluyendo mantenimientos programados avisados con al menos 24 horas.</p>
+                                <h2 id="soporte">6. Condiciones de soporte y disponibilidad</h2>
+                                <p>Cada plan incluye horas mensuales de soporte técnico atendidas por el portal de tickets en «Mi cuenta», en horario laboral de Bolivia (<t t-out="aei_contact['days']"/> · <t t-out="aei_contact['hours']"/>). Las horas no consumidas no se acumulan. Nuestro objetivo de disponibilidad es del 99% mensual, excluyendo mantenimientos programados avisados con al menos 24 horas.</p>
+                                <table class="aei-terms-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Prioridad</th>
+                                            <th>Situación</th>
+                                            <th>Primera respuesta estimada</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Crítico</td>
+                                            <td>Ambiente inaccesible o imposibilidad total de operar</td>
+                                            <td>Hasta 2 horas hábiles</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Alto</td>
+                                            <td>Falla en facturación o módulo principal sin alternativa</td>
+                                            <td>Hasta 4 horas hábiles</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Normal</td>
+                                            <td>Consultas de uso, ajustes menores o solicitud de respaldo</td>
+                                            <td>Hasta 1 día hábil</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <ul class="aei-terms-list">
+                                    <li><strong>Incluye:</strong> incidencias técnicas de la plataforma, módulos incluidos en tu plan, orientación funcional básica y entrega de respaldo a pedido.</li>
+                                    <li><strong>No incluye:</strong> desarrollos a medida, migraciones masivas de datos históricos, integraciones externas no contratadas ni capacitación presencial.</li>
+                                </ul>
 
                                 <h2>7. Facturación electrónica</h2>
                                 <p>Tu ambiente incluye instalado el módulo de facturación electrónica. La emisión de facturas fiscales se activa cuando AEI Software y tu empresa completan los trámites de habilitación ante el Servicio de Impuestos Nacionales; te acompañamos en ese proceso.</p>
@@ -47,7 +78,7 @@
                                 <p>Puedes cancelar tu suscripción desde tu cuenta en cualquier momento. El servicio permanece activo hasta el fin del periodo pagado y no hay reembolsos por periodos parciales.</p>
 
                                 <h2>10. Contacto</h2>
-                                <p>Para consultas sobre estos términos escríbenos a <a t-attf-href="mailto:#{aei_contact['email']}"><t t-out="aei_contact['email']"/></a> o usa el <a href="/contactus">formulario de contacto</a>.</p>
+                                <p>Para consultas sobre estos términos o sobre nuestra <a href="/privacy">Política de privacidad</a>, escríbenos a <a t-attf-href="mailto:#{aei_contact['email']}"><t t-out="aei_contact['email']"/></a> o usa el <a href="/contactus">formulario de contacto</a>.</p>
                             </div>
                         </div>
                     </section>

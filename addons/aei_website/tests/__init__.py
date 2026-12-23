@@ -22,3 +22,7 @@ from . import test_white_label
 from . import test_checkout_annual_line
 from . import test_invoice_mail_async
 from . import test_checkout_done_real
+from . import test_checkout_simulation_lock
+from . import test_system_mail_white_label
+from . import test_terms_deadlines
+from . import test_whitelabel_legal_and_shop

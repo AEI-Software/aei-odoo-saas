@@ -17,9 +17,7 @@ class TestPricingPage(HttpCase):
     def test_pricing_page_uses_own_chrome_and_renders_heading(self):
         """GET /pricing hides Odoo's default chrome and renders the AEI pricing heading."""
         tree = self._pricing()
-        odoo_header = tree.xpath('//header[@id="top"]')
-        self.assertTrue(odoo_header)
-        self.assertIn("d-none", odoo_header[0].get("class", ""))
+        self.assertFalse(tree.xpath('//header[@id="top"]'))
         self.assertTrue(tree.xpath('//header[contains(@class, "aei-site-header")]'))
         self.assertTrue(tree.xpath('//footer[contains(@class, "aei-footer")]'))
 

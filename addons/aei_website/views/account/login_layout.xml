@@ -9,6 +9,9 @@
                 <t t-set="no_header" t-value="True"/>
                 <t t-set="no_footer" t-value="True"/>
                 <t t-set="aei_auth_path" t-value="request.httprequest.path or '/web/login'"/>
+                <t t-set="aei_auth_title" t-value="'Crear cuenta · AEI Software' if 'signup' in aei_auth_path else ('Recuperar contraseña · AEI Software' if 'reset_password' in aei_auth_path else 'Iniciar sesión · AEI Software')"/>
+                <t t-set="title" t-value="aei_auth_title"/>
+                <t t-set="additional_title" t-value="aei_auth_title"/>
                 <t t-set="aei_query" t-value="keep_query()"/>
                 <div id="wrap" class="aei-site">
                     <a class="aei-skip-link" href="#aei-main">Ir al contenido</a>

@@ -59,7 +59,10 @@
                 </div>
                 <div class="aei-footer-bottom">
                     <span>© 2026 AEI Software.</span>
-                    <a href="/terms">Términos y condiciones</a>
+                    <div class="aei-footer-links">
+                        <a href="/terms">Términos y condiciones</a>
+                        <a href="/privacy">Política de privacidad</a>
+                    </div>
                 </div>
             </div>
         </footer>

@@ -52,7 +52,7 @@ class ProductTemplate(models.Model):
             if not product.subscription_template_id:
                 issues.append(_("it has no subscription template"))
             if not category or product.categ_id != category:
-                issues.append(_("its category is not '%s'", category.name if category else "Odoo-SaaS"))
+                issues.append(_("its category is not '%s'", category.name if category else "AEI Software SaaS"))
             if not product.active:
                 issues.append(_("the product is archived"))
             product.aei_plan_status = (

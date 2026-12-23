@@ -83,6 +83,12 @@
   text-decoration: none;
 }
 
+.aei-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
 @media (max-width: 991px) {
   .aei-footer-grid {
     gap: 35px;

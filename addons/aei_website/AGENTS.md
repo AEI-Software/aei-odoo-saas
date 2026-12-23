@@ -48,7 +48,7 @@ This file adds the rules specific to this module.
   `plan_copy.py` and `plan_seed.py` seed the three launch plans via `<function>` in
   `views/plans/product_plan_form.xml`, without overwriting manual edits.
 - Which modules a plan includes is still a level (0 to 2) over `data/catalog/modules.json`.
-  Choosing modules one by one per plan needs the catalog as records (next slice of HU-16).
+  Choosing modules one by one per plan needs the catalog as records (next slice of HU-06B).
 - A new plan still needs an existing resource profile (`plan` of its subscription template:
   starter, pro or enterprise), because the portal `PLAN_RESOURCES` is fixed in code.
 - Top plan size is open (spec D1): the card shows the subscription template value (50 users

@@ -1,6 +1,6 @@
 {
     'name': 'AEI Software — Website & Landing Page',
-    'version': '18.0.1.13.0',
+    'version': '18.0.1.16.0',
     'summary': 'Public landing, pricing, account, and contact pages for AEI Software SaaS',
     'category': 'Website/Theme',
     'author': 'AEI Software',
@@ -20,6 +20,8 @@
         'views/white_label.xml',
         'views/white_label/error_pages.xml',
         'views/white_label/terms_page.xml',
+        'views/white_label/privacy_page.xml',
+        'views/white_label/system_mails.xml',
         'views/portal/portal_layout.xml',
         'views/plans/product_plan_form.xml',
         'views/account/login_layout.xml',
@@ -104,4 +106,5 @@
     'installable': True,
     'application': False,
     'auto_install': False,
+    'post_init_hook': 'post_init_hook',
 }

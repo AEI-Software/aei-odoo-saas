@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- /privacy: AEI Software's own privacy policy, in Spanish, inside the AEI chrome.
+         Legal wording still needs the business or its lawyer to sign off (tracked in HU-19). -->
+
+    <template id="privacy_page" name="AEI Software: privacy policy">
+        <t t-call="website.layout">
+            <t t-set="no_header" t-value="True"/>
+            <t t-set="no_footer" t-value="True"/>
+            <t t-set="title">Política de privacidad · AEI Software</t>
+            <t t-set="additional_title">Política de privacidad · AEI Software</t>
+            <t t-set="aei_contact" t-value="request.env['website'].aei_public_contact_info()"/>
+            <div id="wrap" class="aei-site">
+                <t t-call="aei_website.header"/>
+                <main id="aei-main" class="aei-main">
+                    <section class="aei-section aei-terms-section">
+                        <div class="aei-container aei-terms-card">
+                            <span class="aei-eyebrow">DOCUMENTO LEGAL</span>
+                            <h1>Política de privacidad</h1>
+                            <p class="aei-terms-updated">Última actualización: 21 de diciembre de 2026.</p>
+                            <div class="aei-terms-doc">
+                                <h2>1. Responsable del tratamiento</h2>
+                                <p>AEI Software, con operaciones en Santa Cruz de la Sierra, Bolivia, es responsable del cuidado de los datos personales y empresariales que nos confías al visitar nuestro sitio, solicitar asesoría o contratar un plan.</p>
+
+                                <h2>2. Datos que recopilamos</h2>
+                                <ul class="aei-terms-list">
+                                    <li><strong>Datos de cuenta y empresa:</strong> nombre, correo electrónico, teléfono, razón social, NIT, ciudad y rubro de negocio.</li>
+                                    <li><strong>Datos de facturación y suscripción:</strong> plan contratado, historial de pagos por QR, facturas emitidas y estado de tu suscripción.</li>
+                                    <li><strong>Consultas comerciales y soporte:</strong> mensajes enviados por el formulario de contacto y tickets registrados desde tu cuenta.</li>
+                                </ul>
+
+                                <h2>3. Finalidad del uso de tus datos</h2>
+                                <p>Usamos esta información exclusivamente para crear y mantener tu ambiente privado, gestionar cobros y renovaciones, brindarte soporte técnico y enviarte avisos operativos de tu servicio. AEI Software no vende ni cede tus datos a terceros con fines publicitarios.</p>
+
+                                <h2>4. Aislamiento, seguridad y respaldos</h2>
+                                <p>Cada empresa opera en su propio ambiente aislado con base de datos independiente y conexiones cifradas (HTTPS). Realizamos respaldos diarios cifrados para proteger la continuidad de tu operación. Al cerrarse una suscripción, los datos se conservan durante el periodo de retención de 7 días establecido en los <a href="/terms">Términos y condiciones</a> y luego se eliminan de forma definitiva.</p>
+
+                                <h2>5. Cookies y sesiones</h2>
+                                <p>Utilizamos únicamente cookies técnicas esenciales para mantener tu sesión segura, proteger los formularios contra envíos falsificados y recordar tu avance durante la contratación.</p>
+
+                                <h2>6. Tus derechos y contacto</h2>
+                                <p>Los datos cargados en tu ambiente pertenecen siempre a tu empresa. Puedes solicitar acceso, actualización, un respaldo completo o la eliminación de tu información escribiendo a <a t-attf-href="mailto:#{aei_contact['email']}"><t t-out="aei_contact['email']"/></a> o mediante el <a href="/contactus">formulario de contacto</a>.</p>
+                            </div>
+                        </div>
+                    </section>
+                </main>
+                <t t-call="aei_website.footer"/>
+            </div>
+        </t>
+    </template>
+</odoo>

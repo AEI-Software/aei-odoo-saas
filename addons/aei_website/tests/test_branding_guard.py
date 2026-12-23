@@ -1,4 +1,4 @@
-"""Guard for HU-20: customer-facing emails, terms, categories and views never name Odoo."""
+"""Guard for HU-19: customer-facing emails, terms, categories and views never name Odoo."""
 from lxml import etree, html
 
 from odoo.tests import TransactionCase, tagged
@@ -11,6 +11,7 @@ MAIL_XMLIDS = (
     "odoo_k8s_saas_subscription.email_template_dunning_level2",
     "odoo_k8s_saas_subscription.email_template_dunning_level3",
     "odoo_k8s_saas_subscription.email_template_renewal_invoice",
+    "odoo_k8s_saas_subscription.email_template_saas_reactivated",
 )
 TERMS_XMLIDS = (
     "odoo_k8s_saas_subscription.subscription_template_saas_starter",
@@ -28,7 +29,7 @@ def banned_words_in(text):
 
 @tagged("post_install", "-at_install")
 class TestBrandingGuard(TransactionCase):
-    """Scenario E5 of docs/specs/hu14-hu20-portal-and-whitelabel-ui.md."""
+    """Scenario E5 of docs/specs/hu14-hu19-portal-and-whitelabel-ui.md."""
 
     def test_e5_customer_emails_have_no_banned_words(self):
         """Subject and visible body of every customer email avoid Odoo and Banco Mercantil."""

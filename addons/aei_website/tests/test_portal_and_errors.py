@@ -1,4 +1,4 @@
-"""HTTP tests for HU-14 / HU-20: AEI chrome on /my, branded error pages and /terms."""
+"""HTTP tests for HU-14 / HU-19: AEI chrome on /my, branded error pages and /terms."""
 from lxml import html
 
 from odoo.tests import HttpCase, tagged
@@ -41,7 +41,7 @@ class AeiChromeMixin:
 
 @tagged("post_install", "-at_install")
 class TestPortalChrome(AeiChromeMixin, HttpCase):
-    """Scenarios E1 and E2 of docs/specs/hu14-hu20-portal-and-whitelabel-ui.md."""
+    """Scenarios E1 and E2 of docs/specs/hu14-hu19-portal-and-whitelabel-ui.md."""
 
     def setUp(self):
         """Create a portal customer and log in as that user."""
@@ -76,7 +76,7 @@ class TestPortalChrome(AeiChromeMixin, HttpCase):
 
 @tagged("post_install", "-at_install")
 class TestErrorPagesAndTerms(AeiChromeMixin, HttpCase):
-    """Scenarios E3 and E4 of docs/specs/hu14-hu20-portal-and-whitelabel-ui.md."""
+    """Scenarios E3 and E4 of docs/specs/hu14-hu19-portal-and-whitelabel-ui.md."""
 
     def test_e3_404_page_uses_aei_chrome_in_spanish(self):
         """An unknown URL renders the AEI 404 page with links home and to /contactus."""
