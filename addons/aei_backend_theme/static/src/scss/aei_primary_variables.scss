@@ -1,0 +1,52 @@
+// AEI Software — Primary SCSS variables (appended last in web._assets_primary_variables).
+// Overrides both Odoo core defaults and MuK dark colors so AEI Light SaaS works cleanly
+// whether muk_web_theme is installed or only muk_web_appsbar/chatter/dialog.
+
+$o-community-color: #3978f3;
+$o-enterprise-color: #3978f3;
+$o-enterprise-action-color: #205fe2;
+
+$o-brand-odoo: #ffffff;
+$o-brand-primary: #3978f3;
+$o-action: #3978f3;
+$o-main-link-color: #205fe2;
+$o-view-background-color: #f5f8fc;
+
+$o-success: #16a34a;
+$o-info: #04b9ef;
+$o-warning: #d97706;
+$o-danger: #dc2626;
+
+$o-theme-text-colors: (
+    "primary": #3978f3,
+    "success": #16a34a,
+    "info": #04b9ef,
+    "warning": #d97706,
+    "danger": #dc2626,
+);
+
+// MuK AppsBar tokens — AEI Light white sidebar.
+$mk_color_appsmenu_text: #152a4b;
+$mk_color_appbar_text: #4f6582;
+$mk_color_appbar_active: #eef4ff;
+$mk_color_appbar_background: #ffffff;
+
+$mk-appsmenu-color: $mk_color_appsmenu_text;
+$mk-appbar-color: $mk_color_appbar_text;
+$mk-appbar-active: $mk_color_appbar_active;
+$mk-appbar-background: $mk_color_appbar_background;
+
+$mk-sidebar-large-width: 216px;
+$mk-sidebar-small-width: 58px;
+
+// Top navigation bar — crisp white header with dark navy text.
+$o-navbar-height: 54px;
+$o-navbar-background: #ffffff;
+$o-navbar-border-bottom: 1px solid #dce7f5;
+$o-navbar-entry-color: #152a4b;
+$o-navbar-entry-color--hover: #205fe2;
+$o-navbar-entry-bg--hover: #f1f7ff;
+$o-navbar-entry-color--active: #205fe2;
+$o-navbar-entry-bg--active: #eef4ff;
+$o-navbar-brand-color: #152a4b;
+$o-navbar-badge-text-shadow: none;

@@ -1,0 +1,67 @@
+// AEI Light SaaS modals, dropdown menus, toast notifications, and subtle scrollbars.
+
+body.o_web_client {
+    .dropdown-menu {
+        border-radius: var(--aei-bt-radius-md);
+        border: 1px solid var(--aei-bt-border);
+        box-shadow: var(--aei-bt-shadow-md);
+        padding: 6px;
+
+        .dropdown-item {
+            border-radius: 7px;
+            transition: background-color 0.14s ease, color 0.14s ease;
+
+            &:hover,
+            &:focus {
+                background-color: var(--aei-bt-soft);
+                color: var(--aei-bt-blue-hover);
+            }
+        }
+    }
+
+    .modal-content {
+        border-radius: var(--aei-bt-radius-lg);
+        border: 1px solid var(--aei-bt-border);
+        box-shadow: 0 20px 54px rgba(21, 42, 75, 0.16);
+        overflow: visible;
+    }
+
+    .modal-header {
+        background-color: #f8fafe;
+        border-bottom: 1px solid var(--aei-bt-border-subtle);
+        border-radius: var(--aei-bt-radius-lg) var(--aei-bt-radius-lg) 0 0;
+    }
+
+    .modal-footer {
+        background-color: #f8fafe;
+        border-top: 1px solid var(--aei-bt-border-subtle);
+        border-radius: 0 0 var(--aei-bt-radius-lg) var(--aei-bt-radius-lg);
+    }
+
+    .modal-body:last-child {
+        border-radius: 0 0 var(--aei-bt-radius-lg) var(--aei-bt-radius-lg);
+    }
+
+    .o_notification {
+        border-radius: var(--aei-bt-radius-md);
+        box-shadow: var(--aei-bt-shadow-md);
+    }
+
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: rgba(79, 101, 130, 0.25);
+        border-radius: 10px;
+
+        &:hover {
+            background: rgba(57, 120, 243, 0.45);
+        }
+    }
+}

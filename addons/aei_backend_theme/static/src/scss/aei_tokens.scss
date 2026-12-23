@@ -1,0 +1,46 @@
+// AEI Light SaaS design tokens and base canvas typography.
+
+:root {
+    --aei-bt-ink: #152a4b;
+    --aei-bt-muted: #4f6582;
+    --aei-bt-blue: #3978f3;
+    --aei-bt-blue-hover: #205fe2;
+    --aei-bt-cyan: #04b9ef;
+    --aei-bt-surface: #ffffff;
+    --aei-bt-canvas: #f5f8fc;
+    --aei-bt-soft: #f1f7ff;
+    --aei-bt-active-pill: #eef4ff;
+    --aei-bt-border: #dce7f5;
+    --aei-bt-border-subtle: #e9f0fa;
+    --aei-bt-shadow-sm: 0 2px 10px rgba(21, 42, 75, 0.05);
+    --aei-bt-shadow-md: 0 8px 24px rgba(21, 42, 75, 0.08);
+    --aei-bt-shadow-focus: 0 0 0 3px rgba(57, 120, 243, 0.16);
+    --aei-bt-radius-sm: 8px;
+    --aei-bt-radius-md: 12px;
+    --aei-bt-radius-lg: 16px;
+}
+
+body.o_web_client {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    color: var(--aei-bt-ink);
+    background-color: var(--aei-bt-canvas);
+
+    h1, h2, h3, h4,
+    .o_navbar,
+    .o_control_panel .breadcrumb-item,
+    .o_form_view .oe_title h1 {
+        font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    }
+
+    .o_action_manager,
+    .o_content {
+        background-color: var(--aei-bt-canvas);
+    }
+
+    .o_control_panel {
+        background-color: var(--aei-bt-surface);
+        border-bottom: 1px solid var(--aei-bt-border);
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+}

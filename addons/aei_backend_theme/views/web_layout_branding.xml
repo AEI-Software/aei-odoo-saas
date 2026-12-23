@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AEI Software backend layout overrides: tab title and AEI hexagonal favicon fallback. -->
+<odoo>
+
+    <!-- Run at priority 99 so AEI favicon fallback takes precedence even when muk_web_theme is installed. -->
+    <template id="web_layout_aei_branding"
+              inherit_id="web.layout"
+              priority="99"
+              name="AEI Software: backend title and favicon">
+        <xpath expr="//title" position="replace">
+            <title t-esc="title or 'AEI Software'"/>
+        </xpath>
+        <xpath expr="//link[@rel='shortcut icon']" position="replace">
+            <t t-set="aei_favicon_url"
+               t-value="request.env['res.company'].aei_backend_favicon_url() if request and request.env else '/aei_backend_theme/static/src/img/aei-favicon.png'"/>
+            <link type="image/png" rel="shortcut icon" t-att-href="aei_favicon_url"/>
+        </xpath>
+    </template>
+
+</odoo>

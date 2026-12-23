@@ -1,0 +1,54 @@
+// AEI Light SaaS list views, status badges, tags, and row removal controls.
+
+body.o_web_client {
+    .o_list_view {
+        .o_list_renderer {
+            background-color: var(--aei-bt-surface);
+            border-radius: var(--aei-bt-radius-md);
+            border: 1px solid var(--aei-bt-border);
+            box-shadow: var(--aei-bt-shadow-sm);
+        }
+
+        thead th {
+            background-color: #f8fafe;
+            color: var(--aei-bt-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--aei-bt-border);
+        }
+
+        tbody tr {
+            transition: background-color 0.14s ease;
+
+            &:hover td {
+                background-color: var(--aei-bt-soft);
+            }
+        }
+
+        // Hide remove control on unsaved lines and highlight clearly on hover.
+        .o_data_row.o_record_unsaved .o_list_record_remove {
+            display: none;
+        }
+
+        .o_list_record_remove button {
+            background: none;
+            border: none;
+            box-shadow: none;
+
+            i {
+                color: #94a3b8;
+                transition: color 0.18s ease, transform 0.18s ease;
+            }
+
+            &:hover i {
+                color: #dc2626;
+                transform: scale(1.18);
+            }
+        }
+    }
+
+    .badge,
+    .o_tag {
+        border-radius: 999px;
+        font-weight: 600;
+    }
+}

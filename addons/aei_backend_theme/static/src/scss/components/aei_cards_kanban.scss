@@ -1,0 +1,36 @@
+// AEI Light SaaS Kanban view and elevated card styling.
+
+body.o_web_client .o_kanban_view {
+    background-color: var(--aei-bt-canvas);
+
+    .o_kanban_renderer {
+        background-color: var(--aei-bt-canvas);
+    }
+
+    .o_kanban_group {
+        background-color: rgba(255, 255, 255, 0.55);
+        border: 1px solid var(--aei-bt-border-subtle);
+        border-radius: var(--aei-bt-radius-md);
+        padding: 8px 10px;
+    }
+
+    .o_kanban_record {
+        background-color: var(--aei-bt-surface);
+        border-radius: 14px;
+        border: 1px solid var(--aei-bt-border);
+        box-shadow: var(--aei-bt-shadow-sm);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(57, 120, 243, 0.12), 0 2px 6px rgba(21, 42, 75, 0.05);
+            border-color: rgba(57, 120, 243, 0.35);
+        }
+    }
+
+    .o_kanban_header_title {
+        font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+        color: var(--aei-bt-ink);
+        font-weight: 600;
+    }
+}

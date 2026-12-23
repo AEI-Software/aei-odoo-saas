@@ -1,0 +1,102 @@
+// AEI Light SaaS form sheets, inputs, tabs, search bar, and buttons.
+// Preserves anti-overlap z-index on button boxes and avoids hover transform flicker on dropdowns.
+
+body.o_web_client {
+    .o_form_view .o_form_sheet_bg {
+        background-color: var(--aei-bt-canvas);
+    }
+
+    .o_form_view .o_form_sheet {
+        background-color: var(--aei-bt-surface);
+        border-radius: var(--aei-bt-radius-lg);
+        border: 1px solid var(--aei-bt-border);
+        box-shadow: var(--aei-bt-shadow-sm);
+    }
+
+    // Keep stat-button dropdowns above the side Chatter panel.
+    .o_form_view .oe_button_box {
+        position: relative;
+        z-index: 5;
+    }
+
+    // Rounded inputs and search bar with subtle AEI blue focus ring.
+    .o_field_widget input:not([type="checkbox"]):not([type="radio"]),
+    .o_field_widget textarea,
+    .o_field_widget select,
+    .o_input {
+        border-radius: var(--aei-bt-radius-sm);
+        border-color: var(--aei-bt-border);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+
+        &:focus {
+            border-color: var(--aei-bt-blue);
+            box-shadow: var(--aei-bt-shadow-focus);
+            outline: none;
+        }
+    }
+
+    .o_searchview {
+        border-radius: 10px;
+        border: 1px solid var(--aei-bt-border);
+        background-color: #f8fafe;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+
+        &:focus-within {
+            background-color: var(--aei-bt-surface);
+            border-color: var(--aei-bt-blue);
+            box-shadow: var(--aei-bt-shadow-focus);
+        }
+    }
+
+    // Notebook tabs styled with AEI active pill accent.
+    .o_notebook .nav-tabs {
+        border-bottom: 1px solid var(--aei-bt-border);
+
+        .nav-link {
+            border-radius: 8px 8px 0 0;
+            color: var(--aei-bt-muted);
+            font-weight: 500;
+            transition: background-color 0.15s ease, color 0.15s ease;
+
+            &:hover:not(.active) {
+                background-color: var(--aei-bt-soft);
+                color: var(--aei-bt-blue-hover);
+            }
+
+            &.active {
+                background-color: var(--aei-bt-active-pill);
+                color: var(--aei-bt-blue-hover);
+                font-weight: 600;
+                border-color: var(--aei-bt-border) var(--aei-bt-border) transparent;
+            }
+        }
+    }
+
+    // Modern rounded buttons; never shift dropdown or stat buttons to avoid click flicker.
+    .btn:not(.o_arrow_button) {
+        border-radius: var(--aei-bt-radius-sm);
+        transition: background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn-primary {
+        background-color: var(--aei-bt-blue);
+        border-color: var(--aei-bt-blue);
+        color: #ffffff;
+
+        &:hover,
+        &:focus {
+            background-color: var(--aei-bt-blue-hover);
+            border-color: var(--aei-bt-blue-hover);
+        }
+    }
+
+    .btn:not(.o_arrow_button):not(.oe_stat_button):not(.dropdown-toggle):not(.o_dropdown_button):hover {
+        box-shadow: 0 3px 10px rgba(21, 42, 75, 0.1);
+    }
+
+    .dropdown-menu .btn,
+    .dropdown-menu .oe_stat_button {
+        transform: none;
+        box-shadow: none;
+    }
+}

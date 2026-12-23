@@ -1,0 +1,101 @@
+// AEI Light SaaS top navigation bar (pure white header with dark navy controls).
+
+body.o_web_client .o_main_navbar {
+    background-color: var(--aei-bt-surface);
+    border-bottom: 1px solid var(--aei-bt-border);
+    box-shadow: 0 1px 3px rgba(21, 42, 75, 0.04);
+    padding: 0 14px;
+    gap: 4px;
+
+    .o_menu_brand,
+    .o_nav_entry,
+    .dropdown-toggle,
+    .o_menu_toggle,
+    .o-dropdown.mk_app_menu > button {
+        color: var(--aei-bt-ink);
+        border-radius: var(--aei-bt-radius-sm);
+        transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .o_menu_brand {
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        padding: 0 10px;
+    }
+
+    .o_nav_entry,
+    .o_menu_sections .dropdown-toggle {
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--aei-bt-muted);
+        padding: 6px 11px;
+        margin: 0 2px;
+        height: 36px;
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+
+        &:hover,
+        &:focus,
+        &.show {
+            background-color: var(--aei-bt-soft);
+            color: var(--aei-bt-blue-hover);
+        }
+    }
+
+    // Soften the 9-dot app switcher button so it fits the light header cleanly.
+    .o_menu_toggle,
+    .o-dropdown.mk_app_menu > button,
+    .o_navbar_apps_menu .dropdown-toggle {
+        width: 36px;
+        height: 36px;
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--aei-bt-muted);
+        background-color: transparent;
+        border: 1px solid transparent;
+
+        &:hover,
+        &.show {
+            background-color: var(--aei-bt-soft);
+            border-color: var(--aei-bt-border);
+            color: var(--aei-bt-blue);
+        }
+    }
+
+    // Ensure every systray button (Discuss, Activities, Company, User) has crisp contrast on white.
+    .o_menu_systray {
+        gap: 4px;
+        align-items: center;
+
+        > div > button,
+        > button,
+        .o-dropdown > button,
+        .o_user_menu .dropdown-toggle,
+        .o_switch_company_menu .dropdown-toggle {
+            color: var(--aei-bt-ink);
+            border-radius: var(--aei-bt-radius-sm);
+            height: 36px;
+            padding: 0 9px;
+            display: inline-flex;
+            align-items: center;
+
+            &:hover,
+            &:focus,
+            &.show {
+                background-color: var(--aei-bt-soft);
+                color: var(--aei-bt-blue-hover);
+            }
+        }
+
+        .badge {
+            background-color: var(--aei-bt-blue);
+            color: #ffffff;
+            text-shadow: none;
+            font-weight: 600;
+        }
+    }
+}

@@ -1,0 +1,146 @@
+// AEI Light SaaS left sidebar (pure white panel, brand on top, module icons preserved).
+
+body.o_web_client .mk_apps_sidebar_panel {
+    background-color: var(--aei-bt-surface);
+    border-right: 1px solid var(--aei-bt-border);
+    box-shadow: 2px 0 12px rgba(21, 42, 75, 0.03);
+
+    .mk_apps_sidebar {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        height: 100%;
+    }
+
+    .aei_sidebar_brand {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 14px 16px 12px;
+        border-bottom: 1px solid var(--aei-bt-border-subtle);
+        flex: 0 0 auto;
+
+        .aei_sidebar_brand_full {
+            max-height: 28px;
+            max-width: 156px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .aei_sidebar_brand_mark {
+            display: none;
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+        }
+    }
+
+    .mk_apps_sidebar_menu {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        padding: 10px 10px 14px;
+        margin: 0;
+        list-style: none;
+
+        > li {
+            margin-bottom: 3px;
+
+            > a.nav-link {
+                display: flex;
+                align-items: center;
+                padding: 8px 11px;
+                border-radius: 10px;
+                color: var(--aei-bt-muted);
+                font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+                font-size: 13.5px;
+                font-weight: 500;
+                line-height: 1.25;
+                transition: background-color 0.15s ease, color 0.15s ease;
+
+                .mk_apps_sidebar_icon {
+                    width: 24px;
+                    height: 24px;
+                    margin-right: 10px;
+                    border-radius: 6px;
+                    object-fit: contain;
+                    flex: 0 0 24px;
+                }
+
+                .mk_apps_sidebar_name {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+            }
+
+            &:hover > a.nav-link {
+                background-color: var(--aei-bt-canvas);
+                color: var(--aei-bt-ink);
+            }
+
+            &.active > a.nav-link {
+                background-color: var(--aei-bt-active-pill);
+                color: var(--aei-bt-blue-hover);
+                font-weight: 600;
+                box-shadow: inset 0 0 0 1px rgba(57, 120, 243, 0.18);
+            }
+        }
+    }
+
+    .aei_sidebar_footer {
+        flex: 0 0 auto;
+        margin: 8px 10px 12px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        background-color: #f8fafe;
+        border: 1px solid var(--aei-bt-border-subtle);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .aei_sidebar_status_dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #16a34a;
+            flex: 0 0 8px;
+        }
+
+        .aei_sidebar_company_name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--aei-bt-ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}
+
+// Compact sidebar mode (explicit small mode or tablet breakpoint): show hexagonal mark only.
+body.mk_sidebar_type_small .mk_apps_sidebar_panel {
+    .aei_sidebar_brand {
+        justify-content: center;
+        padding: 12px 8px;
+
+        .aei_sidebar_brand_full {
+            display: none;
+        }
+
+        .aei_sidebar_brand_mark {
+            display: block;
+        }
+    }
+
+    .mk_apps_sidebar_menu > li > a.nav-link {
+        justify-content: center;
+        padding: 8px;
+
+        .mk_apps_sidebar_icon {
+            margin-right: 0;
+        }
+    }
+
+    .aei_sidebar_footer {
+        display: none;
+    }
+}
