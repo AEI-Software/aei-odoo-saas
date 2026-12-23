@@ -6,10 +6,12 @@ Loads in-cluster config when running inside pods,
 falls back to kubeconfig file for local dev.
 """
 from __future__ import annotations
+import base64
 import logging
-import os
 
 from kubernetes import client, config as kube_config
+
+from k8s_utils.reserved import is_reserved
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +20,7 @@ _core_api: client.CoreV1Api | None = None
 _apps_api: client.AppsV1Api | None = None
 _net_api: client.NetworkingV1Api | None = None
 _policy_api: client.PolicyV1Api | None = None
+_rbac_api: client.RbacAuthorizationV1Api | None = None
 
 
 def _load_config():
@@ -63,6 +66,15 @@ def _policy() -> client.PolicyV1Api:
         _load_config()
         _policy_api = client.PolicyV1Api()
     return _policy_api
+
+
+def _rbac() -> client.RbacAuthorizationV1Api:
+    """Return a lazily initialized Kubernetes RBAC v1 API client."""
+    global _rbac_api
+    if _rbac_api is None:
+        _load_config()
+        _rbac_api = client.RbacAuthorizationV1Api()
+    return _rbac_api
 
 
 def apply_manifest(manifest: dict) -> None:
@@ -160,6 +172,26 @@ def apply_manifest(manifest: dict) -> None:
             if e.status != 409:
                 raise
 
+    elif kind == "Role":
+        try:
+            _rbac().create_namespaced_role(namespace=ns, body=manifest)
+        except client.exceptions.ApiException as e:
+            if e.status == 409:
+                name = manifest.get("metadata", {}).get("name")
+                _rbac().replace_namespaced_role(name=name, namespace=ns, body=manifest)
+            else:
+                raise
+
+    elif kind == "RoleBinding":
+        try:
+            _rbac().create_namespaced_role_binding(namespace=ns, body=manifest)
+        except client.exceptions.ApiException as e:
+            if e.status == 409:
+                name = manifest.get("metadata", {}).get("name")
+                _rbac().replace_namespaced_role_binding(name=name, namespace=ns, body=manifest)
+            else:
+                raise
+
     else:
         logger.warning("apply_manifest: unhandled kind %s", kind)
 
@@ -217,6 +249,7 @@ def namespace_exists(namespace: str) -> bool:
         raise
 
 def read_namespaced_config_map(namespace: str, name: str) -> dict:
+    """Return data dict of a ConfigMap, or empty dict when not found."""
     try:
         cm = _core().read_namespaced_config_map(name=name, namespace=namespace)
         return cm.data or {}
@@ -225,18 +258,51 @@ def read_namespaced_config_map(namespace: str, name: str) -> dict:
             return {}
         raise
 
+
 def patch_namespaced_config_map(namespace: str, name: str, data: dict) -> None:
+    """Patch keys inside an existing ConfigMap."""
     _core().patch_namespaced_config_map(name=name, namespace=namespace, body={"data": data})
 
+
+def read_namespaced_secret_data(namespace: str, name: str) -> dict[str, str]:
+    """Return UTF-8 decoded entries of a Secret, or empty dict when not found."""
+    try:
+        secret = _core().read_namespaced_secret(name=name, namespace=namespace)
+    except client.exceptions.ApiException as e:
+        if e.status == 404:
+            return {}
+        raise
+    raw_data = secret.data or {}
+    return {k: base64.b64decode(v).decode("utf-8") for k, v in raw_data.items()}
+
+
+def patch_namespaced_secret_data(namespace: str, name: str, data: dict[str, str]) -> None:
+    """Patch UTF-8 entries inside a Secret using stringData."""
+    _core().patch_namespaced_secret(name=name, namespace=namespace, body={"stringData": data})
+
+
+def read_tenant_odoo_conf(namespace: str) -> tuple[dict[str, str], str]:
+    """Read Secret/odoo-conf, falling back to legacy ConfigMap/odoo-conf if absent."""
+    secret_data = read_namespaced_secret_data(namespace, "odoo-conf")
+    if secret_data:
+        return secret_data, "secret"
+    cm_data = read_namespaced_config_map(namespace, "odoo-conf")
+    if cm_data:
+        return cm_data, "configmap"
+    return {}, "secret"
+
+
 def read_namespaced_pod_log(namespace: str, app_label: str = "app=odoo", tail_lines: int = 200) -> str:
+    """Fetch recent log lines from the first pod matching app_label without leaking API errors."""
     try:
         pods = _core().list_namespaced_pod(namespace=namespace, label_selector=app_label)
         if not pods.items:
             return "No pods found."
         pod_name = pods.items[0].metadata.name
         return _core().read_namespaced_pod_log(name=pod_name, namespace=namespace, tail_lines=tail_lines)
-    except Exception as e:
-        return f"Could not fetch logs: {e}"
+    except Exception:
+        logger.exception("read_namespaced_pod_log failed for namespace=%s", namespace)
+        return "Could not fetch logs."
 
 def restart_deployment(namespace: str, name: str = "odoo") -> None:
     from datetime import datetime, timezone
@@ -269,23 +335,25 @@ def delete_pdb(namespace: str, name: str) -> None:
 _EXCLUDED_NAMESPACES = {"odoo-admin", "odoo-stg"}
 
 
+def _is_protected_namespace(ns: str) -> bool:
+    """Return True for non-tenant, reserved, or platform namespaces."""
+    if not ns.startswith("odoo-") or ns in _EXCLUDED_NAMESPACES or ns.startswith("kube-"):
+        return True
+    return is_reserved(ns.removeprefix("odoo-"))
+
+
 def list_tenant_namespaces() -> list[str]:
     """Return all odoo-* namespace names that belong to real tenants."""
     ns_list = _core().list_namespace()
     return [
         ns.metadata.name
         for ns in ns_list.items
-        if ns.metadata.name.startswith("odoo-")
-        and ns.metadata.name not in _EXCLUDED_NAMESPACES
+        if not _is_protected_namespace(ns.metadata.name)
     ]
 
 
 def list_released_pvs() -> list[dict]:
-    """Return PVs in 'Released' phase whose claimRef points to an odoo-* namespace.
-
-    These are orphaned volumes left behind after a tenant namespace is deleted.
-    Safe to delete: the namespace (and its PVC) no longer exists.
-    """
+    """Return PVs in 'Released' phase whose claimRef points to a deleted tenant namespace."""
     pvs = _core().list_persistent_volume()
     result = []
     for pv in pvs.items:
@@ -295,7 +363,7 @@ def list_released_pvs() -> list[dict]:
         if claim_ref is None:
             continue
         ns = claim_ref.namespace or ""
-        if not ns.startswith("odoo-"):
+        if _is_protected_namespace(ns):
             continue
         # Double-check the namespace is truly gone
         try:

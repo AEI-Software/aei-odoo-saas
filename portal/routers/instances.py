@@ -19,14 +19,26 @@ import psycopg2
 from psycopg2 import sql
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 import re
 
+from k8s_utils import client as k8s_client
 from k8s_utils.manifests import all_manifests, pdb_manifest, PLAN_RESOURCES, BASE_DOMAIN, URL_SCHEME, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_PORT_PRIMARY, GIT_TOKEN, SUPPORT_USER_LOGIN
-from k8s_utils.reserved import is_reserved
 from k8s_utils.status import status_from_info
 from k8s_utils.tenant_lock import TenantBusy, tenant_lock
 from k8s_utils.client import apply_manifest, delete_namespace, get_deployment_status, delete_pdb
+from k8s_utils.validators import (
+    redact_odoo_conf,
+    validate_addons_repos,
+    validate_custom_image,
+    validate_install_modules,
+    validate_log_lines,
+    validate_odoo_conf_update,
+    validate_odoo_version,
+    validate_plan,
+    validate_storage_gi,
+    validate_tenant_id,
+)
 from metrics import record_operation, record_error
 
 # ── Odoo webhook push config ──────────────────────────────────────────────────
@@ -103,22 +115,57 @@ _PG_ADMIN_PASSWORD = os.getenv("POSTGRES_ADMIN_PASSWORD", "")
 # ── schemas ──────────────────────────────────────────────────────────────────
 
 class CreateInstanceRequest(BaseModel):
+    """Payload to provision a new Odoo tenant instance."""
+
     tenant_id: str          # slug: letters, numbers, hyphens
     plan: str = "starter"   # starter | pro | enterprise
     storage_gi: int = 10
-    addons_repos: list = []
+    addons_repos: list = Field(default_factory=list)
     odoo_version: str = "18.0"
     custom_image: str | None = None
     install_modules: str = ""
 
     @field_validator("tenant_id")
     @classmethod
-    def validate_tenant_id(cls, v: str) -> str:
-        if not re.match(r"^[a-z0-9][a-z0-9\-]{0,46}[a-z0-9]$", v):
-            raise ValueError("tenant_id must be lowercase alphanumeric/hyphens, 2-48 chars")
-        if is_reserved(v):
-            raise ValueError(f"tenant_id '{v}' is reserved")
-        return v
+    def _check_tenant_id(cls, v: str) -> str:
+        """Validate tenant slug format and reject reserved names."""
+        return validate_tenant_id(v)
+
+    @field_validator("plan")
+    @classmethod
+    def _check_plan(cls, v: str) -> str:
+        """Ensure plan is one of the configured tiers."""
+        return validate_plan(v)
+
+    @field_validator("storage_gi")
+    @classmethod
+    def _check_storage_gi(cls, v: int) -> int:
+        """Ensure storage size stays inside allowed GiB bounds."""
+        return validate_storage_gi(v)
+
+    @field_validator("addons_repos")
+    @classmethod
+    def _check_addons_repos(cls, v: list) -> list:
+        """Ensure addon repositories point only to allowlisted GitHub repos."""
+        return validate_addons_repos(v)
+
+    @field_validator("odoo_version")
+    @classmethod
+    def _check_odoo_version(cls, v: str) -> str:
+        """Ensure Odoo version is in the server allowlist."""
+        return validate_odoo_version(v)
+
+    @field_validator("custom_image")
+    @classmethod
+    def _check_custom_image(cls, v: str | None) -> str | None:
+        """Ensure custom image uses an allowed registry and immutable tag."""
+        return validate_custom_image(v)
+
+    @field_validator("install_modules")
+    @classmethod
+    def _check_install_modules(cls, v: str) -> str:
+        """Ensure install_modules contains only safe Odoo module identifiers."""
+        return validate_install_modules(v)
 
 
 class InstanceResponse(BaseModel):
@@ -137,12 +184,11 @@ class InstanceResponse(BaseModel):
 # ── endpoints ────────────────────────────────────────────────────────────────
 
 def reject_reserved_tenant(tenant_id: str) -> None:
-    """Route dependency: answer 422 for platform names (``admin``, ``stg``, ``kube-*``...).
-
-    It runs before the route body, so a reserved name never reaches Kubernetes or Postgres.
-    """
-    if is_reserved(tenant_id):
-        raise HTTPException(status_code=422, detail=f"Tenant name '{tenant_id}' is reserved")
+    """Route dependency: reject malformed or reserved tenant IDs with HTTP 422."""
+    try:
+        validate_tenant_id(tenant_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/list", response_model=list[InstanceResponse])
@@ -247,10 +293,11 @@ def _create_instance_locked(req: CreateInstanceRequest) -> InstanceResponse:
     support_password = _gen_password(16)
     pg_user = f"odoo-{req.tenant_id}"
     db_name = f"odoo_{req.tenant_id}"
+    conn_limit = PLAN_RESOURCES[req.plan]["pg_conn_limit"]
 
     # Step 1 — Postgres user + database
     try:
-        _create_pg_user(pg_user, db_password, db_name)
+        _create_pg_user(pg_user, db_password, db_name, conn_limit=conn_limit)
     except Exception as exc:
         logger.exception("Failed to create Postgres user %s", pg_user)
         # The role may exist without its database (or the reverse): leave nothing behind.
@@ -258,7 +305,7 @@ def _create_instance_locked(req: CreateInstanceRequest) -> InstanceResponse:
             _drop_pg_user(pg_user, db_name)
         except Exception:
             logger.warning("Rollback: could not drop pg user %s", pg_user)
-        raise HTTPException(status_code=500, detail=f"Postgres setup failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail="Postgres setup failed") from exc
 
     # Step 2 — K8s manifests
     manifests = all_manifests(
@@ -290,7 +337,7 @@ def _create_instance_locked(req: CreateInstanceRequest) -> InstanceResponse:
                 _drop_pg_user(pg_user, db_name)
             except Exception:
                 logger.warning("Rollback: could not drop pg user %s", pg_user)
-            raise HTTPException(status_code=500, detail=str(exc)) from exc
+            raise HTTPException(status_code=500, detail="Failed to apply tenant manifest") from exc
 
     record_operation("provision")
 
@@ -347,7 +394,7 @@ def delete_instance(tenant_id: str):
         delete_namespace(namespace)
     except Exception as exc:
         logger.exception("Failed to delete namespace %s", namespace)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail="Failed to delete tenant namespace") from exc
 
     record_operation("delete")
     threading.Thread(target=_fire_webhook, args=(tenant_id, "deleted"), daemon=True).start()
@@ -368,8 +415,9 @@ def stop_instance(tenant_id: str):
         scale_deployment(namespace, "odoo", 0)
         delete_pdb(namespace, "odoo-pdb")
     except Exception as exc:
+        logger.exception("Failed to stop tenant %s", tenant_id)
         record_error("stop", "k8s_error")
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail="Failed to stop tenant") from exc
     record_operation("stop")
     threading.Thread(target=_fire_webhook, args=(tenant_id, "stopped"), daemon=True).start()
     return {"status": "suspended"}
@@ -383,16 +431,42 @@ def start_instance(tenant_id: str):
         scale_deployment(namespace, "odoo", 1)
         apply_manifest(pdb_manifest(tenant_id))
     except Exception as exc:
+        logger.exception("Failed to start tenant %s", tenant_id)
         record_error("start", "k8s_error")
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail="Failed to start tenant") from exc
     record_operation("start")
     threading.Thread(target=_fire_webhook, args=(tenant_id, "provisioning"), daemon=True).start()
     return {"status": "starting"}
 
 
 class UpgradeRequest(BaseModel):
+    """Payload to change a tenant's plan tier."""
+
     plan: str = "starter"       # starter | pro | enterprise
     storage_gi: int | None = None  # Optional: expand PVC
+
+    @field_validator("plan")
+    @classmethod
+    def _check_plan(cls, v: str) -> str:
+        """Ensure target plan is in PLAN_RESOURCES."""
+        return validate_plan(v)
+
+    @field_validator("storage_gi")
+    @classmethod
+    def _check_storage_gi(cls, v: int | None) -> int | None:
+        """Ensure optional storage size stays inside allowed GiB bounds."""
+        if v is None:
+            return v
+        return validate_storage_gi(v)
+
+
+def _set_conf_value(conf: str, key: str, value: int) -> str:
+    """Replace an integer option in odoo.conf, or append it if missing."""
+    pattern = rf'(?m)^([ \t]*){re.escape(key)}[ \t]*=[ \t]*\d+[ \t]*$'
+    if re.search(pattern, conf):
+        return re.sub(pattern, rf'\g<1>{key} = {value}', conf)
+    suffix = "" if not conf or conf.endswith("\n") else "\n"
+    return f"{conf}{suffix}{key} = {value}\n"
 
 
 @router.patch("/{tenant_id}/upgrade", dependencies=[Depends(reject_reserved_tenant)])
@@ -400,40 +474,43 @@ def upgrade_instance(tenant_id: str, req: UpgradeRequest):
     """Upgrade a running tenant to a different plan tier.
 
     Updates:
-    1. ConfigMap (odoo.conf) — workers, cron_threads
+    1. Secret/odoo-conf (or legacy ConfigMap/odoo-conf) — workers, cron, DB, memory, time limits
     2. Deployment — CPU/RAM requests and limits
-    3. Restarts the pod so changes take effect
+    3. PostgreSQL role and database — CONNECTION LIMIT
+    4. Restarts the pod so changes take effect
     """
     namespace = f"odoo-{tenant_id}"
-    from k8s_utils.client import (
-        namespace_exists, read_namespaced_config_map,
-        patch_namespaced_config_map, restart_deployment,
-    )
-    import re as _re
+    from k8s_utils.client import namespace_exists, restart_deployment
 
     if not namespace_exists(namespace):
         raise HTTPException(status_code=404, detail=f"Tenant '{tenant_id}' not found")
 
-    if req.plan not in PLAN_RESOURCES:
-        raise HTTPException(status_code=400, detail=f"Invalid plan: {req.plan}")
-
     res = PLAN_RESOURCES[req.plan]
 
-    # ── 1. Patch ConfigMap: update workers and cron_threads in odoo.conf ──
+    # ── 1. Patch Secret (or legacy ConfigMap): update plan limits in odoo.conf ──
     try:
-        cm_data = read_namespaced_config_map(namespace, "odoo-conf")
-        conf = cm_data.get("odoo.conf", "")
-        # Replace workers = N and max_cron_threads = N
-        conf = _re.sub(r'workers\s*=\s*\d+', f'workers = {res["workers"]}', conf)
-        conf = _re.sub(r'max_cron_threads\s*=\s*\d+', f'max_cron_threads = {res["cron_threads"]}', conf)
-        patch_namespaced_config_map(namespace, "odoo-conf", {"odoo.conf": conf})
+        conf_data, source = k8s_client.read_tenant_odoo_conf(namespace)
+        conf = conf_data.get("odoo.conf", "")
+        for key, value in (
+            ("workers", res["workers"]),
+            ("max_cron_threads", res["cron_threads"]),
+            ("db_maxconn", res["db_maxconn"]),
+            ("limit_memory_soft", res["limit_memory_soft"]),
+            ("limit_memory_hard", res["limit_memory_hard"]),
+            ("limit_time_cpu", res["limit_time_cpu"]),
+            ("limit_time_real", res["limit_time_real"]),
+        ):
+            conf = _set_conf_value(conf, key, value)
+        if source == "configmap":
+            k8s_client.patch_namespaced_config_map(namespace, "odoo-conf", {"odoo.conf": conf})
+        else:
+            k8s_client.patch_namespaced_secret_data(namespace, "odoo-conf", {"odoo.conf": conf})
     except Exception as exc:
-        logger.exception("upgrade_instance: failed to patch ConfigMap for %s", tenant_id)
-        raise HTTPException(status_code=500, detail=f"ConfigMap patch failed: {exc}") from exc
+        logger.exception("upgrade_instance: failed to patch odoo-conf for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Failed to update tenant configuration") from exc
 
     # ── 2. Patch Deployment: update CPU/RAM resources ──
     try:
-        from kubernetes import client as k8s_client
         from k8s_utils.client import _apps, _load_config
         _load_config()
         patch_body = {
@@ -454,37 +531,58 @@ def upgrade_instance(tenant_id: str, req: UpgradeRequest):
         _apps().patch_namespaced_deployment(name="odoo", namespace=namespace, body=patch_body)
     except Exception as exc:
         logger.exception("upgrade_instance: failed to patch Deployment for %s", tenant_id)
-        raise HTTPException(status_code=500, detail=f"Deployment patch failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail="Failed to update tenant deployment") from exc
 
-    # ── 3. Restart to apply new odoo.conf ──
+    # ── 3. Update PostgreSQL CONNECTION LIMIT before restarting into new db_maxconn ──
+    try:
+        _update_pg_conn_limit(f"odoo-{tenant_id}", f"odoo_{tenant_id}", res["pg_conn_limit"])
+    except Exception as exc:
+        logger.exception("upgrade_instance: failed to update PG connection limit for %s", tenant_id)
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to update tenant database connection limit",
+        ) from exc
+
+    # ── 4. Restart to apply new odoo.conf ──
     try:
         restart_deployment(namespace, "odoo")
     except Exception as exc:
         logger.exception("upgrade_instance: failed to restart Deployment for %s", tenant_id)
-        raise HTTPException(status_code=500, detail=f"Restart failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail="Failed to restart tenant") from exc
 
-    logger.info("upgrade_instance: %s upgraded to plan '%s' (workers=%d, cpu=%s, mem=%s)",
-                tenant_id, req.plan, res["workers"], res["cpu_lim"], res["mem_lim"])
+    logger.info(
+        "upgrade_instance: %s upgraded to plan '%s' (workers=%d, db_maxconn=%d, pg_conn_limit=%d, cpu=%s, mem=%s)",
+        tenant_id, req.plan, res["workers"], res["db_maxconn"], res["pg_conn_limit"], res["cpu_lim"], res["mem_lim"],
+    )
     record_operation("upgrade")
     return {"status": "upgrading", "plan": req.plan}
 
 
 class ConfigUpdateRequest(BaseModel):
-    odoo_conf: str = None
-    addons_repos: list = None
+    """Payload to update a tenant's odoo.conf or addons_repos."""
+
+    odoo_conf: str | None = None
+    addons_repos: list | None = None
+
+    @field_validator("odoo_conf")
+    @classmethod
+    def _check_odoo_conf(cls, v: str | None) -> str | None:
+        """Block protected keys from being changed through the API."""
+        if v is None:
+            return v
+        return validate_odoo_conf_update(v)
+
+    @field_validator("addons_repos")
+    @classmethod
+    def _check_addons_repos(cls, v: list | None) -> list | None:
+        """Ensure addon repositories point only to allowlisted GitHub repos."""
+        if v is None:
+            return v
+        return validate_addons_repos(v)
 
 
 def _ensure_extra_addons_path(conf_text: str) -> str:
-    """Idempotently ensure addons_path includes /mnt/extra-addons.
-
-    Tenants provisioned before 2026-07-10 may have an odoo.conf whose
-    addons_path lacks this entry (configmap_manifest() used to only add it
-    when addons_repos was non-empty AT PROVISIONING TIME). Without it, addon
-    repos added later via "Sync Addons to Instance" get cloned to disk but
-    Odoo never sees them — see DEPLOY.md incident 2026-07-10. Returns
-    conf_text unchanged if the entry is already present or if there's no
-    addons_path line to patch.
-    """
+    """Idempotently ensure addons_path includes /mnt/extra-addons."""
     if "addons_path" not in conf_text:
         return conf_text
 
@@ -496,67 +594,80 @@ def _ensure_extra_addons_path(conf_text: str) -> str:
 
     return re.sub(r"addons_path\s*=\s*(.+)", _add, conf_text, count=1)
 
+
 @router.get("/{tenant_id}/config", dependencies=[Depends(reject_reserved_tenant)])
 def get_instance_config(tenant_id: str):
+    """Read tenant odoo.conf (with secrets redacted) and addons_repos."""
     namespace = f"odoo-{tenant_id}"
-    from k8s_utils.client import read_namespaced_config_map
     try:
-        data = read_namespaced_config_map(namespace, "odoo-conf")
+        data, _source = k8s_client.read_tenant_odoo_conf(namespace)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
-    
+        logger.exception("Failed to read configuration for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Failed to read tenant configuration") from exc
+
     import json
     addons = []
     if "addons.json" in data:
         try:
             addons = json.loads(data["addons.json"])
-        except:
+        except Exception:
             pass
-    return {"odoo_conf": data.get("odoo.conf", ""), "addons_repos": addons}
+    return {"odoo_conf": redact_odoo_conf(data.get("odoo.conf", "")), "addons_repos": addons}
+
 
 @router.put("/{tenant_id}/config", dependencies=[Depends(reject_reserved_tenant)])
 def update_instance_config(tenant_id: str, req: ConfigUpdateRequest):
+    """Replace tenant odoo.conf (protected keys rejected) and restart the pod."""
     if req.odoo_conf is None:
         raise HTTPException(status_code=400, detail="odoo_conf is required for PUT")
     return patch_instance_config(tenant_id, req)
 
+
 @router.patch("/{tenant_id}/config", dependencies=[Depends(reject_reserved_tenant)])
 def patch_instance_config(tenant_id: str, req: ConfigUpdateRequest):
+    """Patch Secret/odoo-conf (or legacy ConfigMap/odoo-conf) and restart Odoo."""
     namespace = f"odoo-{tenant_id}"
-    from k8s_utils.client import patch_namespaced_config_map, restart_deployment, read_namespaced_config_map
     import json
     update_data = {}
     if req.odoo_conf is not None:
         update_data["odoo.conf"] = req.odoo_conf
     if req.addons_repos is not None:
         update_data["addons.json"] = json.dumps(req.addons_repos)
-        # Self-heal legacy tenants whose odoo.conf predates always-on
-        # /mnt/extra-addons (see _ensure_extra_addons_path docstring).
-        if req.odoo_conf is None:
-            current = read_namespaced_config_map(namespace, "odoo-conf")
-            patched_conf = _ensure_extra_addons_path(current.get("odoo.conf", ""))
-            if patched_conf and patched_conf != current.get("odoo.conf", ""):
-                update_data["odoo.conf"] = patched_conf
 
     if not update_data:
         return {"status": "no change"}
-        
+
     try:
-        patch_namespaced_config_map(namespace, "odoo-conf", update_data)
-        restart_deployment(namespace, "odoo")
+        current, source = k8s_client.read_tenant_odoo_conf(namespace)
+        if req.addons_repos is not None and req.odoo_conf is None:
+            patched_conf = _ensure_extra_addons_path(current.get("odoo.conf", ""))
+            if patched_conf and patched_conf != current.get("odoo.conf", ""):
+                update_data["odoo.conf"] = patched_conf
+        if source == "configmap":
+            k8s_client.patch_namespaced_config_map(namespace, "odoo-conf", update_data)
+        else:
+            k8s_client.patch_namespaced_secret_data(namespace, "odoo-conf", update_data)
+        k8s_client.restart_deployment(namespace, "odoo")
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+        logger.exception("Failed to update configuration for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Failed to update tenant configuration") from exc
     return {"status": "restarting"}
+
 
 @router.get("/{tenant_id}/logs", dependencies=[Depends(reject_reserved_tenant)])
 def get_instance_logs(tenant_id: str, lines: int = 200):
-    namespace = f"odoo-{tenant_id}"
-    from k8s_utils.client import read_namespaced_pod_log
+    """Return recent logs from the tenant pod with bounded line count."""
     try:
-        logs = read_namespaced_pod_log(namespace, "app=odoo", lines)
+        validate_log_lines(lines)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    namespace = f"odoo-{tenant_id}"
+    try:
+        logs = k8s_client.read_namespaced_pod_log(namespace, "app=odoo", lines)
         return {"logs": logs}
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+        logger.exception("Failed to fetch logs for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Failed to fetch tenant logs") from exc
 
 
 # ── Postgres helpers ─────────────────────────────────────────────────────────
@@ -620,26 +731,38 @@ def _get_user_count(tenant_id: str) -> int:
         return 0
 
 
-def _create_pg_user(pg_user: str, password: str, db_name: str) -> None:
+def _validate_conn_limit(conn_limit: int) -> int:
+    """Validate that a PostgreSQL CONNECTION LIMIT value is a positive integer."""
+    if isinstance(conn_limit, bool) or not isinstance(conn_limit, int) or conn_limit < 1:
+        raise ValueError(f"conn_limit must be a positive integer, got {conn_limit!r}")
+    return conn_limit
+
+
+def _create_pg_user(pg_user: str, password: str, db_name: str, conn_limit: int = 16) -> None:
     """Create a dedicated Postgres role + database for a tenant (idempotent)."""
+    limit = _validate_conn_limit(conn_limit)
     conn = _pg_admin_conn()
     conn.autocommit = True
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (pg_user,))
             if cur.fetchone():
-                # Role exists — always sync password so K8s secret stays consistent
+                # Role exists — always sync password and connection limit so PG matches K8s secret
                 cur.execute(
-                    sql.SQL('ALTER ROLE {} PASSWORD %s').format(sql.Identifier(pg_user)),
-                    (password,),
+                    sql.SQL('ALTER ROLE {} PASSWORD %s CONNECTION LIMIT %s').format(
+                        sql.Identifier(pg_user)
+                    ),
+                    (password, limit),
                 )
-                logger.info("Updated password for existing Postgres role %s", pg_user)
+                logger.info("Updated password and connection limit (%d) for existing Postgres role %s", limit, pg_user)
             else:
                 cur.execute(
-                    sql.SQL('CREATE ROLE {} LOGIN PASSWORD %s').format(sql.Identifier(pg_user)),
-                    (password,),
+                    sql.SQL('CREATE ROLE {} LOGIN PASSWORD %s CONNECTION LIMIT %s').format(
+                        sql.Identifier(pg_user)
+                    ),
+                    (password, limit),
                 )
-                logger.info("Created Postgres role %s", pg_user)
+                logger.info("Created Postgres role %s with connection limit %d", pg_user, limit)
 
             # PG 16+ requires the admin user to hold membership in the target
             # role before it can CREATE DATABASE ... OWNER <role>.
@@ -657,6 +780,37 @@ def _create_pg_user(pg_user: str, password: str, db_name: str) -> None:
                     )
                 )
                 logger.info("Created Postgres database %s", db_name)
+            cur.execute(
+                sql.SQL('ALTER DATABASE {} CONNECTION LIMIT %s').format(
+                    sql.Identifier(db_name)
+                ),
+                (limit,),
+            )
+            cur.execute(
+                sql.SQL('REVOKE ALL ON DATABASE {} FROM PUBLIC').format(
+                    sql.Identifier(db_name)
+                )
+            )
+    finally:
+        conn.close()
+
+
+def _update_pg_conn_limit(pg_user: str, db_name: str, conn_limit: int) -> None:
+    """Update PostgreSQL CONNECTION LIMIT on an existing tenant role and database."""
+    limit = _validate_conn_limit(conn_limit)
+    conn = _pg_admin_conn()
+    conn.autocommit = True
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                sql.SQL('ALTER ROLE {} CONNECTION LIMIT %s').format(sql.Identifier(pg_user)),
+                (limit,),
+            )
+            cur.execute(
+                sql.SQL('ALTER DATABASE {} CONNECTION LIMIT %s').format(sql.Identifier(db_name)),
+                (limit,),
+            )
+            logger.info("Updated Postgres connection limit for %s/%s to %d", pg_user, db_name, limit)
     finally:
         conn.close()
 
@@ -689,15 +843,7 @@ def _drop_pg_user(pg_user: str, db_name: str) -> None:
 
 @router.get("/{tenant_id}/backup", dependencies=[Depends(reject_reserved_tenant)])
 async def download_backup(tenant_id: str):
-    """Stream a complete Odoo backup (DB + filestore ZIP) for a tenant.
-
-    Uses kubectl exec to run dump_db directly inside the tenant pod,
-    bypassing the list_db=False restriction that blocks the HTTP and
-    XML-RPC backup endpoints in Odoo 18. Outputs base64-encoded ZIP
-    via stdout, decoded and streamed back to the caller.
-    """
-    if not re.match(r"^[a-z0-9][a-z0-9\-]{0,46}[a-z0-9]$", tenant_id):
-        raise HTTPException(status_code=422, detail="Invalid tenant_id format")
+    """Stream a complete Odoo backup (DB + filestore ZIP) for a tenant."""
     namespace = f"odoo-{tenant_id}"
 
     # ── Retrieve secret (for validation only — exec uses pod's own config) ─
@@ -707,18 +853,20 @@ async def download_backup(tenant_id: str):
     except Exception as exc:
         status = getattr(exc, "status", None)
         if status == 404:
-            raise HTTPException(status_code=404, detail=f"Instance '{tenant_id}' not found")
-        raise HTTPException(status_code=500, detail=f"Cannot read K8s secret: {exc}")
+            raise HTTPException(status_code=404, detail=f"Instance '{tenant_id}' not found") from exc
+        logger.exception("backup: cannot read secret for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Cannot read tenant secret") from exc
 
-    if not secret.data.get("ADMIN_PASSWD"):
-        raise HTTPException(status_code=500, detail="admin_passwd not found in secret")
+    if not (secret.data or {}).get("ADMIN_PASSWD"):
+        raise HTTPException(status_code=500, detail="Tenant secret is missing required key")
 
     # ── Find a running pod ────────────────────────────────────────────────
     try:
         pods = _core().list_namespaced_pod(namespace, label_selector="app=odoo")
         running = [p for p in pods.items if p.status.phase == "Running"]
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Cannot list pods: {exc}")
+        logger.exception("backup: cannot list pods for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Cannot list tenant pods") from exc
     if not running:
         raise HTTPException(status_code=503, detail=f"Instance '{tenant_id}' has no running pods (may be suspended)")
     pod_name = running[0].metadata.name
@@ -770,24 +918,25 @@ async def download_backup(tenant_id: str):
     try:
         b64_bytes, stderr_out = await asyncio.to_thread(_exec_backup)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Backup exec failed: {exc}")
+        logger.exception("backup: exec failed for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Backup execution failed") from exc
 
     if not b64_bytes:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Backup produced no output. stderr: {stderr_out[:400]}",
-        )
+        logger.error("backup: empty output for %s (stderr=%s)", tenant_id, stderr_out[:400])
+        raise HTTPException(status_code=500, detail="Backup produced no output")
 
     try:
         zip_data = base64.b64decode(b64_bytes)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Backup output is not valid base64: {exc}")
+        logger.exception("backup: invalid base64 output for %s", tenant_id)
+        raise HTTPException(status_code=500, detail="Backup output is invalid") from exc
 
     if zip_data[:4] != b"PK\x03\x04":
-        raise HTTPException(
-            status_code=500,
-            detail=f"Backup produced invalid ZIP (magic={zip_data[:4]!r}). stderr: {stderr_out[:200]}",
+        logger.error(
+            "backup: invalid ZIP magic=%r for %s (stderr=%s)",
+            zip_data[:4], tenant_id, stderr_out[:200],
         )
+        raise HTTPException(status_code=500, detail="Backup produced invalid archive")
 
     async def stream_zip():
         chunk_size = 1024 * 1024  # 1 MB chunks

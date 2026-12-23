@@ -1,4 +1,4 @@
-"""HU-12 E1: every tenant route answers 422 for reserved names, before touching Kubernetes or Postgres."""
+"""HU-12 E1 / HU-16: every tenant route answers 422 for reserved or invalid names."""
 import pathlib
 import sys
 import unittest
@@ -17,15 +17,19 @@ TENANT_ROUTES = [
     ("delete", "/api/v1/instances/{t}", None),
     ("post", "/api/v1/instances/{t}/stop", None),
     ("post", "/api/v1/instances/{t}/start", None),
+    ("patch", "/api/v1/instances/{t}/upgrade", {"plan": "pro"}),
     ("get", "/api/v1/instances/check/{t}", None),
     ("get", "/api/v1/instances/{t}/config", None),
+    ("put", "/api/v1/instances/{t}/config", {"odoo_conf": "workers = 2\n"}),
+    ("patch", "/api/v1/instances/{t}/config", {"odoo_conf": "workers = 2\n"}),
     ("get", "/api/v1/instances/{t}/logs", None),
+    ("get", "/api/v1/instances/{t}/backup", None),
     ("post", "/api/v1/instances", {"tenant_id": "{t}"}),
 ]
 
 
 class TestReservedRoutes(unittest.TestCase):
-    """A reserved name never reaches the cluster: it is rejected up front."""
+    """A reserved or malformed tenant_id never reaches Kubernetes or Postgres."""
 
     def setUp(self):
         """Mount the router on a bare app and make any cluster call fail the test."""
@@ -48,6 +52,13 @@ class TestReservedRoutes(unittest.TestCase):
 
     def test_reserved_names_get_422_on_every_route(self):
         for tenant in ("admin", "stg", "kube-system"):
+            for method, path, body in TENANT_ROUTES:
+                with self.subTest(tenant=tenant, route=f"{method} {path}"):
+                    self.assertEqual(self._call(method, path, body, tenant).status_code, 422)
+
+    def test_invalid_slugs_get_422_on_every_route(self):
+        invalid_slugs = ("a", "UPPER", "bad_slug", "bad;id", "-leading", "trailing-", "a" * 49)
+        for tenant in invalid_slugs:
             for method, path, body in TENANT_ROUTES:
                 with self.subTest(tenant=tenant, route=f"{method} {path}"):
                     self.assertEqual(self._call(method, path, body, tenant).status_code, 422)
