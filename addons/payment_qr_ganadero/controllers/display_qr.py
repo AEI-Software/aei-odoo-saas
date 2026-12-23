@@ -34,7 +34,10 @@ class QrGanaderoDisplayController(http.Controller):
             return request.redirect('/payment/status')
 
         base_url = request.httprequest.host_url.rstrip('/')
-        is_demo = tx.provider_id.state == 'test'
+        is_demo = (
+            tx.provider_id.state == 'test'
+            and tx.provider_id._qr_ganadero_simulation_allowed()
+        )
 
         return request.render('payment_qr_ganadero.qr_ganadero_display', {
             'reference': reference,

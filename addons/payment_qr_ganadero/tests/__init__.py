@@ -10,6 +10,7 @@ from . import test_inbound_http
 from . import test_outbound_api
 from . import test_outbound_qr_payload
 from . import test_outbound_token_ttl
+from . import test_provider_security
 from . import test_public_routes
 from . import test_route_access
 from . import test_simulator_provider
