@@ -1,6 +1,6 @@
 # SDD: HU-11A — Verificación periódica de pagos QR pendientes
 
-- **Módulo:** `addons/payment_qr_ganadero` · **Depende de:** `HU-09` (token de 5 min, cerrada) y `HU-21` (banco simulado, cerrada).
+- **Módulo:** `addons/payment_qr_ganadero` · **Depende de:** `HU-09` (token de 5 min, cerrada) y `HU-20` (banco simulado, cerrada).
 - **Estado:** pruebas escritas (`tests/test_status_sync.py`, 17 casos, tag `bank_sim`); código pendiente. Las pruebas aún no se corrieron (esperan aprobación para ejecutar en el pod `odoo-admin`).
 
 ## Objetivo

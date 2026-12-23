@@ -1,8 +1,8 @@
 # SDD: Anuncio de integración MCP con Claude en cada plan del sitio público
 
 - **Módulo:** `addons/aei_website` (versión `18.0.1.10.0` → `18.0.1.11.0`).
-- **Relación con backlog:** acompaña la propuesta comercial de `HU-31` (Opción A: conexión MCP con Claude con permisos por rol incluida en los 3 planes y en la prueba de 15 días), respetando `HU-02`, `HU-06` (edición desde Productos) y `HU-20` (marca blanca).
-- **Estado:** implementada en `aei_website` `18.0.1.11.0` (pendiente solo verificación visual en navegador y alinear despliegue con `HU-31`).
+- **Relación con backlog:** acompaña la propuesta comercial de `HU-27` (Opción A: conexión MCP con Claude con permisos por rol incluida en los 3 planes y en la prueba de 15 días), respetando `HU-02`, `HU-06` (edición desde Productos) y `HU-19` (marca blanca).
+- **Estado:** implementada en `aei_website` `18.0.1.11.0` (pendiente solo verificación visual en navegador y alinear despliegue con `HU-27`).
 
 ## Objetivo
 
@@ -54,7 +54,7 @@ Mostrar de forma clara y visible en cada servicio/plan publicado (`Starter`, `Pr
 - [ ] El formulario de producto (`SaaS Plan`) expone `aei_plan_mcp_enabled`, `aei_plan_mcp_title` y `aei_plan_mcp_subtitle`, y `aei_plan_highlights` conserva su renderizado 1:1 sin líneas implícitas.
 - [ ] El modal «Ver módulos y procesos +» de cada plan y la tabla comparativa de `/pricing#modulos` muestran la fila de integración MCP con Claude en los 3 planes.
 - [ ] La franja común de `/pricing#planes` incluye el check de MCP con Claude.
-- [ ] El copy público está en español neutro/Bolivia y nunca menciona marcas restringidas (`HU-20`).
+- [ ] El copy público está en español neutro/Bolivia y nunca menciona marcas restringidas (`HU-19`).
 - [ ] CSS 100% plano con prefijo `aei-` y soporte explícito para `.aei-plan-star` y pantallas móviles (`≤ 991px`, `≤ 767px`).
 - [ ] Pruebas automatizadas TDD (`test_plan_mcp_announcement.py`) y suite de regresión de `aei_website` en verde, más `structure_gate.py` limpio.
 - [ ] Versión de `__manifest__.py` incrementada a `18.0.1.11.0` y `addons/aei_website/AGENTS.md` actualizado.
@@ -75,12 +75,12 @@ Mostrar de forma clara y visible en cada servicio/plan publicado (`Starter`, `Pr
 4. **`models/plans/product_template.py`:** exponer `mcp_enabled`, `mcp_title` y `mcp_subtitle` dentro de `_website_saas_plan_values()`.
 5. **`views/layout.xml`:** definir `<template id="mcp_badge">` con estructura semántica equivalente a `invoice_badge` y clase `aei-mcp-badge`.
 6. **`views/home/plan_card.xml` y `views/home/plan_dialogs.xml`:** renderizar `<t t-if="aei_plan.get('mcp_enabled')" t-call="aei_website.mcp_badge">`.
-7. **`data/catalog/modules.json`:** añadir entrada `mcp_claude` (`group: "platform"`, `level: 0`) con los 3 procesos clave de `HU-31`.
+7. **`data/catalog/modules.json`:** añadir entrada `mcp_claude` (`group: "platform"`, `level: 0`) con los 3 procesos clave de `HU-27`.
 8. **`tests/`:** crear `test_plan_mcp_announcement.py` (escenarios E1–E4) y actualizar la aserción de conteo en `test_pricing_page.py` (`16 alcances` → `17 alcances`, `len(rows) == 17`).
 
 ## Fuera de alcance
 
-- Implementación técnica del endpoint `/mcp` en los tenants (`muk_mcp`, `muk_mcp_access`, `aei_mcp_roles` e `install_modules` en `saas_plans.xml`): corresponde a `HU-31`.
+- Implementación técnica del endpoint `/mcp` en los tenants (`muk_mcp`, `muk_mcp_access`, `aei_mcp_roles` e `install_modules` en `saas_plans.xml`): corresponde a `HU-27`.
 - Chat conversacional embebido dentro del ERP (`AEI Assistant`): corresponde a `v1.1`.
 - Cambios en las 6 tarjetas de «Procesos conectados» (`views/home/processes.xml`) o en las 8 preguntas de `views/home/faq.xml` (si se agregan, requieren aprobar ajuste de grilla y de `test_landing_offers.py`).
 - Cambios en el flujo de `/checkout` (Paso 3).
@@ -96,5 +96,5 @@ Mostrar de forma clara y visible en cada servicio/plan publicado (`Starter`, `Pr
 
 ## Decisiones necesarias antes de implementar
 
-1. **Coherencia comercial con `HU-31` (importante):** `HU-31` todavía no está implementada en los ambientes nuevos de clientes (`[ ]` en el backlog). Conviene definir si el copy sale ya como **«MCP con Claude incluido»** (desplegado junto con `HU-31` en `v1.0`) o como **«Compatible con Claude (MCP) · Próximamente»** si se publica en la web antes de cerrar `HU-31`, para evitar una promesa comercial no entregada como ocurrió con SIAT (`HU-30`).
+1. **Coherencia comercial con `HU-27` (importante):** `HU-27` todavía no está implementada en los ambientes nuevos de clientes (`[ ]` en el backlog). Conviene definir si el copy sale ya como **«MCP con Claude incluido»** (desplegado junto con `HU-27` en `v1.0`) o como **«Compatible con Claude (MCP) · Próximamente»** si se publica en la web antes de cerrar `HU-27`, para evitar una promesa comercial no entregada como ocurrió con SIAT (`HU-26`).
 2. **Alcance visual en la landing:** confirmar si el anuncio va en **cada tarjeta de plan + modal + comparativa de `/pricing`** (propuesto arriba) o si también querés una tarjeta adicional en la sección «Procesos conectados» (`#procesos`) y una pregunta nueva en el FAQ.

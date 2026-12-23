@@ -33,7 +33,7 @@ Cerrar los 4 criterios pendientes de `HU-05` en el asistente de 3 pasos (`/check
 - Derivación del subdominio desde nombre de empresa, deduplicación de rutas de aprovisionamiento y límite de pruebas gratuitas por cuenta (`HU-12`).
 - Construcción de la pantalla `step=done` a partir del pedido real y registro de plantillas de correo (`HU-13`).
 - `access_token` en rutas públicas de `payment_qr_ganadero` y `MAX_ATTEMPTS` en `checkout_payment_poll.js` (`HU-11B`).
-- Cambios de texto sobre la promesa comercial de facturación SIAT (`HU-30`).
+- Cambios de texto sobre la promesa comercial de facturación SIAT (`HU-26`).
 
 ## 3. Escenarios (Dado / Cuando / Entonces)
 

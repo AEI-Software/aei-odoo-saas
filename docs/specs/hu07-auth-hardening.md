@@ -23,7 +23,7 @@ Cerrar los 4 criterios pendientes de `HU-07` sin relajar ninguna defensa del pen
 - Bump de versión de `addons/saas_security_hardening/__manifest__.py` a `18.0.1.1.0`.
 
 ### Fuera de alcance
-- Bloqueo de rutas en borde (`/web/database/*`, `/xmlrpc`, `/website/info`) y rate-limit en Cloudflare/Traefik (`HU-17`).
+- Bloqueo de rutas en borde (`/web/database/*`, `/xmlrpc`, `/website/info`) y rate-limit en Cloudflare/Traefik (`HU-16`).
 - Configuración SMTP de Staging/Producción (`HU-08`, `HU-13`).
 
 ## 3. Escenarios (Dado / Cuando / Entonces)

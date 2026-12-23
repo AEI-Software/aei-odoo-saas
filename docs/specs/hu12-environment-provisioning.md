@@ -1,7 +1,7 @@
 # SDD: HU-12 — Facturación, suscripción y ambiente privado del cliente
 
 - **Módulos:** `odoo_k8s_saas`, `odoo_k8s_saas_subscription`, `aei_website` y `portal/`.
-- **Depende de:** `HU-11A` (confirmación fiable del pago). La compartición de reglas con `HU-17` (nombres reservados) se resuelve aquí una sola vez.
+- **Depende de:** `HU-11A` (confirmación fiable del pago). La compartición de reglas con `HU-16` (nombres reservados) se resuelve aquí una sola vez.
 - **Estado:** cerrada el 18/12/2026 (13/13 criterios). E1, E2 y E3 entregadas con pruebas; ver el backlog para el detalle.
 - **Decisión E3:** la factura anual es una línea de 12 mensualidades al precio de catálogo con el descuento anual en la línea; el PDF de la factura sale por la cola nativa de Odoo (`sale.async_emails`); la plantilla de contrato y los correos usan `plan_label` («Advanced»).
 
@@ -36,7 +36,7 @@
 
 ## Tareas (orden TDD)
 
-1. Pruebas de E1 en `odoo_k8s_saas/tests` y `portal/tests` (hoy el módulo tiene 0 pruebas; se crea la base de `HU-19`). 2. E1. 3. Pruebas y código de E2. 4. Pruebas y código de E3. 5. Regresión y backlog.
+1. Pruebas de E1 en `odoo_k8s_saas/tests` y `portal/tests` (hoy el módulo tiene 0 pruebas; se crea la base de `HU-18`). 2. E1. 3. Pruebas y código de E2. 4. Pruebas y código de E3. 5. Regresión y backlog.
 
 ## Decisiones necesarias del negocio
 
