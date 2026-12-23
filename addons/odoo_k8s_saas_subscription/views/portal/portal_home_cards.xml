@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Redesigns the customer portal home (/my) with AEI Software visual identity:
+         AEI hero header, icon capsules replacing stock Odoo linear drawings, unified
+         2-column grid, and styled account profile card (HU-14). -->
+
+    <!-- Replaces stock grey cards and Odoo SVG pictograms with AEI cards and icon capsules. -->
+    <template id="portal_docs_entry_aei" inherit_id="portal.portal_docs_entry" priority="50">
+        <xpath expr="//a[@t-att-href='url']" position="attributes">
+            <attribute name="t-attf-class">aei-portal-card d-flex align-items-start gap-3 h-100 text-decoration-none #{'aei-portal-card--featured' if url == '/my/subscriptions' else ''} #{bg_color if bg_color else ''}</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_portal_icon')]" position="attributes">
+            <attribute name="t-if"/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_portal_icon')]/img" position="replace">
+            <span t-attf-class="aei-portal-icon-box #{'aei-portal-icon-box--brand' if url == '/my/subscriptions' else ('aei-portal-icon-box--alert' if bg_color else '')}" aria-hidden="true">
+                <i t-if="url and 'subscription' in url" class="fa fa-cloud"/>
+                <i t-elif="bg_color" class="fa fa-bell-o"/>
+                <i t-elif="url and ('order' in url or 'quote' in url)" class="fa fa-shopping-bag"/>
+                <i t-elif="url and 'invoice' in url" class="fa fa-file-text-o"/>
+                <i t-elif="url and 'ticket' in url" class="fa fa-life-ring"/>
+                <i t-elif="url and 'security' in url" class="fa fa-shield"/>
+                <i t-else="" class="fa fa-folder-open-o"/>
+            </span>
+        </xpath>
+        <xpath expr="//a[@t-att-href='url']" position="inside">
+            <span class="aei-portal-card-arrow" aria-hidden="true">&#8599;</span>
+        </xpath>
+    </template>
+
+    <!-- Replaces the bare stock "My account" heading with the AEI portal hero header. -->
+    <template id="portal_home_header_aei" inherit_id="portal.portal_layout" priority="50">
+        <xpath expr="//div[hasclass('wrapper')]/h3" position="replace">
+            <div class="aei-portal-hero">
+                <span class="aei-portal-eyebrow">Portal de clientes · AEI Software</span>
+                <h1 class="aei-portal-title">
+                    <t t-if="user_id and user_id.name">Hola, <t t-out="user_id.name.split()[0]"/></t>
+                    <t t-else="">Mi cuenta</t>
+                </h1>
+                <p class="aei-portal-subtitle">
+                    Gestiona tu sistema AEI, suscripciones, facturas y soporte desde un solo lugar.
+                </p>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Wraps the right-hand account details inside a clean white AEI profile card. -->
+    <template id="portal_side_content_aei" inherit_id="portal.side_content" priority="50">
+        <xpath expr="//div[div[hasclass('o_portal_my_details')]]" position="attributes">
+            <attribute name="t-attf-class">{{'offcanvas-body aei-portal-profile-card' if isOffcanvas else 'aei-portal-profile-card w-100'}}</attribute>
+        </xpath>
+        <xpath expr="//a[@href='/my/account']" position="replace">
+            <a role="button" href="/my/account" class="aei-portal-edit-btn">
+                <i class="fa fa-pencil" aria-hidden="true"/>
+                <span>Editar información</span>
+            </a>
+        </xpath>
+    </template>
+</odoo>
