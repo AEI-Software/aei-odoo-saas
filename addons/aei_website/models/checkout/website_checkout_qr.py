@@ -129,6 +129,7 @@ class WebsiteCheckoutQr(models.Model):
                 "currency_id": order.currency_id.id,
                 "partner_id": partner.id,
                 "sale_order_ids": [(6, 0, [order.id])],
+                "operation": "online_direct",
                 "state": "pending",
             })
         elif abs(tx.amount - order.amount_total) >= 0.01:

@@ -77,6 +77,7 @@ class PaymentQrGanaderoTestQr(models.TransientModel):
             'amount': self.amount,
             'currency_id': self.currency_id.id,
             'partner_id': provider.company_id.partner_id.id,
+            'operation': 'online_direct',
             'state': 'pending',
             'qr_ganadero_qr_id': data.get('qrId') or False,
             'qr_ganadero_image': image_b64,
