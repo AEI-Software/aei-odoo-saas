@@ -19,6 +19,7 @@ POSTGRES_HOST = os.getenv("POSTGRES_HOST", "postgres.aeisoftware.svc.cluster.loc
 POSTGRES_PORT = int(os.getenv("POSTGRES_PORT", "5000"))          # HAProxy primary
 POSTGRES_PORT_PRIMARY = int(os.getenv("POSTGRES_PORT_PRIMARY", "5000"))  # Same (legacy compat)
 POSTGRES_USER = os.getenv("POSTGRES_USER", "odoo")
+PG_NETWORK_CIDR = os.getenv("PG_NETWORK_CIDR", "").strip() or "192.168.0.0/24"
 ODOO_IMAGE = os.getenv("ODOO_IMAGE", "ghcr.io/aei-software/aei-odoo-saas/odoo:stable")
 # local-path para dev local K3s, ceph-rbd para producción Cloud
 STORAGE_CLASS = os.getenv("STORAGE_CLASS", "local-path")
@@ -527,8 +528,8 @@ def network_policy_manifest(tenant_id: str) -> dict[str, Any]:
                         {"protocol": "TCP", "port": 5432},
                     ]
                 },
-                {   # Egress directo a red PG HA (192.168.0.0/24)
-                    "to": [{"ipBlock": {"cidr": "192.168.0.0/24"}}],
+                {   # Direct egress to external PostgreSQL HA network (PG_NETWORK_CIDR)
+                    "to": [{"ipBlock": {"cidr": PG_NETWORK_CIDR}}],
                     "ports": [
                         {"protocol": "TCP", "port": POSTGRES_PORT},
                     ]
