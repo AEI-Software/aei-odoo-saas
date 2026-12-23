@@ -178,5 +178,5 @@ kubectl -n monitoring exec prometheus-kube-prom-kube-prometheus-prometheus-0 \
 
 # Grafana
 kubectl -n monitoring port-forward svc/kube-prom-grafana 3000:80
-# → http://localhost:3000  admin/AeiMonitor2026
+# → http://localhost:3000  admin / <GRAFANA_ADMIN_PASSWORD>
 ```

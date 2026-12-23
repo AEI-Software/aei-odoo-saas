@@ -18,11 +18,24 @@ if grep -rnE 'eval\(atob\(|Function\(atob\(|fromCharCode\([0-9, ]{40,}\)|eth_cal
     ERRORS=$((ERRORS + 1))
 fi
 
-echo "==> [3/4] Checking for tracked private key files or kubeconfigs..."
-FORBIDDEN_FILES=$(find . -maxdepth 3 \( -name "*.pem" -o -name "*.key" -o -name ".kubeconfig" -o -name ".secrets.env" \) -not -path "./.git/*" || true)
+echo "==> [3/4] Checking for tracked sensitive key files, kubeconfigs, or debug scripts..."
+FORBIDDEN_FILES=""
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    while IFS= read -r -d '' file; do
+        [ -e "$file" ] || continue
+        base="$(basename "$file")"
+        case "$base" in
+            *.pem|*.key|*kubeconfig*|.secrets.env|*.p12|*.pfx|*_debug_*.py)
+                FORBIDDEN_FILES="${FORBIDDEN_FILES}${file}"$'\n'
+                ;;
+        esac
+    done < <(git ls-files -z)
+else
+    FORBIDDEN_FILES=$(find . \( -name "*.pem" -o -name "*.key" -o -name "*kubeconfig*" -o -name ".secrets.env" -o -name "*.p12" -o -name "*.pfx" -o -name "*_debug_*.py" \) -not -path "./.git/*" || true)
+fi
 if [ -n "$FORBIDDEN_FILES" ]; then
-    echo "ERROR: Sensitive key or secret file present in workspace:"
-    echo "$FORBIDDEN_FILES"
+    echo "ERROR: Sensitive key, secret, or debug file tracked in workspace:"
+    printf '%s\n' "${FORBIDDEN_FILES%$'\n'}"
     ERRORS=$((ERRORS + 1))
 fi
 

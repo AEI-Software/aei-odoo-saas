@@ -3,9 +3,11 @@
 # ═══════════════════════════════════════════════════════════════
 # Flow:
 #   [0] supply-chain-guard → Repo malware/backdoor checks (VSCode auto-tasks, obfuscated JS, CSRF gate)
-#   [1] security-scan      → Gitleaks + Bandit SAST + Semgrep OWASP + pip-audit SCA + Trivy IaC
-#   [2] validate           → Flake8, Python/XML/YAML syntax, Odoo __manifest__.py schema validation
-#   [3] deploy-staging     → Rollout restart of staging on push to main (when 0, 1, and 2 pass)
+#   [1] security-scan      → Gitleaks + Bandit SAST + Semgrep OWASP + pip-audit SCA + Trivy IaC (all blocking)
+#   [2] validate           → Flake8, structure gate, Python/XML/YAML syntax, Odoo __manifest__.py schema
+#   [3] unit-tests         → Portal, backup script, and JavaScript unit tests
+#   [4] odoo-tests         → Odoo 18 custom addons test suite on ephemeral PostgreSQL 16
+#   [5] deploy-staging     → Rollout restart of staging on push to main (when 0–4 pass)
 #
 # Standards: OWASP Top 10 (A02/A03/A05/A06/A08), NIST SSDF (PO.3, PW.7, RV.1),
 # ISO 27001 (A.8.25/A.8.28/A.8.32), CIS GitHub / SLSA.
@@ -55,13 +57,14 @@ jobs:
 
       - name: Install Gitleaks CLI
         run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.27.2/gitleaks_8.27.2_linux_x64.tar.gz \
+          set -euo pipefail
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.27.2/gitleaks_8.27.2_linux_x64.tar.gz \
             -o gitleaks.tar.gz
           tar xzf gitleaks.tar.gz gitleaks
           chmod +x gitleaks
 
       - name: Secret scanning (Gitleaks)
-        run: ./gitleaks detect --source . --no-git --redact -v --config .gitleaks.toml --exit-code 1
+        run: ./gitleaks detect --source . --redact -v --config .gitleaks.toml --exit-code 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -72,7 +75,7 @@ jobs:
         run: pip install bandit==1.8.3 pip-audit==2.8.0 semgrep
 
       - name: Bandit SAST (blocking on High/Medium severity)
-        run: bandit -r addons/ portal/ -c bandit.yaml -ll -ii --skip B101,B108,B311 -f json -o bandit-report.json
+        run: bandit -r addons/ portal/ -x "*/tests/*" -c bandit.yaml -ll -ii --skip B101,B108,B311 -f json -o bandit-report.json
 
       - name: Upload Bandit security report
         uses: actions/upload-artifact@v4
@@ -82,16 +85,14 @@ jobs:
           path: bandit-report.json
 
       - name: Dependency vulnerability audit (pip-audit SCA)
-        continue-on-error: true
         run: |
           for req in $(find . -name requirements.txt -not -path "./.git/*" -not -path "./external_addons/*"); do
             echo "===> Auditing dependencies in: $req"
             pip-audit -r "$req" --desc on
           done
 
-      - name: OWASP Top 10 SAST (Semgrep)
-        continue-on-error: true
-        run: semgrep scan --config p/owasp-top-ten addons/ portal/ --json -o owasp-top10-report.json
+      - name: OWASP Top 10 SAST (Semgrep, blocking on ERROR severity)
+        run: semgrep scan --config p/owasp-top-ten --severity ERROR --error --json -o owasp-top10-report.json addons/ portal/
 
       - name: Upload OWASP Top 10 report
         uses: actions/upload-artifact@v4
@@ -102,10 +103,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Trivy IaC & Dockerfile misconfiguration scan (K8s & Docker)
-        continue-on-error: true
         run: |
-          docker run --rm -v "$PWD:/work" aquasec/trivy:latest config /work \
-            --severity CRITICAL,HIGH --format table
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.58.1 config . \
+            --exit-code 1 --severity CRITICAL,HIGH \
+            --skip-dirs k8s/dev --skip-dirs external_addons --format table
 
   validate:
     name: Validate Odoo Addons, Portal & K8s Manifests
@@ -190,6 +191,132 @@ jobs:
           sys.exit(1 if errors else 0)
           PY
 
+  unit-tests:
+    name: Unit Tests — Portal, Backups & JS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python test dependencies
+        run: pip install -r portal/requirements.txt pyyaml
+
+      - name: Run portal unit tests
+        run: python3 -m unittest discover -s portal/tests -p "test_*.py" -v
+
+      - name: Run backup script unit tests
+        run: python3 -m unittest discover -s infra/backup/tests -p "test_*.py" -v
+
+      - name: Run frontend JavaScript unit tests
+        run: node --test addons/aei_website/static/tests/*.test.mjs addons/payment_qr_ganadero/static/tests/*.test.mjs
+
+  odoo-tests:
+    name: Odoo 18 Addons Test Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Odoo 18 test suite for custom addons
+        run: |
+          set -euo pipefail
+          NETWORK="odoo-ci-net"
+          PG_NAME="odoo-ci-pg"
+          cleanup() {
+            docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
+            docker network rm "$NETWORK" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker network create "$NETWORK"
+          docker run -d --name "$PG_NAME" --network "$NETWORK" \
+            -e POSTGRES_USER=odoo \
+            -e POSTGRES_PASSWORD=odoo \
+            -e POSTGRES_DB=postgres \
+            postgres:16.4-alpine
+
+          for i in $(seq 1 30); do
+            if docker exec "$PG_NAME" pg_isready -U odoo >/dev/null 2>&1; then
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "PostgreSQL failed to become ready in time."
+              docker logs "$PG_NAME" || true
+              exit 1
+            fi
+            sleep 1
+          done
+
+          MODULES="aei_website,payment_qr_ganadero,saas_security_hardening,odoo_k8s_saas,odoo_k8s_saas_subscription,odoo_k8s_saas_support"
+          TEST_TAGS="/aei_website,/payment_qr_ganadero,/saas_security_hardening,/odoo_k8s_saas,/odoo_k8s_saas_subscription,/odoo_k8s_saas_support"
+
+          set +e
+          docker run --rm --network "$NETWORK" \
+            --entrypoint bash \
+            -u root \
+            -e AEI_BANK_SIMULATION=1 \
+            -e PG_HOST="$PG_NAME" \
+            -e ODOO_MODULES="$MODULES" \
+            -e ODOO_TEST_TAGS="$TEST_TAGS" \
+            -v "$PWD/addons:/mnt/custom-addons:ro" \
+            -v "$PWD/external_addons:/mnt/external-addons:ro" \
+            odoo:18.0 \
+            -lc 'set -euo pipefail
+              pip3 install --no-cache-dir --break-system-packages email_validator
+              exec runuser -u odoo -- env HOME=/var/lib/odoo odoo \
+                --db_host="$PG_HOST" \
+                --db_port=5432 \
+                --db_user=odoo \
+                --db_password=odoo \
+                --db-filter="^aei_ci_test$" \
+                -d aei_ci_test \
+                --addons-path=/mnt/custom-addons,/mnt/external-addons,/usr/lib/python3/dist-packages/odoo/addons \
+                -i "$ODOO_MODULES" \
+                --test-enable \
+                --test-tags "$ODOO_TEST_TAGS" \
+                --stop-after-init \
+                --workers=0 \
+                --max-cron-threads=0 \
+                --http-interface=127.0.0.1 \
+                --http-port=8099 \
+                --log-level=test' \
+            2>&1 | tee /tmp/odoo-ci.log
+          ODOO_RC=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$ODOO_RC" -ne 0 ]; then
+            echo "Odoo test run exited with status $ODOO_RC."
+            exit "$ODOO_RC"
+          fi
+          if ! grep -q "odoo.tests.result:" /tmp/odoo-ci.log; then
+            echo "Odoo test summary line missing from log."
+            exit 1
+          fi
+          if grep "odoo.tests.result:" /tmp/odoo-ci.log | grep -qE "([1-9][0-9]* failed|[1-9][0-9]* error\(s\))"; then
+            echo "Odoo test log reported failures or errors."
+            exit 1
+          fi
+
+      - name: Upload Odoo test log on failure
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: odoo-ci-test-log
+          path: /tmp/odoo-ci.log
+          if-no-files-found: ignore
+
   # STAGING ONLY. Branch strategy (see CLAUDE.md): main = staging, 18.0 = production.
   # Production (18.0) stays a manual rollout on purpose. The Odoo pod clones the
   # branch in an init container on start, so a rollout restart is all that is needed.
@@ -198,7 +325,7 @@ jobs:
   # bastion/VPN. Until then it skips itself when HOST_IP is not configured.
   deploy-staging:
     name: Deploy to Staging
-    needs: [supply-chain-guard, security-scan, validate]
+    needs: [supply-chain-guard, security-scan, validate, unit-tests, odoo-tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
