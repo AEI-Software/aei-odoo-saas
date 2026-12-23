@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Override overly broad public write access on helpdesk ticket stages (HU-16). -->
+    <record id="helpdesk_mgmt.access_helpdesk_ticket_stage_public" model="ir.model.access">
+        <field name="perm_write" eval="False"/>
+    </record>
+</odoo>

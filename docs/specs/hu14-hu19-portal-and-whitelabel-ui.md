@@ -1,9 +1,9 @@
-# SDD: Portal de Clientes AEI (`/my`), Páginas de Error/Términos y Marca Blanca Total (`HU-14` + `HU-20`)
+# SDD: Portal de Clientes AEI (`/my`), Páginas de Error/Términos y Marca Blanca Total (`HU-14` + `HU-19`)
 
 - **Estado:** Implementado el 11/12/2026 (ver «Ajustes de alcance» al final); pendientes la aprobación legal de `/terms`, los colores AEI de los correos y los textos de `/shop`
 - **Historias de Usuario:**
   - `HU-14` — Diseño de marca AEI Software en el Portal de Clientes (`/my`) *(se promueve de `v1.1` a `v1.0` por regla estricta de cero UI nativa de Odoo)*
-  - `HU-20` — Marca blanca total (sin menciones a Odoo ni Banco Mercantil) y términos legales propios (`/terms`)
+  - `HU-19` — Marca blanca total (sin menciones a Odoo ni Banco Mercantil) y términos legales propios (`/terms`)
 - **Módulos afectados (respetando dirección de dependencias):**
   - `addons/aei_website` (`18.0.1.9.0` → `18.0.1.10.0`)
   - `addons/odoo_k8s_saas_subscription` (`18.0.1.13.0` → `18.0.1.14.0`, con migración para registros `noupdate="1"`)
@@ -25,11 +25,11 @@ Eliminar por completo cualquier aparición visual o textual de Odoo nativo (enca
    - Desvincular y retirar `addons/odoo_k8s_saas_subscription/static/src/css/portal_aei.css` (722 líneas con paleta vieja `--aei-cyan: #00D2FF` y regla global `h1..h6`).
    - Migrar los estilos del portal `/my` y de las 47 clases `.aei-*` de suscripciones a hojas pequeñas (<= 200 líneas) en `addons/aei_website/static/src/css/` usando la paleta vigente de `tokens.css` (`#152a4b`, `#3978f3`, `#f1f7ff`) y cumpliendo estrictamente `test_static_rules.py` (prefijo `aei-`, sin Bootstrap nuevo en vistas de `aei_website`, sin reglas globales sobre etiquetas bare).
 
-3. **Páginas de error HTTP (`400`, `403`, `404`, `http_error`) y `/terms` con cromo AEI (`HU-20`):**
+3. **Páginas de error HTTP (`400`, `403`, `404`, `http_error`) y `/terms` con cromo AEI (`HU-19`):**
    - Heredar `http_routing.http_error`, `http_routing.400`, `http_routing.403` y `http_routing.404` con `no_header=True` y `no_footer=True`, mostrando el encabezado y pie de AEI Software más una tarjeta de error limpia en español (botones a `/` y `/contactus`), reservando `http_routing.http_error_debug` únicamente para `editable or debug`.
    - Reemplazar la página `/terms` (`account.account_terms_conditions_page`) con cromo AEI y un documento base de Términos y Condiciones de AEI Software en español (sin `"Odoo S.A."` ni `"My Company"`), enlazado desde el pie y `/checkout`, listo para validación jurídica final.
 
-4. **Eliminación de menciones residuales a «Odoo» y «Banco Mercantil» (`HU-20`):**
+4. **Eliminación de menciones residuales a «Odoo» y «Banco Mercantil» (`HU-19`):**
    - **Portal de suscripciones (`subscription_portal_templates.xml`):** cambiar «Gestiona tu plan, sistema Odoo y horas de soporte» → «Gestiona tu plan, tu espacio AEI y horas de soporte» y «Tu Sistema Odoo» → «Tu Espacio AEI».
    - **Plantillas de correo (`odoo_k8s_saas` y `odoo_k8s_saas_subscription`):** registrar `mail_template.xml` en `odoo_k8s_saas/__manifest__.py`, eliminar toda mención a «Odoo» en asunto y cuerpo de `mail_template.xml`, `mail_template_data.xml`, `mail_template_dunning.xml` y `mail_template_renewal.xml`, y unificar colores con la paleta AEI (`#152a4b` / `#3978f3`).
    - **Términos de suscripción (`subscription_templates.xml`):** reemplazar «Odoo 18 Community» por «plataforma AEI Software» y «QR (Banco Mercantil)» por «QR Empresarial (Banco Ganadero)».
@@ -61,15 +61,15 @@ Eliminar por completo cualquier aparición visual o textual de Odoo nativo (enca
   - `__manifest__.py`: registrar `data/mail_template.xml` y subir a `18.0.3.4.0`.
   - `data/mail_template.xml`, `data/mail_template_data.xml`, `data/product_category.xml`: textos sin «Odoo» y paleta AEI.
   - `migrations/18.0.3.4.0/post-migrate.py`: actualización idempotente de correos y nombre de categoría en bases existentes.
-- **Backlog oficial (`docs/wiki/HU-OFICIALES/BACKLOG_HISTORIAS_DE_USUARIO_Y_ESTADO_PROYECTO.md`):** promover `HU-14` de `v1.1` a `v1.0` y reflejar los criterios cerrados de `HU-14` y `HU-20`.
+- **Backlog oficial (`docs/wiki/HU-OFICIALES/BACKLOG_HISTORIAS_DE_USUARIO_Y_ESTADO_PROYECTO.md`):** promover `HU-14` de `v1.1` a `v1.0` y reflejar los criterios cerrados de `HU-14` y `HU-19`.
 
 ### Fuera de alcance
 - Corrección funcional del error `sale.subscription.pricelist_id` (`HU-12` — siguiente SDD/entrega).
 - Aprobación jurídica definitiva por abogado del texto de `/terms` y Política de Privacidad (en esta entrega queda publicado el documento base propio de AEI en español sin referencias a Odoo).
 - Configuración de credenciales SMTP `info-aei` en Staging (pendiente externo).
 - Plantilla `http_routing.500` dinámica (Odoo documenta explícitamente no acceder a BD, CSRF ni assets en `500` por posible cursor roto).
-- Refactorización de deuda técnica completa de `subscription_portal_templates.xml` (`HU-23`, 681 líneas).
-- Textos sobre alcance de facturación SIAT inactiva en `v1.0` (`HU-30`, historia dedicada).
+- Refactorización de deuda técnica completa de `subscription_portal_templates.xml` (`HU-18B`, 681 líneas).
+- Textos sobre alcance de facturación SIAT inactiva en `v1.0` (`HU-26`, historia dedicada).
 
 ---
 
@@ -121,7 +121,7 @@ Eliminar por completo cualquier aparición visual o textual de Odoo nativo (enca
 ## 5. Criterios de Aceptación
 
 - [x] Pruebas TDD escritas primero (`tests/test_portal_and_errors.py`, `tests/test_branding_guard.py`): Red `9 failed of 9` → Green `15/15` junto con `TestStaticRules`.
-- [x] Suites de `aei_website`, `saas_security_hardening` y `payment_qr_ganadero` sin regresiones: `160` pruebas, la única falla es la ya conocida de `/pricing` y `#top` (`HU-19`).
+- [x] Suites de `aei_website`, `saas_security_hardening` y `payment_qr_ganadero` sin regresiones: `160` pruebas, la única falla es la ya conocida de `/pricing` y `#top` (`HU-18`).
 - [x] `python3 .github/scripts/structure_gate.py` reporta `0 new violation(s)`.
 - [x] Ni `/my/*`, `/terms`, los errores `400`/`404`, los correos al cliente, los términos de suscripción, la categoría ni los textos de las vistas contienen «Odoo» ni «Banco Mercantil».
 - [x] Google Fonts eliminado y paleta del portal alineada con `tokens.css`.
@@ -131,8 +131,8 @@ Eliminar por completo cualquier aparición visual o textual de Odoo nativo (enca
 ## 6. Ajustes de alcance respecto al plan original
 
 - **`portal_aei.css` no se movió a `aei_website`.** `TestStaticRules` prohíbe que `aei_website` estilice clases que no empiecen con `aei-`, y el portal usa clases propias de Odoo. Se dejó en `odoo_k8s_saas_subscription`, con la paleta unificada y sin reglas globales sobre `h1`–`h6`. Mudarlo exige rehacer las tarjetas con clases `aei-*` (queda pendiente en `HU-14`).
-- **Colores de los correos:** no se tocaron; se corrigió solo el texto. Queda pendiente en `HU-20`.
-- **Títulos de `/web/login` y `/shop` en español:** fuera de esta entrega; queda pendiente en `HU-20`.
+- **Colores de los correos:** no se tocaron; se corrigió solo el texto. Queda pendiente en `HU-19`.
+- **Títulos de `/web/login` y `/shop` en español:** fuera de esta entrega; queda pendiente en `HU-19`.
 - **`/my/tickets`:** sin prueba automática, porque `helpdesk_mgmt` no se verificó en la base de pruebas; se revisa en Staging.
-- **Cuerpo de `/terms`:** texto base propio de AEI Software; el negocio o su abogado deben aprobarlo (pendiente en `HU-20`).
+- **Cuerpo de `/terms`:** texto base propio de AEI Software; el negocio o su abogado deben aprobarlo (pendiente en `HU-19`).
 - Se agregó el enlace **Cerrar sesión** al encabezado de AEI, porque al ocultar la barra nativa el cliente perdía esa opción.

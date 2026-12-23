@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
+    <!-- Portal support hours card on /my/subscriptions/<id> and Spanish AEI labels for
+         the helpdesk_mgmt Tickets card and action button on /my (HU-14). -->
     <data>
 
-        <!-- ── Tarjeta "Soporte técnico" en /my/subscriptions/<id> ────── -->
+        <!-- Tarjeta "Soporte técnico" en /my/subscriptions/<id>. -->
         <template id="portal_subscription_support_card"
                   inherit_id="odoo_k8s_saas_subscription.portal_subscription_page"
                   name="Portal: Support Hours Card">
@@ -41,6 +43,48 @@
                         </div>
                     </div>
                 </div>
+            </xpath>
+        </template>
+
+        <!-- Spanish label and AEI pill styling for the "+ New" ticket button from helpdesk_mgmt. -->
+        <template id="portal_ticket_new_button_aei"
+                  inherit_id="helpdesk_mgmt.portal_ticket_new_button"
+                  name="Portal: Spanish New Ticket Button">
+            <xpath expr="//button[@name='create_new_ticket']" position="replace">
+                <button
+                    name="create_new_ticket"
+                    type="action"
+                    t-att-class="'btn btn-primary aei-portal-card-btn ' + (_btn_classes or '')"
+                >
+                    <i class="fa fa-plus" aria-hidden="true"/> Nuevo
+                </button>
+            </xpath>
+        </template>
+
+        <!-- Spanish AEI title and subtitle for the helpdesk_mgmt Tickets card on /my. -->
+        <template id="portal_my_home_tickets_aei"
+                  inherit_id="helpdesk_mgmt.portal_my_home"
+                  name="Portal: Spanish Tickets Card"
+                  priority="50">
+            <xpath expr="//t[@t-call='helpdesk_mgmt.portal_docs_entry']/t[@t-set='title']" position="replace">
+                <t t-set="title">Soporte técnico</t>
+            </xpath>
+            <xpath expr="//t[@t-call='helpdesk_mgmt.portal_docs_entry']/t[@t-set='text']" position="replace">
+                <t t-set="text">Crea, consulta y da seguimiento a tus tickets de soporte</t>
+            </xpath>
+        </template>
+
+        <!-- Upgrade the upstream /ticket/close form from GET to CSRF-protected POST (HU-16). -->
+        <template id="portal_helpdesk_ticket_close_post"
+                  inherit_id="helpdesk_mgmt.portal_helpdesk_ticket_page"
+                  name="Portal: CSRF-Protected POST Ticket Close">
+            <xpath expr="//div[@name='ticket_close_buttons']//form[@t-attf-action='/ticket/close']"
+                   position="attributes">
+                <attribute name="method">POST</attribute>
+            </xpath>
+            <xpath expr="//div[@name='ticket_close_buttons']//form[@t-attf-action='/ticket/close']/input[@name='ticket_id']"
+                   position="before">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             </xpath>
         </template>
 

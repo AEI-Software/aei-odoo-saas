@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sent when an environment suspended for non-payment is switched back on because the
+         customer paid the overdue renewal invoice (HU-15). -->
+    <data noupdate="1">
+
+        <record id="email_template_saas_reactivated" model="mail.template">
+            <field name="name">SaaS: Instancia Reactivada — Pago Recibido</field>
+            <field name="model_id" ref="odoo_k8s_saas.model_saas_instance"/>
+            <field name="subject">Tu sistema AEI fue reactivado — {{ object.name }}</field>
+            <field name="email_from">{{ object.env.company.email_formatted }}</field>
+            <field name="email_to">{{ object.partner_id.email_formatted }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html">
+<div style="margin: 0; padding: 0;">
+    <table width="600" style="margin: 20px auto; font-family: Arial, sans-serif; border-collapse: collapse;">
+        <tr>
+            <td style="background-color: #1A2238; padding: 20px; color: #fff; text-align: center; border-radius: 8px 8px 0 0;">
+                <h1 style="margin: 0; font-size: 20px;">Tu sistema AEI está activo otra vez</h1>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding: 30px; background-color: #f9f9f9; border: 1px solid #ddd;">
+                <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
+
+                <p>Recibimos tu pago y tu sistema <strong><t t-out="object.name"/></strong> fue
+                <strong>reactivado</strong>. Ya puedes ingresar con tus datos de siempre.</p>
+
+                <p style="text-align: center; margin: 30px 0;">
+                    <a t-attf-href="{{ object.url }}"
+                       style="background-color: #6C63FF; color: #fff; padding: 14px 32px;
+                              border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 16px;">
+                        Ingresar a mi sistema
+                    </a>
+                </p>
+
+                <p>Se detuvieron los avisos de pago pendiente. Si necesitas ayuda, responde a este correo.</p>
+
+                <p>Gracias por confiar en AEI Software.<br/><strong>Equipo AEI Software</strong></p>
+            </td>
+        </tr>
+        <tr>
+            <td style="background-color: #555; padding: 12px; color: #aaa; text-align: center;
+                        font-size: 12px; border-radius: 0 0 8px 8px;">
+                Este es un mensaje automático de la plataforma AEI Software SaaS.
+            </td>
+        </tr>
+    </table>
+</div>
+            </field>
+        </record>
+
+    </data>
+</odoo>

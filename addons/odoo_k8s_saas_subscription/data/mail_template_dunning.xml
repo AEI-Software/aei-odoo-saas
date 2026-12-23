@@ -42,7 +42,7 @@
                     </tr>
                 </table>
 
-                <p><strong>Por favor realiza el pago dentro de los próximos 3 días</strong>
+                <p><strong>Por favor realiza el pago dentro de los próximos 4 días</strong>
                 para evitar la interrupción del servicio.</p>
 
                 <p style="text-align: center; margin: 30px 0;">
@@ -75,7 +75,7 @@
         <record id="email_template_dunning_level2" model="mail.template">
             <field name="name">SaaS: Pago Vencido — Aviso Final (Nivel 2)</field>
             <field name="model_id" ref="odoo_k8s_saas.model_saas_instance"/>
-            <field name="subject">Aviso final: tu instancia será suspendida mañana — {{ object.name }}</field>
+            <field name="subject">Aviso final: tu instancia será suspendida en 2 días — {{ object.name }}</field>
             <field name="email_from">{{ object.env.company.email_formatted }}</field>
             <field name="email_to">{{ object.partner_id.email_formatted }}</field>
             <field name="auto_delete" eval="True"/>
@@ -91,13 +91,13 @@
             <td style="padding: 30px; background-color: #f9f9f9; border: 1px solid #ddd;">
                 <p>Hola <strong><t t-out="object.partner_id.name or 'Cliente'"/></strong>,</p>
 
-                <p>Tu suscripción lleva <strong>más de 3 días con pago pendiente</strong>.
-                Si no regularizas el pago hoy, tu instancia AEI será
-                <strong>suspendida mañana</strong> y no podrás acceder a ella.</p>
+                <p>Tu suscripción lleva <strong>más de 3 días con pago vencido</strong>.
+                Si no regularizas el pago, tu instancia AEI será
+                <strong>suspendida en 2 días</strong> y no podrás acceder a ella.</p>
 
                 <div style="background-color: #fdf2f2; border-left: 4px solid #d9534f;
                              padding: 15px; margin: 20px 0;">
-                    <strong>Tu acceso a <t t-out="object.url"/> será bloqueado en menos de 24 horas.</strong>
+                    <strong>Tu acceso a <t t-out="object.url"/> será bloqueado dentro de 2 días si no se regulariza el pago.</strong>
                 </div>
 
                 <table style="width: 100%; margin: 20px 0; border-collapse: collapse;">
