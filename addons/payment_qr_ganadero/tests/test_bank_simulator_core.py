@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""HU-21: the pure SimulatedBank speaks the bank's format, including its failures."""
+"""HU-20: the pure SimulatedBank speaks the bank's format, including its failures."""
 
 import time
 
@@ -33,10 +33,10 @@ class TestSimulatedBankCore(TransactionCase):
         reply = self._post('access', {'userName': CREDS['username'], 'password': CREDS['password']})
         return reply.json()['token']
 
-    def _create_qr(self, token, gloss='Pedido S0001', amount=349.0):
+    def _create_qr(self, token, gloss='Pedido S0001', amount=349.0, expiration_date='31122099'):
         payload = {
             'accountReference': 'SIMREF', 'amount': amount, 'currency': 'BOB', 'gloss': gloss,
-            'expirationDate': '31122099', 'singleUse': 1, 'userName': CREDS['username'],
+            'expirationDate': expiration_date, 'singleUse': 1, 'userName': CREDS['username'],
             'apiKey': CREDS['api_key'],
         }
         return self._post('collections', payload, token)
@@ -128,3 +128,30 @@ class TestSimulatedBankCore(TransactionCase):
         with self.assertRaises(requests.exceptions.ReadTimeout):
             self._status(token, qr_id)
         self.assertEqual(self._status(token, qr_id).json()['result'], 'COD000')
+
+    def test_expired_qr_becomes_cancelled_after_expiration_date(self):
+        token = self._login()
+        created_day = self.bank.today()
+        qr_id = self._create_qr(token, expiration_date=created_day).json()['qrId']
+        self.assertEqual(self._status(token, qr_id).json()['orderState'], 1)
+        self.bank.advance(86400)
+        fresh = self._login()
+        status = self._status(fresh, qr_id).json()
+        self.assertEqual((status['result'], status['orderState']), ('COD000', 3))
+        body = {
+            'startDate': created_day, 'endDate': created_day,
+            'userName': CREDS['username'], 'apiKey': CREDS['api_key'],
+        }
+        orders = self._post('transactions', body, fresh).json()['orders']
+        self.assertEqual([(o['qrId'], o['orderState']) for o in orders], [(qr_id, 3)])
+        with self.assertRaises(ValueError):
+            self.bank.pay(qr_id)
+
+    def test_expire_helper_cancels_pending_qr_and_keeps_paid_qr(self):
+        token = self._login()
+        paid, pending = self._new_qr_id(token), self._new_qr_id(token)
+        self.bank.pay(paid)
+        self.bank.expire(paid)
+        self.bank.expire(pending)
+        self.assertEqual(self._status(token, paid).json()['orderState'], 2)
+        self.assertEqual(self._status(token, pending).json()['orderState'], 3)

@@ -7,10 +7,9 @@ Pure Python (no database). Two uses:
 * the provider in test mode builds one from its own payments (``from_ledger``) to answer /status
   and /transactions.
 
-Assumptions not yet confirmed by the bank are listed in docs/specs/hu21-bank-simulator.md.
+Assumptions not yet confirmed by the bank are listed in docs/specs/hu20-bank-simulator.md.
 """
 
-import json
 import re
 import time
 from datetime import datetime
@@ -18,7 +17,7 @@ from datetime import datetime
 import requests
 
 from ..provider.bank_formats import BOLIVIA_TZ, is_valid_ddmmyyyy, token_expiry
-from .bank_wire import PNG_B64, SimulatedReply, b64url
+from .bank_wire import PNG_B64, SimulatedReply, bolivia_date, is_date_past, issue_sim_token
 
 TOKEN_TTL_S = 300
 STATE_REGISTERED, STATE_PAID, STATE_CANCELLED = 1, 2, 3
@@ -57,24 +56,35 @@ class SimulatedBank:
 
     def today(self):
         """Return today's Bolivia date as ddmmyyyy."""
-        return datetime.fromtimestamp(self.now(), BOLIVIA_TZ).strftime('%d%m%Y')
+        return bolivia_date(self.now())
 
     # ── scripting the bank ───────────────────────────────────────────────
     def pay(self, qr_id, tx_number=None):
-        """Mark an order as paid by a customer."""
+        """Mark an active order as paid by a customer; reject expired or cancelled QRs."""
         order = self.orders[qr_id]
+        state = self._effective_state(order)
+        if state != STATE_REGISTERED:
+            raise ValueError(f'QR {qr_id} cannot be paid in state {state}')
         self._counter += 1
         moment = datetime.fromtimestamp(self.now(), BOLIVIA_TZ)
         order.update(
-            state=STATE_PAID,
-            tx_number=tx_number or 900000000 + self._counter,
-            payday=moment.strftime('%d%m%Y'),
-            payhour=moment.strftime('%H:%M:%S'),
+            state=STATE_PAID, tx_number=tx_number or 900000000 + self._counter,
+            payday=moment.strftime('%d%m%Y'), payhour=moment.strftime('%H:%M:%S'),
         )
 
     def cancel(self, qr_id):
         """Mark an order as cancelled (anulado)."""
         self.orders[qr_id]['state'] = STATE_CANCELLED
+
+    def expire(self, qr_id):
+        """Expire a QR by setting its expirationDate to yesterday in Bolivia (paid QRs stay paid)."""
+        self.orders[qr_id]['expiration'] = bolivia_date(self.now(), -1)
+
+    def _effective_state(self, order):
+        """Return STATE_CANCELLED when a registered QR has passed its expirationDate."""
+        if order['state'] == STATE_REGISTERED and is_date_past(order.get('expiration'), self.today()):
+            return STATE_CANCELLED
+        return order['state']
 
     def force_state(self, qr_id, state):
         """Force any orderState, e.g. 5 to reproduce an unknown value."""
@@ -110,9 +120,10 @@ class SimulatedBank:
         order = self.orders.get(qr_id)
         if not order:
             return {'result': 'COD002', 'message': 'QR no encontrado'}
-        paid = order['state'] == STATE_PAID
+        state = self._effective_state(order)
+        paid = state == STATE_PAID
         return {
-            'result': 'COD000', 'message': 'Resultado satisfactorio', 'orderState': order['state'],
+            'result': 'COD000', 'message': 'Resultado satisfactorio', 'orderState': state,
             'payday': order.get('payday', '') if paid else '',
             'payHour': order.get('payhour', '') if paid else '',
             'transactionNumber': order.get('tx_number', 0) if paid else 0,
@@ -133,7 +144,7 @@ class SimulatedBank:
         """One entry of the /transactions list (schema assumed, see the spec)."""
         status = self.status_reply(qr_id)
         return {
-            'qrId': qr_id, 'orderState': order['state'], 'amount': order['amount'],
+            'qrId': qr_id, 'orderState': status['orderState'], 'amount': order['amount'],
             'currency': order.get('currency', 'BOB'), 'gloss': order.get('gloss', ''),
             'payday': status['payday'], 'payHour': status['payHour'],
             'transactionNumber': status['transactionNumber'],
@@ -148,14 +159,11 @@ class SimulatedBank:
     def _handle_access(self, headers, payload):
         """Point 2: issue a 5-minute token for the collector login."""
         username, password, api_key = self._creds
-        if headers.get('X-Api-Key') != api_key or (payload.get('userName'), payload.get('password')) != (
-            username, password,
-        ):
+        creds_ok = (payload.get('userName'), payload.get('password')) == (username, password)
+        if headers.get('X-Api-Key') != api_key or not creds_ok:
             return 200, {'result': 'COD001', 'message': 'Credenciales inválidas'}
         self._counter += 1
-        header = b64url(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())
-        claims = b64url(json.dumps({'exp': int(self.now()) + TOKEN_TTL_S, 'jti': self._counter}).encode())
-        token = f'{header}.{claims}.{b64url(b"simulated")}'
+        token = issue_sim_token(self.now() + TOKEN_TTL_S, self._counter)
         self._tokens.add(token)
         return 200, {'result': 'COD000', 'message': 'Resultado satisfactorio', 'token': token}
 
@@ -177,7 +185,8 @@ class SimulatedBank:
         qr_id = f'SIM{self._counter:010d}'
         self.orders[qr_id] = {
             'qr_id': qr_id, 'amount': float(amount), 'currency': payload['currency'],
-            'gloss': payload.get('gloss', ''), 'state': STATE_REGISTERED, 'created': self.today(),
+            'gloss': payload.get('gloss', ''), 'state': STATE_REGISTERED,
+            'created': self.today(), 'expiration': payload['expirationDate'],
         }
         return 200, {'result': 'COD000', 'message': 'Resultado satisfactorio', 'qrId': qr_id, 'qrImage': PNG_B64}
 

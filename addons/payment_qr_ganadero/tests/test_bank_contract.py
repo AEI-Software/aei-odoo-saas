@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""HU-21: one contract for every bank — the simulator today, the bank's QA environment later.
+"""HU-20: one contract for every bank — the simulator today, the bank's QA environment later.
 
 Tags: `bank_sim` = verified in simulation; `bank_real` = certified against the bank (skipped until
-the bank delivers QA credentials, see docs/specs/hu21-bank-simulator.md).
+the bank delivers QA credentials, see docs/specs/hu20-bank-simulator.md).
 """
 
 import os
 from unittest.mock import patch
 
+from odoo.exceptions import ValidationError
 from odoo.tests import TransactionCase, tagged
 
 from ..models.simulator.bank_simulator import SimulatedBank
@@ -67,6 +68,20 @@ class TestContractAgainstSimulatedBank(BankContract, TransactionCase):
         self.bank.advance(301)
         self.assertEqual(self.provider._qr_ganadero_get_status(qr_id)['orderState'], 1)
         self.assertEqual([c['endpoint'] for c in self.bank.calls].count('access'), 2)
+
+    def test_contract_expired_qr_cancels_pending_transaction_on_poll(self):
+        qr_id = self.contract_new_qr()
+        tx = self._create_pending_tx(self.provider, 'CONTRACT-EXP-001', qr_id=qr_id)
+        # Advance 2 days so both the 5-minute JWT and the default next-day QR expirationDate pass.
+        self.bank.advance(86400 * 2)
+        self.assertTrue(tx._qr_ganadero_poll_one())
+        self.assertEqual(tx.state, 'cancel')
+        self.assertFalse(tx.qr_ganadero_event_log)
+
+    def test_contract_timeout_during_qr_generation_raises_validation_error(self):
+        self.bank.timeout_next('collections')
+        with self.assertRaises(ValidationError):
+            self.provider._qr_ganadero_generate_qr(349.0, 'BOB', 'Pedido S0002', reference='C0002')
 
 
 @tagged('post_install', '-at_install', 'bank_sim')

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""HU-21: the provider in test mode answers /status and /transactions from its own payment ledger."""
+"""HU-20: the provider in test mode answers /status and /transactions from its own payment ledger."""
 
 import os
 from unittest.mock import patch
@@ -55,10 +55,14 @@ class TestTestModeLedger(GanaderoProviderMixin, TransactionCase):
 
     def test_scenarios_reproduce_bank_failures(self):
         tx = self._create_pending_tx(self.provider, 'SIM-L-005', qr_id='QRSIM0000000005')
-        expected = {'cancelled': 3, 'unknown_state': 5}
+        expected = {'cancelled': 3, 'expired': 3, 'unknown_state': 5}
         for scenario, order_state in expected.items():
             self.provider.qr_ganadero_sim_scenario = scenario
             self.assertEqual(self.provider._qr_ganadero_get_status(tx.qr_ganadero_qr_id)['orderState'], order_state)
+        self.provider.qr_ganadero_sim_scenario = 'expired'
+        reply = self.provider._qr_ganadero_get_status(tx.qr_ganadero_qr_id)
+        self.assertEqual(tx._qr_ganadero_apply_status(reply), 'cancelled')
+        self.assertEqual(tx.state, 'cancel')
         self.provider.qr_ganadero_sim_scenario = 'bank_error'
         self.assertEqual(self.provider._qr_ganadero_get_status(tx.qr_ganadero_qr_id)['result'], 'COD002')
         self.provider.qr_ganadero_sim_scenario = 'timeout'

@@ -5,7 +5,7 @@ import logging
 import os
 from datetime import timezone
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 from ..provider.bank_formats import BOLIVIA_TZ, is_valid_ddmmyyyy
@@ -33,6 +33,7 @@ class PaymentProviderGanaderoSimulation(models.Model):
         [
             ('ok', 'Normal'),
             ('cancelled', 'QR anulado'),
+            ('expired', 'QR vencido'),
             ('unknown_state', 'Estado desconocido (5)'),
             ('bank_error', 'Error del banco (COD002)'),
             ('timeout', 'Banco sin respuesta'),
@@ -51,6 +52,13 @@ class PaymentProviderGanaderoSimulation(models.Model):
         """Raise when this environment must never simulate bank payments."""
         if not self._qr_ganadero_simulation_allowed():
             raise ValidationError(_('QR Banco Ganadero: la simulación está bloqueada en este ambiente.'))
+
+    @api.constrains('state', 'code')
+    def _check_qr_ganadero_simulation_state(self):
+        """Prevent saving qr_ganadero in test mode when AEI_BANK_SIMULATION forbids it."""
+        for provider in self:
+            if provider.code == 'qr_ganadero' and provider.state == 'test':
+                provider._qr_ganadero_ensure_simulation()
 
     def _qr_ganadero_sim_bank(self, qr_id=None):
         """Build a SimulatedBank from this provider's transactions (one qrId, or the latest ones)."""
@@ -92,8 +100,8 @@ class PaymentProviderGanaderoSimulation(models.Model):
         if scenario == 'bank_error':
             return {'result': 'COD002', 'message': 'Parámetros fuera del formato establecido'}
         reply = self._qr_ganadero_sim_bank(qr_id).status_reply(qr_id)
-        if reply['result'] == 'COD000' and scenario in ('cancelled', 'unknown_state'):
-            reply['orderState'] = STATE_CANCELLED if scenario == 'cancelled' else _UNKNOWN_ORDER_STATE
+        if reply['result'] == 'COD000' and scenario in ('cancelled', 'expired', 'unknown_state'):
+            reply['orderState'] = _UNKNOWN_ORDER_STATE if scenario == 'unknown_state' else STATE_CANCELLED
         return reply
 
     def _qr_ganadero_sim_transactions(self, start_date, end_date):
