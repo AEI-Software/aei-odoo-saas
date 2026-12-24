@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Days an environment is kept after its subscription closes, before it is deleted (HU-15).
+         Change it in Settings > Technical > System Parameters (developer mode). A wrong value
+         never breaks the control: the last valid one stays in force. noupdate keeps a changed value. -->
+    <data noupdate="1">
+        <record id="config_grace_period_days" model="ir.config_parameter">
+            <field name="key">saas.grace_period_days</field>
+            <field name="value">7</field>
+        </record>
+    </data>
+</odoo>
