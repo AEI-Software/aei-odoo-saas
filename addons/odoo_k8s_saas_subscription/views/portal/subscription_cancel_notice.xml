@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Portal notice for a subscription the customer already cancelled (HU-15): the service runs
+         until the end of the paid period, so the page says the date and hides the cancel button. -->
+
+    <template id="portal_subscription_cancel_notice" inherit_id="odoo_k8s_saas_subscription.portal_subscription_page"
+              name="Portal: cancellation at period end">
+        <!-- The generic banner promised an immediate suspension; with a scheduled one it is wrong. -->
+        <xpath expr="//div[@t-if='cancelled']" position="replace">
+            <div t-if="cancelled" class="aei-alert-success mb-3">
+                <i class="fa fa-check-circle fa-lg"/>
+                <div t-if="subscription.cancel_at_period_end">
+                    <strong>Suscripción cancelada.</strong>
+                    Tu sistema sigue activo hasta el
+                    <span t-field="subscription.recurring_next_date"/>; después se suspende y tus datos
+                    se conservan 7 días.
+                </div>
+                <div t-else="">
+                    <strong>Suscripción cancelada.</strong>
+                    Tu sistema será suspendido y los datos conservados durante 7 días.
+                </div>
+            </div>
+            <div t-if="subscription.cancel_at_period_end and not cancelled" class="aei-alert-success mb-3">
+                <i class="fa fa-info-circle fa-lg"/>
+                <div>
+                    <strong>Cancelación programada.</strong>
+                    Tu sistema sigue activo hasta el <span t-field="subscription.recurring_next_date"/>.
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//button[@data-bs-target='#cancelModal']" position="attributes">
+            <attribute name="t-if">not subscription.cancel_at_period_end</attribute>
+        </xpath>
+    </template>
+</odoo>

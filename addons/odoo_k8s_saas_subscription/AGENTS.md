@@ -39,7 +39,7 @@ This file adds the rules specific to this module.
 
 ## Structure (root `AGENTS.md`: size, models layout, comments, names)
 Legacy that breaks the rules (frozen, may not grow; split when you touch it, tests first):
-- `models/sale_subscription.py` (893 lines, the largest file in the repo).
+- `models/sale_subscription.py` (621 lines; the lifecycle blocks of HU-15 already moved out).
 - `views/subscription_portal_templates.xml` (681 lines).
 - `controllers/portal.py` (363 lines).
 - Loose files directly in `models/`: `sale_order.py`, `saas_instance.py`,
@@ -59,6 +59,25 @@ models/template/      sale_subscription_template.py
 views/portal/         one file per page: list, detail, plan change, backup
 controllers/portal/   subscription_list.py, subscription_detail.py, plan_change.py, backup.py
 ```
+
+## Subscription lifecycle rules (HU-15)
+
+- **One clock for the overdue sequence:** the due date of an unpaid, posted renewal invoice
+  (`account.move` with `subscription_id`). Never `recurring_next_date`: invoicing moves it before the
+  customer pays. Days (calendar): `+1` reminder, `+3` final warning, `+5` suspension, `7` days of data
+  retention after closing. The numbers live in `models/subscription/dunning.py`; the e-mails, the plan
+  terms and `/terms` repeat them and tests compare them with those constants. Change one, change all.
+- **Paying reactivates:** `models/billing/renewal_payment.py` resumes only environments suspended by this
+  sequence (`dunning_level >= 3`), only if no other invoice is overdue and the subscription is not closed,
+  clears the reminders and sends `email_template_saas_reactivated`.
+- **Cancelling keeps the paid period:** `action_portal_cancel()` sets `cancel_at_period_end` when the period
+  is paid and nothing is unpaid; `_saas_process_renewal()` (daily cron) closes it on the renewal date
+  without invoicing. Otherwise it closes at once.
+- **Grace period:** system parameter `saas.grace_period_days` (default 7). A wrong value keeps the last valid
+  one (`saas.grace_period_days.last_valid`), then `SAAS_GRACE_PERIOD_DAYS`, then 7.
+- **Closing is per environment:** each failure is logged and isolated; environments still in
+  `draft`/`provisioning` are only stamped with `closed_date`.
+- Tests: tag `saas_lifecycle`, fixtures in `tests/lifecycle_fixtures.py` (never touch the portal or SMTP).
 
 ## Environment start rules (HU-12)
 
