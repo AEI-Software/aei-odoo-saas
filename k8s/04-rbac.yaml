@@ -7,20 +7,24 @@ metadata:
   namespace: aeisoftware
 
 ---
-# ClusterRole: portal needs wide access to manage odoo-* namespaces
+# ClusterRole: production portal access to manage odoo-* tenant namespaces
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: saas-portal-role
 rules:
   - apiGroups: [""]
-    resources: [namespaces, pods, pods/exec, pods/log, services, configmaps, secrets, persistentvolumeclaims, limitranges, resourcequotas]
+    resources: [namespaces, pods, pods/log, services, configmaps, secrets, persistentvolumeclaims, limitranges, resourcequotas]
     verbs: [get, list, watch, create, update, patch, delete]
+  # Required by portal/routers/instances.py:download_backup (connect_get_namespaced_pod_exec)
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [get, create]
   - apiGroups: [""]
     resources: [persistentvolumes]
     verbs: [get, list, watch, delete]
   - apiGroups: ["apps"]
-    resources: ["deployments", "deployments/scale", "statefulsets"]
+    resources: ["deployments", "deployments/scale"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: [networking.k8s.io]
     resources: [ingresses, networkpolicies]
@@ -30,6 +34,8 @@ rules:
     verbs: [get, list, watch, create, update, patch, delete]
 
 ---
+# Bound strictly to the production portal ServiceAccount (staging uses its own
+# saas-portal-staging-role / saas-portal-staging-binding in k8s/07-staging.yaml).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
@@ -41,7 +47,4 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: saas-portal
-    namespace: aeisoftware     # production
-  - kind: ServiceAccount
-    name: saas-portal
-    namespace: staging          # staging
+    namespace: aeisoftware     # production only

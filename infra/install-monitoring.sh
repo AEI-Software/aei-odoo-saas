@@ -9,12 +9,12 @@
 #
 # Storage: All persistent data on ceph-rbd StorageClass
 #
-# Variables (optional):
-#   GRAFANA_PASSWORD  — Grafana admin password (default: AeiMonitor2026)
+# Variables (required):
+#   GRAFANA_PASSWORD  — Grafana admin password (set in .secrets.env)
 # =============================================================================
 set -euo pipefail
 
-GRAFANA_PASSWORD="${GRAFANA_PASSWORD:-AeiMonitor2026}"
+GRAFANA_PASSWORD="${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .secrets.env}"
 NAMESPACE="monitoring"
 
 echo "══════════════════════════════════════════════════"
@@ -143,7 +143,7 @@ echo "    PG HA cluster  → Patroni REST API (3 nodes)"
 echo ""
 echo "  Access:"
 echo "    Grafana UI     → https://grafana.aeisoftware.com"
-echo "    Grafana login  → admin / ${GRAFANA_PASSWORD}"
+echo "    Grafana login  → admin / <from GRAFANA_PASSWORD env var>"
 echo ""
 echo "  Useful commands:"
 echo "    kubectl -n monitoring get pods"

@@ -8,7 +8,8 @@
 #
 # Prerequisites:
 #   1. Secrets must be created separately (see infra/apply-manifests.sh)
-#   2. The ClusterRoleBinding must include the staging SA (see bottom)
+#   2. Dedicated staging RBAC (saas-portal-staging-role / binding) is defined at bottom.
+#      Note: physical Staging/Prod cluster separation happens in HU-24.
 # ============================================================================
 
 apiVersion: v1
@@ -71,10 +72,11 @@ data:
     data_dir = /var/lib/odoo
     workers = 4
     max_cron_threads = 1
+    db_maxconn = 16
     gevent_port = 8072
     proxy_mode = True
-    limit_time_cpu = 1200
-    limit_time_real = 2400
+    limit_time_cpu = 120
+    limit_time_real = 240
 
 ---
 # ── Deployment: Odoo staging (e-commerce + subscriptions) ───────────────────
@@ -96,14 +98,22 @@ spec:
         app: odoo-stg
     spec:
       securityContext:
+        runAsNonRoot: true
         runAsUser: 100
+        runAsGroup: 101
         fsGroup: 101
       initContainers:
         # 1. Clone addons from "main" branch
         - name: copy-addon
-          image: alpine/git
+          image: alpine/git:2.47.2
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           env:
+            - name: HOME
+              value: "/tmp"
             - name: ADDON_GIT_BRANCH
               valueFrom:
                 configMapKeyRef:
@@ -139,6 +149,10 @@ spec:
         # 2. Render config: inject secrets into odoo.conf
         - name: render-config
           image: alpine:3.19
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           command:
             - sh
             - -c
@@ -146,6 +160,7 @@ spec:
               sed -e "s|REPLACE_DB_PASSWORD|${DB_PASSWORD}|g" \
                   -e "s|REPLACE_ADMIN_PASSWD|${ADMIN_PASSWD}|g" \
                   /tmpl/odoo.conf.tmpl > /etc/odoo/odoo.conf
+              chmod 0400 /etc/odoo/odoo.conf
               echo "Staging odoo.conf rendered"
           env:
             - name: DB_PASSWORD
@@ -176,6 +191,10 @@ spec:
         - name: flush-asset-cache
           image: ghcr.io/aei-software/aei-odoo-saas/odoo:main
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           command:
             - sh
             - -c
@@ -194,10 +213,16 @@ spec:
         - name: odoo
           image: ghcr.io/aei-software/aei-odoo-saas/odoo:main
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8069
             - containerPort: 8072
           env:
+            - name: AEI_BANK_SIMULATION
+              value: "1"
             - name: SAAS_PORTAL_URL
               value: "http://portal-stg.staging.svc.cluster.local:8000"
             - name: SAAS_PORTAL_KEY
@@ -315,6 +340,92 @@ spec:
                   number: 8069
 
 ---
+# Rate-limited Ingress for public contact form submissions (/contactus/submit).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: odoo-stg-contact-ratelimit-ingress
+  namespace: staging
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-odoo-headers@kubernetescrd,kube-system-security-headers@kubernetescrd,kube-system-contact-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: staging.aeisoftware.com
+      http:
+        paths:
+          - path: /contactus/submit
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-stg-svc
+                port:
+                  number: 8069
+
+---
+# Rate-limited Ingress for authentication endpoints (/web/login, /web/session/authenticate).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: odoo-stg-auth-ratelimit-ingress
+  namespace: staging
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-odoo-headers@kubernetescrd,kube-system-security-headers@kubernetescrd,kube-system-auth-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: staging.aeisoftware.com
+      http:
+        paths:
+          - path: /web/login
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-stg-svc
+                port:
+                  number: 8069
+          - path: /web/session/authenticate
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-stg-svc
+                port:
+                  number: 8069
+
+---
+# Rate-limited Ingress for Banco Ganadero inbound QR endpoints.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: odoo-stg-qr-bank-ratelimit-ingress
+  namespace: staging
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: kube-system-odoo-headers@kubernetescrd,kube-system-security-headers@kubernetescrd,kube-system-qr-bank-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: staging.aeisoftware.com
+      http:
+        paths:
+          - path: /payment/qr_ganadero/login
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-stg-svc
+                port:
+                  number: 8069
+          - path: /payment/qr_ganadero/payments
+            pathType: Prefix
+            backend:
+              service:
+                name: odoo-stg-svc
+                port:
+                  number: 8069
+
+---
 # ── ServiceAccount for staging portal ──────────────────────────────────────
 apiVersion: v1
 kind: ServiceAccount
@@ -345,10 +456,16 @@ spec:
         app: portal-stg
     spec:
       serviceAccountName: saas-portal
+      securityContext:
+        runAsNonRoot: true
       containers:
         - name: portal
           image: ghcr.io/aei-software/aei-odoo-saas/portal:main
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8000
           env:
@@ -375,7 +492,11 @@ spec:
             - name: STORAGE_CLASS
               value: ceph-rbd              # same cluster as prod — must use ceph-rbd
             - name: URL_SCHEME
-              value: http
+              value: https
+            - name: PORTAL_NAMESPACE
+              value: staging
+            - name: PORTAL_APP_LABEL
+              value: portal-stg
             - name: GIT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -427,6 +548,7 @@ spec:
 
 ---
 # ── Ingress: Portal staging → portal-stg.aeisoftware.com ──────────────────
+# Restricts public routing to /api/v1 and /healthz (metrics/docs stay internal).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -441,8 +563,15 @@ spec:
     - host: portal-stg.aeisoftware.com
       http:
         paths:
-          - path: /
+          - path: /api/v1
             pathType: Prefix
+            backend:
+              service:
+                name: portal-stg
+                port:
+                  number: 8000
+          - path: /healthz
+            pathType: Exact
             backend:
               service:
                 name: portal-stg
@@ -450,21 +579,153 @@ spec:
                   number: 8000
 
 ---
-# ── RBAC: Allow staging portal to manage K8s resources ─────────────────────
-# Extends the existing ClusterRoleBinding to include the staging SA.
-# This REPLACES the existing binding — applies BOTH subjects.
+# ── NetworkPolicy: isolate staging from odoo-admin and aeisoftware portal ──
+# Note: on Cilium clusters, add a CiliumNetworkPolicy allowing portal-stg to
+# reach toEntities: [kube-apiserver, host] on TCP/6443 and TCP/443 (same pattern
+# as k8s/prod/07-network-policies.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: staging
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-staging-ingress
+  namespace: staging
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    # Traefik reverse proxy (kube-system or traefik) -> odoo-stg / portal-stg
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - port: 8069
+          protocol: TCP
+        - port: 8072
+          protocol: TCP
+        - port: 8000
+          protocol: TCP
+    # Intra-namespace communication between odoo-stg and portal-stg only
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 8069
+          protocol: TCP
+        - port: 8000
+          protocol: TCP
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-staging-egress
+  namespace: staging
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # DNS (CoreDNS in kube-system)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Intra-namespace communication (odoo-stg <-> portal-stg)
+    - to:
+        - podSelector: {}
+      ports:
+        - port: 8069
+          protocol: TCP
+        - port: 8000
+          protocol: TCP
+    # PostgreSQL port 5000 only (blocks access to aeisoftware portal :8000 and odoo-admin :8069)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: aeisoftware
+        - ipBlock:
+            cidr: 192.168.0.0/24
+      ports:
+        - port: 5000
+          protocol: TCP
+    # Public HTTPS (git clone, external APIs) and SMTP (Brevo) — block private/metadata CIDRs
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32
+      ports:
+        - port: 443
+          protocol: TCP
+        - port: 587
+          protocol: TCP
+
+---
+# ── RBAC: Dedicated staging portal role & binding ──────────────────────────
+# Isolated from production's saas-portal-role / saas-portal-binding (k8s/04-rbac.yaml).
+# Physical Staging/Prod cluster separation (preventing cross-namespace RBAC reach on
+# the shared cluster) is tracked in HU-24.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: saas-portal-staging-role
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, watch, create, delete]
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, configmaps, secrets, persistentvolumeclaims, limitranges, resourcequotas]
+    verbs: [get, list, watch, create, update, patch, delete]
+  # Required by portal/routers/instances.py:download_backup (connect_get_namespaced_pod_exec)
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [get, create]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list, watch, create, update, patch, delete]
+
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: saas-portal-binding
+  name: saas-portal-staging-binding
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: saas-portal-role
+  name: saas-portal-staging-role
 subjects:
   - kind: ServiceAccount
     name: saas-portal
-    namespace: aeisoftware     # production
-  - kind: ServiceAccount
-    name: saas-portal
-    namespace: staging          # staging
+    namespace: staging          # staging only

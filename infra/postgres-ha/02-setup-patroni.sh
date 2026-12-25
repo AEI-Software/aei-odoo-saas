@@ -8,6 +8,14 @@
 #   DB_PASSWORD           — Contraseña del usuario 'odoo'
 #   REPLICATOR_PASSWORD   — Contraseña del usuario 'replicator'
 #   PG_SUPERUSER_PASSWORD — Contraseña del superuser 'postgres'
+#   PATRONI_API_PASSWORD  — Contraseña de la API REST de Patroni (:8008)
+#
+# Variables opcionales:
+#   PATRONI_API_USER      — Usuario de la API REST (default: restapi)
+#   PG_ALLOWED_CIDR       — CIDR interno autorizado en pg_hba (default: 192.168.0.0/24; rechaza 0.0.0.0/0)
+#   PG_SSL_CERT           — Certificado TLS de PostgreSQL (default: /etc/postgresql/ssl/server.crt)
+#   PG_SSL_KEY            — Llave privada TLS de PostgreSQL (default: /etc/postgresql/ssl/server.key)
+#   PG_SSL_CA             — CA opcional para validación de clientes TLS (HU-24)
 #
 # El primer nodo en arrancar se convierte en Leader.
 # Los siguientes se unen como Replicas automáticamente.
@@ -25,6 +33,21 @@ echo "════════════════════════�
 : "${DB_PASSWORD:?ERROR: DB_PASSWORD no definido}"
 : "${REPLICATOR_PASSWORD:?ERROR: REPLICATOR_PASSWORD no definido}"
 : "${PG_SUPERUSER_PASSWORD:?ERROR: PG_SUPERUSER_PASSWORD no definido}"
+: "${PATRONI_API_PASSWORD:?ERROR: PATRONI_API_PASSWORD no definido}"
+
+PATRONI_API_USER="${PATRONI_API_USER:-restapi}"
+PG_ALLOWED_CIDR="${PG_ALLOWED_CIDR:-192.168.0.0/24}"
+PG_SSL_CERT="${PG_SSL_CERT:-/etc/postgresql/ssl/server.crt}"
+PG_SSL_KEY="${PG_SSL_KEY:-/etc/postgresql/ssl/server.key}"
+PG_SSL_CA_PARAM=""
+if [ -n "${PG_SSL_CA:-}" ]; then
+  PG_SSL_CA_PARAM="        ssl_ca_file: '${PG_SSL_CA}'"
+fi
+
+if [ "$PG_ALLOWED_CIDR" = "0.0.0.0/0" ] || [ "$PG_ALLOWED_CIDR" = "::/0" ]; then
+  echo "ERROR: PG_ALLOWED_CIDR no puede ser ${PG_ALLOWED_CIDR}; usa un CIDR interno específico." >&2
+  exit 1
+fi
 
 # ─── IPs del clúster ────────────────────────────────────────────────────────
 NODE1_IP="192.168.0.127"
@@ -63,8 +86,11 @@ namespace: /db/
 name: ${NODE_NAME}
 
 restapi:
-  listen: 0.0.0.0:8008
+  listen: ${NODE_IP}:8008
   connect_address: ${NODE_IP}:8008
+  authentication:
+    username: '${PATRONI_API_USER}'
+    password: '${PATRONI_API_PASSWORD}'
 
 etcd3:
   hosts:
@@ -153,6 +179,12 @@ bootstrap:
         track_io_timing: 'on'
         track_functions: 'all'
 
+        # ─── TLS (generación de certificados en HU-24) ───────────────────
+        ssl: 'on'
+        ssl_cert_file: '${PG_SSL_CERT}'
+        ssl_key_file: '${PG_SSL_KEY}'
+${PG_SSL_CA_PARAM}
+
         # ─── Locale y Timezone ───────────────────────────────────────────
         timezone: 'America/La_Paz'
         log_timezone: 'America/La_Paz'
@@ -172,10 +204,10 @@ bootstrap:
     - local   all             all                          peer
     - host    all             all         127.0.0.1/32     scram-sha-256
     - host    all             all         ::1/128          scram-sha-256
-    - host    all             all         192.168.0.0/24   scram-sha-256
-    - host    replication     replicator  192.168.0.0/24   scram-sha-256
-    # Acceso desde K3s (Fase 2) — rango amplio, se ajustará después
-    - host    all             all         0.0.0.0/0        scram-sha-256
+    - hostssl all             all         192.168.0.0/24   scram-sha-256
+    - hostssl replication     replicator  192.168.0.0/24   scram-sha-256
+    # Acceso TLS restringido al CIDR interno autorizado (nunca 0.0.0.0/0)
+    - hostssl all             all         ${PG_ALLOWED_CIDR} scram-sha-256
 
   users:
     odoo:
@@ -292,7 +324,7 @@ systemctl start patroni
 # Esperar a que Patroni arranque y PostgreSQL esté listo
 echo "→ Esperando a que Patroni arranque PostgreSQL..."
 for i in $(seq 1 60); do
-  if curl -sf http://127.0.0.1:8008/health &>/dev/null; then
+  if curl -sf "http://${NODE_IP}:8008/health" &>/dev/null; then
     echo "  Patroni healthy!"
     break
   fi
@@ -307,7 +339,7 @@ done
 # ─── Verificar estado ───────────────────────────────────────────────────────
 echo ""
 echo "→ Estado del nodo:"
-curl -s http://127.0.0.1:8008/ | python3 -m json.tool 2>/dev/null || true
+curl -s -u "${PATRONI_API_USER}:${PATRONI_API_PASSWORD}" "http://${NODE_IP}:8008/" | python3 -m json.tool 2>/dev/null || true
 
 echo ""
 echo "→ Estado del clúster:"
