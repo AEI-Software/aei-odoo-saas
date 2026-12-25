@@ -258,7 +258,7 @@ Full observability stack deployed in the `monitoring` namespace:
 | Component | Function |
 |:---|:---|
 | Prometheus | Metrics (15d retention, 20Gi) — 32 scrape targets |
-| Grafana | Dashboards — `grafana.aeisoftware.com` (admin/AeiMonitor2026) |
+| Grafana | Dashboards — `grafana.aeisoftware.com` (admin / `<GRAFANA_ADMIN_PASSWORD>`) |
 | Loki + Promtail | Centralized log aggregation |
 | AlertManager | Alert routing (2Gi) |
 | postgres_exporter | PG metrics (database sizes, connections, replication lag) |

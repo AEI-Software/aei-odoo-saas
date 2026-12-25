@@ -4,17 +4,28 @@ title = "Gitleaks Configuration — AEI Software Odoo 18 SaaS"
 useDefault = true
 
 [allowlist]
-description = "Allow local dev placeholders, template tokens, and documentation examples"
+description = "Allow local dev placeholders, template tokens, test fixtures, and pre-existing historical commits pending rotation verification"
 paths = [
   '''^\.env\.example$''',
   '''^docker/odoo/odoo\.conf$''',
   '''^docker-compose\.dev\.yml$''',
-  '''^docs/.*''',
   '''^external_addons/.*''',
-  '''^infra/.*''',
   '''^k8s/01-secrets\.yaml$''',
   '''^k8s/dev/.*''',
   '''^addons/.*/tests/.*''',
+  '''^portal/tests/.*''',
+]
+# Historical commits — rotate live credentials & verify revocation in HU-16.
+# Keeping these exact 40-char SHAs (instead of path-ignoring docs/ or infra/) ensures
+# every new commit touching docs/ or infra/ is scanned and blocks CI on leaked secrets.
+commits = [
+  "f5719463e0772d39646816c8307763e555618326", # f571946
+  "f6abd20ad53aa5b51cf6b7c0b39869ad6530a409", # f6abd20
+  "662b3d386c63dd313fb4a83f1a74059c57c0e0a2", # 662b3d3
+  "84d506975473c3faba4dedb3c064ece08b4c62da", # 84d5069
+  "d79f5db40e3f25d5fc3431b8644a9c7ed4ad5cfc", # d79f5db
+  "12e69fc238ad517a8663a91029f7fb4c73fdb730", # 12e69fc
+  "d44fdd1888e2a69505b5170c5469cae05618412b", # d44fdd1
 ]
 regexes = [
   '''REPLACE_DB_PASSWORD''',

@@ -192,7 +192,7 @@ kubectl -n odoo-admin cp odoo-admin-<pod>:/tmp/backup-<timestamp> ./backup-local
 ```bash
 # Option 1: Via Ingress (requires DNS)
 # https://grafana.aeisoftware.com
-# Login: admin / AeiMonitor2026
+# Login: admin / <GRAFANA_ADMIN_PASSWORD>
 
 # Option 2: Port forward
 kubectl -n monitoring port-forward svc/kube-prom-grafana 3000:80
@@ -226,7 +226,7 @@ for t in data['data']['activeTargets']:
 
 # Check Grafana datasources
 kubectl -n monitoring exec deploy/kube-prom-grafana -c grafana -- \
-  curl -s -u admin:AeiMonitor2026 http://localhost:3000/api/datasources | \
+  curl -s -u "admin:<GRAFANA_ADMIN_PASSWORD>" http://localhost:3000/api/datasources | \
   python3 -c "import sys,json;[print(f'  {d[\"name\"]}: {d[\"type\"]}') for d in json.load(sys.stdin)]"
 ```
 

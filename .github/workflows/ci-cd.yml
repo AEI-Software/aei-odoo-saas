@@ -55,13 +55,14 @@ jobs:
 
       - name: Install Gitleaks CLI
         run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.27.2/gitleaks_8.27.2_linux_x64.tar.gz \
+          set -euo pipefail
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.27.2/gitleaks_8.27.2_linux_x64.tar.gz \
             -o gitleaks.tar.gz
           tar xzf gitleaks.tar.gz gitleaks
           chmod +x gitleaks
 
       - name: Secret scanning (Gitleaks)
-        run: ./gitleaks detect --source . --no-git --redact -v --config .gitleaks.toml --exit-code 1
+        run: ./gitleaks detect --source . --redact -v --config .gitleaks.toml --exit-code 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -72,7 +73,7 @@ jobs:
         run: pip install bandit==1.8.3 pip-audit==2.8.0 semgrep
 
       - name: Bandit SAST (blocking on High/Medium severity)
-        run: bandit -r addons/ portal/ -c bandit.yaml -ll -ii --skip B101,B108,B311 -f json -o bandit-report.json
+        run: bandit -r addons/ portal/ -x "*/tests/*" -c bandit.yaml -ll -ii --skip B101,B108,B311 -f json -o bandit-report.json
 
       - name: Upload Bandit security report
         uses: actions/upload-artifact@v4
@@ -104,8 +105,9 @@ jobs:
       - name: Trivy IaC & Dockerfile misconfiguration scan (K8s & Docker)
         continue-on-error: true
         run: |
-          docker run --rm -v "$PWD:/work" aquasec/trivy:latest config /work \
-            --severity CRITICAL,HIGH --format table
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.58.1 config . \
+            --severity CRITICAL,HIGH \
+            --skip-dirs k8s/dev --skip-dirs external_addons --format table
 
   validate:
     name: Validate Odoo Addons, Portal & K8s Manifests

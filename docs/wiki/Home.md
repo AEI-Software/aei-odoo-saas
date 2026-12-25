@@ -57,7 +57,7 @@ Multi-node K3s platform (Ceph RBD storage) that hosts multiple Odoo 18 tenants w
 Access via `https://grafana.aeisoftware.com` or port-forward:
 ```bash
 kubectl -n monitoring port-forward svc/kube-prom-grafana 3000:80
-# → admin / AeiMonitor2026
+# → admin / <GRAFANA_ADMIN_PASSWORD> (from .secrets.env / password manager)
 ```
 
 | Component | Function |
