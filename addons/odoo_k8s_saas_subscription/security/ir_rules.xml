@@ -17,6 +17,18 @@
         <field name="perm_unlink" eval="False"/>
     </record>
 
+    <!-- Portal users can only read lines belonging to their own subscriptions. -->
+    <record id="sale_subscription_line_rule_portal" model="ir.rule">
+        <field name="name">Subscription Line: portal users see only their own</field>
+        <field name="model_id" ref="subscription_oca.model_sale_subscription_line"/>
+        <field name="domain_force">[('sale_subscription_id.partner_id', 'child_of', [user.partner_id.id])]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
     <!-- Model-level read access for portal on related models (stage and lines).
          These cannot be loaded reliably from ir.model.access.csv when the
          model external IDs belong to another module (subscription_oca), so

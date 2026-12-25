@@ -74,5 +74,19 @@
             </xpath>
         </template>
 
+        <!-- Upgrade the upstream /ticket/close form from GET to CSRF-protected POST (HU-16). -->
+        <template id="portal_helpdesk_ticket_close_post"
+                  inherit_id="helpdesk_mgmt.portal_helpdesk_ticket_page"
+                  name="Portal: CSRF-Protected POST Ticket Close">
+            <xpath expr="//div[@name='ticket_close_buttons']//form[@t-attf-action='/ticket/close']"
+                   position="attributes">
+                <attribute name="method">POST</attribute>
+            </xpath>
+            <xpath expr="//div[@name='ticket_close_buttons']//form[@t-attf-action='/ticket/close']/input[@name='ticket_id']"
+                   position="before">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            </xpath>
+        </template>
+
     </data>
 </odoo>
