@@ -26,11 +26,17 @@ commits = [
   "d79f5db40e3f25d5fc3431b8644a9c7ed4ad5cfc", # d79f5db
   "12e69fc238ad517a8663a91029f7fb4c73fdb730", # 12e69fc
   "d44fdd1888e2a69505b5170c5469cae05618412b", # d44fdd1
+  "8879dca815b368a83a8016f285985fb329f0fa64", # 8879dca (Mar 2026 k8s/06-odoo-admin.yaml DB_PASSWORD & ADMIN_PASSWD — rotate live)
+  "c9e033599c6374220bb2f316f3103fdac8db3fc4", # c9e0335 (Mar 2026 k8s/06-odoo-admin.yaml dev DB_PASSWORD)
+  "7beade4c8b67de87a63722894cc1045483ba763d", # 7beade4 (Mar 2026 k8s/06-odoo-admin.yaml DB_PASSWORD — rotate live)
+  "f138899f24219fece3daa343943bc52739ccad1c", # f138899 (Mar 2026 k8s/07-cloudflare-tunnel.yaml TUNNEL_TOKEN — rotate live)
 ]
 regexes = [
   '''REPLACE_DB_PASSWORD''',
   '''REPLACE_ADMIN_PASSWD''',
   '''CONFIGURAR_EN_ADMIN''',
   '''admin123''',
+  '''<GRAFANA_ADMIN_PASSWORD>''',
+  '''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.\.\.''',
 ]
 

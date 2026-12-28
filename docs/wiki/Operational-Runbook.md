@@ -226,7 +226,7 @@ for t in data['data']['activeTargets']:
 
 # Check Grafana datasources
 kubectl -n monitoring exec deploy/kube-prom-grafana -c grafana -- \
-  curl -s -u "admin:<GRAFANA_ADMIN_PASSWORD>" http://localhost:3000/api/datasources | \
+  curl -s -u "admin:${GRAFANA_ADMIN_PASSWORD}" http://localhost:3000/api/datasources | \
   python3 -c "import sys,json;[print(f'  {d[\"name\"]}: {d[\"type\"]}') for d in json.load(sys.stdin)]"
 ```
 
