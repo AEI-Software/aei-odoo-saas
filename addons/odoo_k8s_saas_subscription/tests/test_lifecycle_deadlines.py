@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
 """HU-15: the e-mails, the terms and the code tell the customer the same deadlines."""
 
+import secrets
+from datetime import timedelta
+
 from lxml import html
 
-from odoo.tests import TransactionCase, tagged
+from odoo import fields
+from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
 from odoo.addons.odoo_k8s_saas_subscription.models.subscription.dunning import (
     FINAL_WARNING_DAY, FIRST_REMINDER_DAY, RETENTION_DAYS, SUSPENSION_DAY,
@@ -62,3 +66,58 @@ class TestDeadlinesAreConsistent(TransactionCase):
             self.assertIn('recordatorios al día +%d y +%d' % (FIRST_REMINDER_DAY, FINAL_WARNING_DAY), terms)
             self.assertIn('suspensión del servicio al día +%d' % SUSPENSION_DAY, terms)
             self.assertIn('se conservan %d días' % RETENTION_DAYS, terms)
+
+    def test_extra_user_billing_cron_is_disabled_in_v1(self):
+        """Extra-user billing is out of v1.0 scope; its cron stays inactive while core crons stay on."""
+        extra_cron = self.env.ref('odoo_k8s_saas_subscription.ir_cron_update_extra_user_line')
+        self.assertFalse(extra_cron.active)
+        for xmlid in (
+            'odoo_k8s_saas_subscription.ir_cron_suspend_overdue_instances',
+            'odoo_k8s_saas_subscription.ir_cron_sync_closed_subscriptions',
+            'odoo_k8s_saas_subscription.ir_cron_sync_user_count',
+        ):
+            self.assertTrue(self.env.ref(xmlid).active, xmlid)
+
+
+@tagged('post_install', '-at_install', 'saas_lifecycle')
+class TestCancelModalWording(HttpCase):
+    """The portal cancel confirmation modal explains cancel-at-period-end, never immediate cutoff."""
+
+    def setUp(self):
+        """Create a portal customer with an active subscription paid into the future."""
+        super().setUp()
+        secret = secrets.token_urlsafe(12)
+        self.user = new_test_user(
+            self.env, login='cancel_modal_buyer', password=secret,
+            name='Carlos Cancelacion', groups='base.group_portal',
+        )
+        template = self.env.ref('odoo_k8s_saas_subscription.subscription_template_saas_starter')
+        stage_ip = self.env.ref('subscription_oca.subscription_stage_in_progress')
+        self.sub = self.env['sale.subscription'].sudo().create({
+            'name': 'SUB-MODAL-TEST',
+            'partner_id': self.user.partner_id.id,
+            'template_id': template.id,
+            'pricelist_id': self.env['product.pricelist'].search([], limit=1).id,
+            'date_start': fields.Date.today() - timedelta(days=5),
+            'recurring_next_date': fields.Date.today() + timedelta(days=25),
+        })
+        self.sub.write({'stage_id': stage_ip.id, 'in_progress': True})
+        self.authenticate('cancel_modal_buyer', secret)
+
+    def test_cancel_modal_explains_period_end_and_keeps_csrf(self):
+        """#cancelModal promises access until period end, states retention days and keeps CSRF."""
+        for cookie in self.opener.cookies:
+            cookie.secure = False
+        response = self.url_open(f'/my/subscriptions/{self.sub.id}')
+        self.assertEqual(response.status_code, 200)
+        tree = html.fromstring(response.content)
+        modals = tree.xpath('//div[@id="cancelModal"]//div[contains(@class, "modal-body")]')
+        self.assertTrue(modals, '#cancelModal body missing on subscription detail page')
+        text = ' '.join(modals[0].text_content().split()).lower()
+        self.assertNotIn('suspendida de inmediato', text)
+        self.assertIn('fin del período pagado', text)
+        self.assertIn(f'{RETENTION_DAYS} días', text)
+        csrf_inputs = tree.xpath(
+            '//div[@id="cancelModal"]//form[@method="POST"]//input[@name="csrf_token"]'
+        )
+        self.assertTrue(csrf_inputs, '#cancelModal POST form must keep csrf_token')
