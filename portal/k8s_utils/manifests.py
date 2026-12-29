@@ -11,6 +11,7 @@ Fase 3 — K3s HA con Ceph RBD storage y PostgreSQL HA externo:
 """
 from __future__ import annotations
 import os
+import shlex
 from typing import Any
 
 BASE_DOMAIN = os.getenv("BASE_DOMAIN", "aeisoftware.com")
@@ -41,23 +42,37 @@ TENANT_DEFAULT_LANG = os.getenv("TENANT_DEFAULT_LANG", "es_BO")
 # admin addon can log it in the saas.instance chatter. If empty, the support user
 # is simply not created — provisioning still succeeds.
 SUPPORT_USER_LOGIN = os.getenv("SUPPORT_USER_LOGIN", "soporte@aeisoftware.com")
+PORTAL_NAMESPACE = os.getenv("PORTAL_NAMESPACE", "aeisoftware")
+PORTAL_APP_LABEL = os.getenv("PORTAL_APP_LABEL", "portal")
+BACKUP_NAMESPACE = os.getenv("BACKUP_NAMESPACE", "backup-system")
+BACKUP_SERVICE_ACCOUNT = os.getenv("BACKUP_SERVICE_ACCOUNT", "backup-runner")
 
 # ── Per-plan compute resources ───────────────────────────────────────────────
-# Each plan tier gets different Odoo workers, CPU, and RAM limits.
-# These values are injected into the ConfigMap (odoo.conf) and Deployment.
+# Each plan tier gets different Odoo workers, DB/memory/time limits, CPU, and RAM.
+# These values are injected into the odoo-conf Secret (odoo.conf), PostgreSQL role/DB
+# CONNECTION LIMIT, and Deployment resource requests/limits.
 PLAN_RESOURCES = {
     "starter": {
         "workers": 2, "cron_threads": 1,
+        "db_maxconn": 8, "pg_conn_limit": 16,
+        "limit_memory_soft": 536870912, "limit_memory_hard": 786432000,
+        "limit_time_cpu": 120, "limit_time_real": 240,
         "cpu_req": "100m", "cpu_lim": "500m",
         "mem_req": "512Mi", "mem_lim": "1Gi",
     },
     "pro": {
         "workers": 4, "cron_threads": 1,
+        "db_maxconn": 12, "pg_conn_limit": 32,
+        "limit_memory_soft": 805306368, "limit_memory_hard": 1073741824,
+        "limit_time_cpu": 120, "limit_time_real": 240,
         "cpu_req": "250m", "cpu_lim": "1",
         "mem_req": "1Gi", "mem_lim": "2Gi",
     },
     "enterprise": {
         "workers": 8, "cron_threads": 1,
+        "db_maxconn": 16, "pg_conn_limit": 48,
+        "limit_memory_soft": 1073741824, "limit_memory_hard": 1610612736,
+        "limit_time_cpu": 180, "limit_time_real": 360,
         "cpu_req": "500m", "cpu_lim": "2",
         "mem_req": "2Gi", "mem_lim": "4Gi",
     },
@@ -137,8 +152,8 @@ def git_secret_manifest(tenant_id: str, git_token: str) -> dict[str, Any]:
     }
 
 
-def configmap_manifest(tenant_id: str, db_password: str, admin_password: str, addons_repos: list = None, plan: str = "starter") -> dict[str, Any]:
-    """Odoo config file per tenant — passwords are embedded at provision time."""
+def odoo_conf_secret_manifest(tenant_id: str, db_password: str, admin_password: str, addons_repos: list = None, plan: str = "starter") -> dict[str, Any]:
+    """Store per-tenant odoo.conf and addons.json in a Secret instead of a ConfigMap."""
     db_name = _dbname(tenant_id)
     addons_repos = addons_repos or []
     import json
@@ -146,14 +161,8 @@ def configmap_manifest(tenant_id: str, db_password: str, admin_password: str, ad
 
     res = PLAN_RESOURCES.get(plan, PLAN_RESOURCES["starter"])
 
-    # /mnt/extra-addons is always included: the clone-addons init container
-    # (see deployment_manifest) guarantees it's never an empty/invalid addons
-    # dir — it drops a placeholder module (installable: False) when no repos
-    # are configured. This must stay unconditional so that addon repos added
-    # LATER via the "Sync Addons to Instance" button (PATCH /config, which
-    # only ever touches addons.json, never re-renders odoo.conf) actually
-    # take effect — otherwise Odoo never sees the cloned modules at all
-    # regardless of "Update Apps List". See DEPLOY.md incident 2026-07-10.
+    # /mnt/extra-addons is always included so addon repos added later via
+    # PATCH /config are discovered without rewriting odoo.conf.
     conf = f"""[options]
 db_host = {POSTGRES_HOST}
 db_port = {POSTGRES_PORT}
@@ -167,20 +176,26 @@ addons_path = /usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons
 data_dir = /var/lib/odoo
 workers = {res["workers"]}
 max_cron_threads = {res["cron_threads"]}
+db_maxconn = {res["db_maxconn"]}
+limit_memory_soft = {res["limit_memory_soft"]}
+limit_memory_hard = {res["limit_memory_hard"]}
+limit_time_cpu = {res["limit_time_cpu"]}
+limit_time_real = {res["limit_time_real"]}
 gevent_port = 8072
 proxy_mode = True
 without_demo = True
 """
     return {
         "apiVersion": "v1",
-        "kind": "ConfigMap",
+        "kind": "Secret",
         "metadata": {
             "name": "odoo-conf",
             "namespace": _ns(tenant_id),
         },
-        "data": {
+        "type": "Opaque",
+        "stringData": {
             "odoo.conf": conf,
-            "addons.json": addons_json_str
+            "addons.json": addons_json_str,
         },
     }
 
@@ -192,6 +207,82 @@ def deployment_manifest(tenant_id: str, odoo_version: str = "18.0", custom_image
     active_image = custom_image if custom_image else f"odoo:{odoo_version}"
     res = PLAN_RESOURCES.get(plan, PLAN_RESOURCES["starter"])
     init_modules = f"base,{install_modules}" if install_modules else "base"
+    q_init_modules = shlex.quote(init_modules)
+    q_pg_host = shlex.quote(POSTGRES_HOST)
+    q_pg_port = shlex.quote(str(POSTGRES_PORT))
+    q_pg_user = shlex.quote(pg_user)
+    q_db_name = shlex.quote(db_name)
+    q_lang = shlex.quote(TENANT_DEFAULT_LANG)
+    _container_security_context = {
+        "allowPrivilegeEscalation": False,
+        "capabilities": {"drop": ["ALL"]},
+    }
+    _clone_script = (
+        "set -eu\n"
+        "ASKPASS_FILE=/tmp/git-askpass.sh\n"
+        "trap 'rm -f \"$ASKPASS_FILE\"' EXIT\n"
+        "if [ -n \"${GIT_TOKEN:-}\" ]; then\n"
+        "  cat > \"$ASKPASS_FILE\" <<'EOF'\n"
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  *Username*) printf '%s\\n' 'x-access-token' ;;\n"
+        "  *Password*) printf '%s\\n' \"$GIT_TOKEN\" ;;\n"
+        "  *) printf '\\n' ;;\n"
+        "esac\n"
+        "EOF\n"
+        "  chmod 700 \"$ASKPASS_FILE\"\n"
+        "fi\n"
+        "mkdir -p /mnt/extra-addons/.repos /mnt/extra-addons\n"
+        "if [ -f /etc/odoo/addons.json ]; then\n"
+        "  tr -d '\\r\\n' < /etc/odoo/addons.json | awk '{gsub(/},[[:space:]]*{/, \"\\n\"); print}' | while IFS= read -r entry || [ -n \"$entry\" ]; do\n"
+        "    url=$(printf '%s' \"$entry\" | sed -n 's/.*\"url\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n"
+        "    branch=$(printf '%s' \"$entry\" | sed -n 's/.*\"branch\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n"
+        "    [ -n \"$url\" ] || continue\n"
+        "    case \"$url\" in\n"
+        "      https://github.com/AEI-Software/*) ;;\n"
+        "      *) echo 'Skipping disallowed repository URL'; continue ;;\n"
+        "    esac\n"
+        "    case \"$url\" in *..*|*@*) echo 'Skipping invalid repository URL'; continue ;; esac\n"
+        "    repo_name=$(basename \"${url%/}\" .git)\n"
+        "    temp_dest=\"/mnt/extra-addons/.repos/$repo_name\"\n"
+        "    if [ ! -d \"$temp_dest\" ]; then\n"
+        "      echo \"Cloning $repo_name...\"\n"
+        "      if [ -n \"${GIT_TOKEN:-}\" ]; then\n"
+        "        if [ -n \"$branch\" ]; then\n"
+        "          GIT_ASKPASS=\"$ASKPASS_FILE\" GIT_TERMINAL_PROMPT=0 git clone --depth=1 -b \"$branch\" -- \"$url\" \"$temp_dest\"\n"
+        "        else\n"
+        "          GIT_ASKPASS=\"$ASKPASS_FILE\" GIT_TERMINAL_PROMPT=0 git clone --depth=1 -- \"$url\" \"$temp_dest\"\n"
+        "        fi\n"
+        "      else\n"
+        "        if [ -n \"$branch\" ]; then\n"
+        "          GIT_TERMINAL_PROMPT=0 git clone --depth=1 -b \"$branch\" -- \"$url\" \"$temp_dest\"\n"
+        "        else\n"
+        "          GIT_TERMINAL_PROMPT=0 git clone --depth=1 -- \"$url\" \"$temp_dest\"\n"
+        "        fi\n"
+        "      fi\n"
+        "    fi\n"
+        "    if [ -f \"$temp_dest/__manifest__.py\" ] || [ -f \"$temp_dest/__openerp__.py\" ]; then\n"
+        "      [ -e \"/mnt/extra-addons/$repo_name\" ] || ln -s \"$temp_dest\" \"/mnt/extra-addons/$repo_name\"\n"
+        "    else\n"
+        "      for root_dir in \"$temp_dest\" \"$temp_dest/addons\"; do\n"
+        "        [ -d \"$root_dir\" ] || continue\n"
+        "        for item_path in \"$root_dir\"/*; do\n"
+        "          [ -d \"$item_path\" ] || continue\n"
+        "          if [ -f \"$item_path/__manifest__.py\" ] || [ -f \"$item_path/__openerp__.py\" ]; then\n"
+        "            item_name=$(basename \"$item_path\")\n"
+        "            [ -e \"/mnt/extra-addons/$item_name\" ] || ln -s \"$item_path\" \"/mnt/extra-addons/$item_name\"\n"
+        "          fi\n"
+        "        done\n"
+        "      done\n"
+        "    fi\n"
+        "  done\n"
+        "fi\n"
+        "if [ -z \"$(ls /mnt/extra-addons 2>/dev/null)\" ]; then\n"
+        "  mkdir -p /mnt/extra-addons/_placeholder\n"
+        "  touch /mnt/extra-addons/_placeholder/__init__.py\n"
+        "  printf \"{'name': 'Extra Addons Placeholder', 'version': '1.0', 'installable': False}\\n\" > /mnt/extra-addons/_placeholder/__manifest__.py\n"
+        "fi\n"
+    )
     # Shared volume mounts and env used by both init and main containers
     _vol_mounts = [
         {"name": "odoo-conf", "mountPath": "/etc/odoo"},
@@ -240,75 +331,14 @@ def deployment_manifest(tenant_id: str, odoo_version: str = "18.0", custom_image
             "template": {
                 "metadata": {"labels": {"app": "odoo", "tenant": tenant_id}},
                 "spec": {
+                    "automountServiceAccountToken": False,
                     "initContainers": [
-                        # 1. Clone custom addons from git repos listed in addons.json
+                        # 1. Clone custom addons from allowlisted AEI-Software repos without root.
                         {
                             "name": "clone-addons",
-                            "image": "python:3.10-alpine",
+                            "image": "alpine/git:2.47.2",
                             "command": ["/bin/sh", "-c"],
-                            "args": [
-                                "apk add --no-cache git && python3 -c '\n"
-                                "import json, os, subprocess\n"
-                                "git_token = os.environ.get(\"GIT_TOKEN\", \"\")\n"
-                                "try:\n"
-                                "    with open(\"/etc/odoo/addons.json\") as f:\n"
-                                "        addons = json.load(f)\n"
-                                "except Exception:\n"
-                                "    addons = []\n"
-                                "os.makedirs(\"/mnt/extra-addons/.repos\", exist_ok=True)\n"
-                                "os.makedirs(\"/mnt/extra-addons\", exist_ok=True)\n"
-                                "for repo in addons:\n"
-                                "    url = repo.get(\"url\")\n"
-                                "    branch = repo.get(\"branch\", \"\")\n"
-                                "    if not url: continue\n"
-                                "    if git_token and url.startswith(\"https://github.com/\"):\n"
-                                "        url = url.replace(\"https://\", f\"https://{git_token}@\", 1)\n"
-                                "    repo_name = url.rstrip(\"/\").rsplit(\"/\", 1)[-1]\n"
-                                "    if repo_name.endswith(\".git\"): repo_name = repo_name[:-4]\n"
-                                "    temp_dest = f\"/mnt/extra-addons/.repos/{repo_name}\"\n"
-                                "    cmd = [\"git\", \"clone\", \"--depth=1\"]\n"
-                                "    if branch:\n"
-                                "        cmd.extend([\"-b\", branch])\n"
-                                "    cmd.extend([url, temp_dest])\n"
-                                "    print(f\"Cloning {url} into {temp_dest}...\")\n"
-                                "    if not os.path.exists(temp_dest):\n"
-                                "        subprocess.run(cmd, check=True)\n"
-                                "    is_single = False\n"
-                                "    for filename in [\"__manifest__.py\", \"__openerp__.py\"]:\n"
-                                "        if os.path.exists(os.path.join(temp_dest, filename)):\n"
-                                "            is_single = True\n"
-                                "            break\n"
-                                "    if is_single:\n"
-                                "        dest = f\"/mnt/extra-addons/{repo_name}\"\n"
-                                "        if not os.path.exists(dest):\n"
-                                "            os.symlink(temp_dest, dest)\n"
-                                "    else:\n"
-                                "        search_roots = [temp_dest]\n"
-                                "        addons_sub = os.path.join(temp_dest, \"addons\")\n"
-                                "        if os.path.isdir(addons_sub):\n"
-                                "            search_roots.append(addons_sub)\n"
-                                "        for root_dir in search_roots:\n"
-                                "            for item in os.listdir(root_dir):\n"
-                                "                item_path = os.path.join(root_dir, item)\n"
-                                "                if os.path.isdir(item_path):\n"
-                                "                    is_sub = False\n"
-                                "                    for filename in [\"__manifest__.py\", \"__openerp__.py\"]:\n"
-                                "                        if os.path.exists(os.path.join(item_path, filename)):\n"
-                                "                            is_sub = True\n"
-                                "                            break\n"
-                                "                    if is_sub:\n"
-                                "                        dest = f\"/mnt/extra-addons/{item}\"\n"
-                                "                        if not os.path.exists(dest):\n"
-                                "                            os.symlink(item_path, dest)\n"
-                                "' && "
-                                "if [ -z \"$(ls -A /mnt/extra-addons 2>/dev/null)\" ]; then "
-                                "  mkdir -p /mnt/extra-addons/_placeholder && "
-                                "  touch /mnt/extra-addons/_placeholder/__init__.py && "
-                                "  printf \"{'name': 'Extra Addons Placeholder', 'version': '1.0', 'installable': False}\\n\" "
-                                "    > /mnt/extra-addons/_placeholder/__manifest__.py; "
-                                "fi && "
-                                "chown -R 101:101 /mnt/extra-addons"
-                            ],
+                            "args": [_clone_script],
                             "env": [
                                 {
                                     "name": "GIT_TOKEN",
@@ -323,106 +353,80 @@ def deployment_manifest(tenant_id: str, odoo_version: str = "18.0", custom_image
                             ],
                             "volumeMounts": _vol_mounts,
                             "securityContext": {
-                                "runAsUser": 0,
-                                "runAsNonRoot": False,
+                                "runAsNonRoot": True,
+                                "runAsUser": 101,
+                                "allowPrivilegeEscalation": False,
+                                "capabilities": {"drop": ["ALL"]},
                             },
                         },
                         # 2. Wait for PostgreSQL HA to be reachable before attempting DB init.
-                        #    Prevents CrashLoopBackOff caused by DNS timeout on early pod startup.
                         {
                             "name": "wait-for-postgres",
                             "image": "busybox:1.36",
                             "command": ["/bin/sh", "-c"],
                             "args": [
-                                f"echo 'Waiting for PostgreSQL HA at {POSTGRES_HOST}:{POSTGRES_PORT}...'; "
-                                f"until nc -z {POSTGRES_HOST} {POSTGRES_PORT}; do "
+                                f"echo 'Waiting for PostgreSQL HA at {q_pg_host}:{q_pg_port}...'; "
+                                f"until nc -z {q_pg_host} {q_pg_port}; do "
                                 "  echo 'PostgreSQL not ready, retrying in 3s...'; sleep 3; "
                                 "done; "
                                 "echo 'PostgreSQL is ready.'"
                             ],
+                            "securityContext": _container_security_context,
                         },
-                        # 3. Bootstrap DB schema on first start; skip if DB already exists
-                        #    (idempotent — safe on CrashLoopBackOff restarts, avoids 45-120s
-                        #    re-init overhead that was causing 58-60 restart cycles).
+                        # 3. Bootstrap DB schema on first start; skip if DB already exists.
                         {
                             "name": "odoo-init",
                             "image": active_image,
                             "imagePullPolicy": "Always",
                             "command": ["/bin/sh", "-c"],
                             "args": [
-                                # Check if Odoo schema exists (not just the DB) by looking for
-                                # ir_module_module. A freshly created empty DB would pass the
-                                # old "SELECT FROM pg_database" check but still need --init=base.
-                                f"DB_INIT=$(PGPASSWORD=$DB_PASSWORD psql "
-                                f"-h {POSTGRES_HOST} -p {POSTGRES_PORT} "
-                                f"-U {pg_user} -d {db_name} -tAc "
-                                "\"SELECT 1 FROM information_schema.tables "
-                                "WHERE table_schema='public' AND table_name='ir_module_module'\" "
-                                f"2>/dev/null || true); "
-                                "if [ \"$DB_INIT\" = \"1\" ]; then "
-                                f"  echo 'DB {db_name} already has Odoo schema, skipping --init={init_modules}'; "
-                                "else "
-                                "  echo 'Initializing Odoo schema for the first time...'; "
-                                f"  odoo --config=/etc/odoo/odoo.conf --init={init_modules} "
-                                f"    --load-language={TENANT_DEFAULT_LANG} --stop-after-init && "
-                                # First-boot bootstrap: set admin password, default language
-                                # (TENANT_LANG for existing + future users/partners) and create
-                                # the per-instance support user (skipped if SUPPORT_PASSWORD is
-                                # empty). Heredoc is quoted ('PYEOF') so the shell does NOT
-                                # expand anything — the script reads env vars via os.environ,
-                                # which is also safe for passwords with special characters.
-                                "  cat > /tmp/first_boot.py <<'PYEOF'\n"
-                                "import os\n"
-                                "lang = os.environ.get('TENANT_LANG') or 'es_BO'\n"
-                                "env['res.lang']._activate_lang(lang)\n"
-                                "env['res.users'].with_context(active_test=False).search([]).write({'lang': lang})\n"
-                                "env['res.partner'].with_context(active_test=False).search([]).write({'lang': lang})\n"
-                                "env['ir.default'].set('res.partner', 'lang', lang)\n"
-                                "env.ref('base.user_admin').write({'password': os.environ['APP_ADMIN_PASSWORD']})\n"
-                                "support_pwd = os.environ.get('SUPPORT_PASSWORD')\n"
-                                "support_login = os.environ.get('SUPPORT_LOGIN') or 'soporte@aeisoftware.com'\n"
-                                "if support_pwd and not env['res.users'].with_context(active_test=False).search([('login', '=', support_login)]):\n"
-                                "    env['res.users'].create({\n"
-                                "        'name': 'Soporte AEI',\n"
-                                "        'login': support_login,\n"
-                                "        'email': support_login,\n"
-                                "        'password': support_pwd,\n"
-                                "        'lang': lang,\n"
-                                "        'groups_id': [(6, 0, [env.ref('base.group_user').id, env.ref('base.group_system').id])],\n"
-                                "    })\n"
-                                "    print('first-boot: support user created')\n"
-                                "env.cr.commit()\n"
-                                "print('first-boot: lang=%s applied' % lang)\n"
-                                "PYEOF\n"
-                                "  odoo shell --config=/etc/odoo/odoo.conf --no-http < /tmp/first_boot.py; "
-                                "fi; "
-                                # Flush cached asset bundles on every start (not just first boot).
-                                # With imagePullPolicy=Always the running Odoo build can legitimately
-                                # change between restarts; stale ir.attachment rows compiled by a
-                                # different build can register core Owl templates (e.g. mail.Thread)
-                                # with mismatched content and break "loadBundle" bundles like
-                                # portal.assets_chatter (Missing template errors). Assets recompile
-                                # automatically on next request, so this is always safe.
-                                f"PGPASSWORD=$DB_PASSWORD psql -h {POSTGRES_HOST} -p {POSTGRES_PORT} "
-                                f"-U {pg_user} -d {db_name} "
-                                "-c \"DELETE FROM ir_attachment WHERE url LIKE '/web/assets/%'\" "
-                                "2>/dev/null || echo 'flush-asset-cache: skipped (DB not ready yet)'; "
-                                # Refresh the addon module list on every start (not just first
-                                # boot). Needed for "Sync Addons to Instance" (routers/instances.py
-                                # patch_instance_config): repos get cloned into /mnt/extra-addons
-                                # and the pod restarts, but Odoo never auto-discovers new module
-                                # folders on disk — normally someone has to enable developer mode
-                                # and click "Update Apps List" by hand. update_list() only
-                                # registers/refreshes ir.module.module rows; it does NOT install
-                                # anything (a repo can carry many modules — installing the right
-                                # one is a deliberate follow-up action, not automatic). See
-                                # DEPLOY.md incident 2026-07-10.
-                                "echo \"env['ir.module.module'].update_list(); env.cr.commit()\" "
-                                "| odoo shell --config=/etc/odoo/odoo.conf --no-http "
-                                "|| echo 'update-apps-list: skipped (DB not ready yet)'"
+                                "".join([
+                                    f"DB_INIT=$(PGPASSWORD=$DB_PASSWORD psql -h {q_pg_host} -p {q_pg_port} -U {q_pg_user} -d {q_db_name} -tAc ",
+                                    "\"SELECT 1 FROM information_schema.tables "
+                                    "WHERE table_schema='public' AND table_name='ir_module_module'\" ",
+                                    "2>/dev/null || true); ",
+                                    "if [ \"$DB_INIT\" = \"1\" ]; then ",
+                                    "  echo 'DB already has Odoo schema, skipping init'; ",
+                                    "else ",
+                                    "  echo 'Initializing Odoo schema for the first time...'; ",
+                                    f"  odoo --config=/etc/odoo/odoo.conf --init={q_init_modules} ",
+                                    f"    --load-language={q_lang} --stop-after-init && ",
+                                    "  cat > /tmp/first_boot.py <<'PYEOF'\n"
+                                    "import os\n"
+                                    "lang = os.environ.get('TENANT_LANG') or 'es_BO'\n"
+                                    "env['res.lang']._activate_lang(lang)\n"
+                                    "env['res.users'].with_context(active_test=False).search([]).write({'lang': lang})\n"
+                                    "env['res.partner'].with_context(active_test=False).search([]).write({'lang': lang})\n"
+                                    "env['ir.default'].set('res.partner', 'lang', lang)\n"
+                                    "env.ref('base.user_admin').write({'password': os.environ['APP_ADMIN_PASSWORD']})\n"
+                                    "support_pwd = os.environ.get('SUPPORT_PASSWORD')\n"
+                                    "support_login = os.environ.get('SUPPORT_LOGIN') or 'soporte@aeisoftware.com'\n"
+                                    "if support_pwd and not env['res.users'].with_context(active_test=False).search([('login', '=', support_login)]):\n"
+                                    "    env['res.users'].create({\n"
+                                    "        'name': 'Soporte AEI',\n"
+                                    "        'login': support_login,\n"
+                                    "        'email': support_login,\n"
+                                    "        'password': support_pwd,\n"
+                                    "        'lang': lang,\n"
+                                    "        'groups_id': [(6, 0, [env.ref('base.group_user').id, env.ref('base.group_system').id])],\n"
+                                    "    })\n"
+                                    "    print('first-boot: support user created')\n"
+                                    "env.cr.commit()\n"
+                                    "print('first-boot: lang=%s applied' % lang)\n"
+                                    "PYEOF\n"
+                                    "  odoo shell --config=/etc/odoo/odoo.conf --no-http < /tmp/first_boot.py; "
+                                    "fi; ",
+                                    f"PGPASSWORD=$DB_PASSWORD psql -h {q_pg_host} -p {q_pg_port} -U {q_pg_user} -d {q_db_name} ",
+                                    "-c \"DELETE FROM ir_attachment WHERE url LIKE '/web/assets/%'\" "
+                                    "2>/dev/null || echo 'flush-asset-cache: skipped (DB not ready yet)'; "
+                                    "echo \"env['ir.module.module'].update_list(); env.cr.commit()\" "
+                                    "| odoo shell --config=/etc/odoo/odoo.conf --no-http "
+                                    "|| echo 'update-apps-list: skipped (DB not ready yet)'",
+                                ])
                             ],
                             "env": _init_env,
                             "volumeMounts": _vol_mounts,
+                            "securityContext": _container_security_context,
                         },
                     ],
                     "affinity": {
@@ -484,10 +488,11 @@ def deployment_manifest(tenant_id: str, odoo_version: str = "18.0", custom_image
                                 "requests": {"cpu": res["cpu_req"], "memory": res["mem_req"]},
                                 "limits":   {"cpu": res["cpu_lim"], "memory": res["mem_lim"]},
                             },
+                            "securityContext": _container_security_context,
                         }
                     ],
                     "volumes": [
-                        {"name": "odoo-conf", "configMap": {"name": "odoo-conf"}},
+                        {"name": "odoo-conf", "secret": {"secretName": "odoo-conf", "defaultMode": 0o440}},
                         {"name": "odoo-data", "persistentVolumeClaim": {"claimName": "odoo-data"}},
                         {"name": "odoo-extra-addons", "emptyDir": {}},
                     ],
@@ -508,14 +513,25 @@ def network_policy_manifest(tenant_id: str) -> dict[str, Any]:
             "podSelector": {},
             "policyTypes": ["Ingress", "Egress"],
             "ingress": [
-                {   # Allow Ingress Controller (Traefik)
-                    "from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}}}],
+                {   # Allow Ingress Controller (Traefik pods matching app.kubernetes.io/name=traefik)
+                    "from": [
+                        {
+                            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
+                            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "traefik"}},
+                        },
+                        {
+                            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}},
+                            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "traefik"}},
+                        },
+                    ],
                     "ports": [{"protocol": "TCP", "port": 8069}, {"protocol": "TCP", "port": 8072}]
                 },
-                {   # Allow Portal FastAPI → backup endpoint (prod: aeisoftware, staging: staging)
+                {   # Allow only this environment's Portal pod to reach port 8069
                     "from": [
-                        {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "aeisoftware"}}},
-                        {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "staging"}}},
+                        {
+                            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": PORTAL_NAMESPACE}},
+                            "podSelector": {"matchLabels": {"app": PORTAL_APP_LABEL}},
+                        }
                     ],
                     "ports": [{"protocol": "TCP", "port": 8069}]
                 }
@@ -538,8 +554,18 @@ def network_policy_manifest(tenant_id: str) -> dict[str, Any]:
                     "to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}}, "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
                     "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]
                 },
-                {   # GitHub addons HTTPS
-                    "to": [{"ipBlock": {"cidr": "0.0.0.0/0"}}],
+                {   # GitHub addons HTTPS (exclude RFC1918 private networks and metadata)
+                    "to": [{
+                        "ipBlock": {
+                            "cidr": "0.0.0.0/0",
+                            "except": [
+                                "10.0.0.0/8",
+                                "172.16.0.0/12",
+                                "192.168.0.0/16",
+                                "169.254.169.254/32",
+                            ],
+                        }
+                    }],
                     "ports": [{"protocol": "TCP", "port": 443}]
                 }
             ]
@@ -697,6 +723,57 @@ def pdb_manifest(tenant_id: str) -> dict[str, Any]:
     }
 
 
+def backup_rbac_manifests(tenant_id: str) -> list[dict[str, Any]]:
+    """Return least-privilege Role and RoleBinding for filestore backups in one tenant namespace."""
+    ns = _ns(tenant_id)
+    role = {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "Role",
+        "metadata": {
+            "name": "backup-filestore-runner",
+            "namespace": ns,
+        },
+        "rules": [
+            {
+                "apiGroups": [""],
+                "resources": ["pods"],
+                "verbs": ["get", "list", "create", "delete"],
+            },
+            {
+                "apiGroups": [""],
+                "resources": ["pods/exec"],
+                "verbs": ["create"],
+            },
+            {
+                "apiGroups": [""],
+                "resources": ["persistentvolumeclaims"],
+                "verbs": ["get"],
+            },
+        ],
+    }
+    role_binding = {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "metadata": {
+            "name": "backup-filestore-runner",
+            "namespace": ns,
+        },
+        "subjects": [
+            {
+                "kind": "ServiceAccount",
+                "name": BACKUP_SERVICE_ACCOUNT,
+                "namespace": BACKUP_NAMESPACE,
+            }
+        ],
+        "roleRef": {
+            "apiGroup": "rbac.authorization.k8s.io",
+            "kind": "Role",
+            "name": "backup-filestore-runner",
+        },
+    }
+    return [role, role_binding]
+
+
 def all_manifests(
     tenant_id: str,
     db_password: str,
@@ -717,9 +794,10 @@ def all_manifests(
         limitrange_manifest(tenant_id),
         resourcequota_manifest(tenant_id, plan=plan),
         network_policy_manifest(tenant_id),
+        *backup_rbac_manifests(tenant_id),
         pvc_manifest(tenant_id, storage_gi),
         secret_manifest(tenant_id, db_password, admin_password, app_admin_password, support_password),
-        configmap_manifest(tenant_id, db_password, admin_password, addons_repos, plan=plan),
+        odoo_conf_secret_manifest(tenant_id, db_password, admin_password, addons_repos, plan=plan),
     ]
     if git_token:
         manifests.append(git_secret_manifest(tenant_id, git_token))

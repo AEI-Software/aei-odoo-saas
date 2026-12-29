@@ -12,6 +12,7 @@
 #   7000 — Dashboard de estadísticas
 #
 # Variables de entorno requeridas:
+#   NODE_IP                — IP interna del nodo (para bind privado de :7000)
 #   HAPROXY_STATS_PASSWORD — Password para el dashboard de stats
 # =============================================================================
 set -euo pipefail
@@ -20,6 +21,7 @@ echo "════════════════════════�
 echo "  04-setup-haproxy.sh — Configurando HAProxy"
 echo "══════════════════════════════════════════════════"
 
+: "${NODE_IP:?ERROR: NODE_IP no definido}"
 : "${HAPROXY_STATS_PASSWORD:?ERROR: HAPROXY_STATS_PASSWORD no definido}"
 
 # ─── IPs del clúster ────────────────────────────────────────────────────────
@@ -104,12 +106,12 @@ listen pgbouncer_rw
     server pg-node3 ${NODE3_IP}:6432 check port 8008
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Stats Dashboard
-# Acceso: http://<any-node-ip>:7000/
+# Stats Dashboard (interfaz privada únicamente, solo lectura)
+# Acceso: http://<NODE_IP>:7000/
 # Auth: admin / <HAPROXY_STATS_PASSWORD>
 # ─────────────────────────────────────────────────────────────────────────────
 listen stats
-    bind *:7000
+    bind ${NODE_IP}:7000
     mode http
     stats enable
     stats uri /
@@ -117,8 +119,10 @@ listen stats
     stats show-legends
     stats show-node
     stats auth admin:${HAPROXY_STATS_PASSWORD}
-    stats admin if TRUE
 EOF
+
+chown root:haproxy /etc/haproxy/haproxy.cfg
+chmod 640 /etc/haproxy/haproxy.cfg
 
 # ─── Crear directorio para socket ────────────────────────────────────────────
 mkdir -p /run/haproxy
@@ -168,6 +172,6 @@ echo "    5001 — Replicas PostgreSQL (RO)"
 echo "    5002 — Primary PgBouncer (RW pooled)"
 echo "    7000 — Stats Dashboard"
 echo ""
-echo "  Stats: http://$(hostname -I | awk '{print $1}'):7000/"
+echo "  Stats: http://${NODE_IP}:7000/"
 echo "  Auth:  admin / ****"
 echo "══════════════════════════════════════════════════"

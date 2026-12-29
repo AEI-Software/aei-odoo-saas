@@ -15,7 +15,6 @@ touches a module, read that file first and obey its boundaries.
 | Tenant model, K8s sync, provisioning UI | `addons/odoo_k8s_saas/AGENTS.md` |
 | Subscription lifecycle, checkout, customer portal | `addons/odoo_k8s_saas_subscription/AGENTS.md` |
 | Support hours, helpdesk tickets | `addons/odoo_k8s_saas_support/AGENTS.md` |
-| QR payment (Banco Mercantil) | `addons/payment_qr_mercantil/AGENTS.md` |
 | QR payment (Banco Ganadero v1.17.4) | `addons/payment_qr_ganadero/AGENTS.md` |
 | Cookie / auth hardening | `addons/saas_security_hardening/AGENTS.md` |
 | Landing page, plans, public website | `addons/aei_website/AGENTS.md` |
@@ -24,6 +23,11 @@ touches a module, read that file first and obey its boundaries.
 A change spanning several modules is split per module. Respect dependency
 direction: `aei_website` → `odoo_k8s_saas_subscription` → `odoo_k8s_saas`.
 A lower module never imports from a higher one.
+
+## Model routing (owner preference)
+
+- **Main orchestrator, planning, architecture and reviews:** `Gemini Neon (XHigh)` (or `Orchestrator (Neon)` in the chat model selector).
+- **Delegated execution subtasks (`invoke_subagent`, `/teamwork`, `/swarm`):** use `Gemini Helium (XHigh)` by default for fast implementation, research, test execution and parallel module work, unless the user requests another model or the subtask requires deep architectural planning (`Gemini Neon (XHigh)`).
 
 ## Workflow for every non-trivial task
 
@@ -97,7 +101,7 @@ Every agent, the orchestrator and each module sub-agent, uses Engram project
 - **Do not save:** routine edits, code that is already in git, anything that is easy to
   re-read from the repo. **Never save secrets**: passwords, API keys, tokens,
   `admin_passwd`, bank credentials.
-- **Topic key:** `<area>/<module>-<topic>`, for example `payments/payment_qr_mercantil-webhook-idempotency`.
+- **Topic key:** `<area>/<module>-<topic>`, for example `payments/payment_qr_ganadero-webhook-idempotency`.
   The same topic updates the same note (upsert) instead of creating duplicates.
 - **Content format:** What, Why, Where (relative paths), Learned.
 - **When:** save before writing the final answer, never as the last step of a turn.

@@ -39,6 +39,7 @@ class PaymentProviderGanaderoFields(models.Model):
     )
     qr_ganadero_api_key = fields.Char(
         string='API Key (Ganadero)',
+        groups='base.group_system',
         help='Clave de seguridad asignada a la empresa por el Banco Ganadero.',
     )
     qr_ganadero_api_key_header = fields.Char(
@@ -48,10 +49,12 @@ class PaymentProviderGanaderoFields(models.Model):
     )
     qr_ganadero_username = fields.Char(
         string='Usuario API (Ganadero)',
+        groups='base.group_system',
         help='Código de cliente con rol cobrador de la empresa.',
     )
     qr_ganadero_password = fields.Char(
         string='Contraseña API (Ganadero)',
+        groups='base.group_system',
         help='Clave del cliente con rol cobrador de la empresa.',
     )
     qr_ganadero_account_ref = fields.Char(
@@ -68,27 +71,32 @@ class PaymentProviderGanaderoFields(models.Model):
     qr_ganadero_token_cache = fields.Char(
         string='JWT Token cacheado (Ganadero)',
         copy=False,
+        groups='base.group_system',
         help='Caché interno del token JWT del banco. No editar manualmente.',
     )
     qr_ganadero_token_expires = fields.Float(
         string='Token expira epoch (Ganadero)',
         copy=False,
+        groups='base.group_system',
         help='Timestamp UNIX en que el token saliente expira.',
     )
 
     # ── Inbound Webhook Credentials ──────────────────────────────────────────
     qr_ganadero_bank_user = fields.Char(
         string='Usuario Entrante',
+        groups='base.group_system',
         help='Usuario alfanumérico sin caracteres especiales para que el banco se autentique en /login.',
     )
     qr_ganadero_bank_password = fields.Char(
         string='Contraseña Entrante',
         copy=False,
+        groups='base.group_system',
         help='Contraseña alfanumérica sin caracteres especiales para que el banco se autentique en /login.',
     )
     qr_ganadero_inbound_jwt_secret = fields.Char(
         string='Secreto Firma JWT Entrante',
         copy=False,
+        groups='base.group_system',
         help='Secreto criptográfico con el que Odoo firma el token entregado al banco.',
     )
     qr_ganadero_inbound_jwt_ttl = fields.Integer(

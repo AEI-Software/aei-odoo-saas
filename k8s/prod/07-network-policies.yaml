@@ -63,6 +63,11 @@ spec:
     to:
     - ipBlock:
         cidr: 0.0.0.0/0
+        except:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+        - 169.254.169.254/32
 
 ---
 # 4. Allow PostgreSQL HA egress for all pods → 192.168.0.0/24 ports 5000-5001
@@ -86,7 +91,7 @@ spec:
         cidr: 192.168.0.0/24
 
 ---
-# 5. Allow ingress to portal from Traefik (kube-system) and Odoo admin
+# 5. Allow ingress to portal from Traefik (kube-system or traefik) and Odoo admin
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -103,6 +108,9 @@ spec:
     - namespaceSelector:
         matchLabels:
           kubernetes.io/metadata.name: kube-system
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
     - namespaceSelector:
         matchLabels:
           kubernetes.io/metadata.name: odoo-admin

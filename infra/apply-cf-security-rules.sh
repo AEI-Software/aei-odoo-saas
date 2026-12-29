@@ -7,8 +7,9 @@
 #
 #   * Block sensitive paths (VULN-0001 def-in-depth, VULN-0003, VULN-0012):
 #       /web/database/*, /xmlrpc/*, /jsonrpc, /website/info  -> 403
-#   * Rate-limit auth endpoints (VULN-0007):
-#       /web/login, /web/signup, /web/reset_password
+#   * Rate-limit auth endpoints (VULN-0007, HU-16):
+#       /web/login, /web/session/authenticate, /web/signup, /web/reset_password,
+#       /contactus/submit, /payment/qr_ganadero/login, /payment/qr_ganadero/payments
 #
 # SAFE BY DESIGN (this zone has other production rules that must NOT break):
 #   * NON-DESTRUCTIVE: appends/updates only its OWN rules (matched by description).
@@ -23,8 +24,8 @@
 # they live in-repo in k8s/03-traefik-middleware.yaml.
 #
 # Requires: CF_API_TOKEN (Zone.WAF + Zone.Ruleset edit), CF_ZONE_ID, jq, curl.
-# Scope:    CF_PROTECTED_HOSTS (space-separated). Defaults to staging only.
-#           After validating staging, extend and re-run, e.g.:
+# Scope:    CF_PROTECTED_HOSTS (space-separated). Defaults to staging only so dry-runs
+#           stay conservative. Pass production hosts explicitly when promoting:
 #             CF_PROTECTED_HOSTS="staging.aeisoftware.com www.aeisoftware.com admin.aeisoftware.com"
 #
 # Usage:
@@ -147,7 +148,7 @@ apply_rule "http_request_firewall_custom" "$BLOCK_DESC" "$BLOCK_RULE"
 
 # ── Rule 2: rate-limit auth and public contact endpoints (rate-limit phase) ─
 RL_EXPR="${HOST_EXPR} and "
-RL_EXPR+='(http.request.uri.path in {"/web/login" "/web/signup" "/web/reset_password" "/contactus/submit" "/payment/qr_ganadero/login" "/payment/qr_ganadero/payments"})'
+RL_EXPR+='(http.request.uri.path in {"/web/login" "/web/session/authenticate" "/web/signup" "/web/reset_password" "/contactus/submit" "/payment/qr_ganadero/login" "/payment/qr_ganadero/payments"})'
 # Keep RL_DESC stable so apply_rule PATCHes the existing Cloudflare Free-plan rule in place.
 RL_DESC="AEI SaaS: rate-limit auth endpoints (VULN-0007)"
 # period/mitigation_timeout of 10s are the only values allowed on the Cloudflare

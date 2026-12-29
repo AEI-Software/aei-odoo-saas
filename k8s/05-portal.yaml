@@ -1,6 +1,7 @@
 ---
-# Standard Ingress for the portal — works with built-in K3s Traefik or any
-# nginx-class ingress controller. No CRD dependency.
+# Standard Ingress for the portal — restricts public routing to /api/v1 and /healthz.
+# /metrics, /metrics/tenants, /docs, /redoc, /openapi.json and /readyz stay internal-only
+# (Prometheus scrapes the Service directly via ServiceMonitor; kubelet probes pod IPs).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -15,8 +16,15 @@ spec:
     - host: portal.aeisoftware.com
       http:
         paths:
-          - path: /
+          - path: /api/v1
             pathType: Prefix
+            backend:
+              service:
+                name: portal
+                port:
+                  number: 8000
+          - path: /healthz
+            pathType: Exact
             backend:
               service:
                 name: portal
@@ -45,10 +53,16 @@ spec:
         app: portal
     spec:
       serviceAccountName: saas-portal
+      securityContext:
+        runAsNonRoot: true
       containers:
         - name: portal
           image: ghcr.io/aei-software/aei-odoo-saas/portal:stable
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8000
           env:
@@ -80,6 +94,10 @@ spec:
               value: aeisoftware-security-headers@kubernetescrd
             - name: URL_SCHEME
               value: https
+            - name: PORTAL_NAMESPACE
+              value: aeisoftware
+            - name: PORTAL_APP_LABEL
+              value: portal
             - name: GIT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -114,7 +132,6 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
-          imagePullPolicy: Always
 
 ---
 apiVersion: v1

@@ -18,6 +18,7 @@ from psycopg2 import sql
 from fastapi import APIRouter, Query
 
 from k8s_utils.client import list_released_pvs, delete_pv, namespace_exists
+from k8s_utils.reserved import is_reserved
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -30,7 +31,7 @@ _PG_ADMIN_USER = os.getenv("POSTGRES_ADMIN_USER", "postgres")
 _PG_ADMIN_PASSWORD = os.getenv("POSTGRES_ADMIN_PASSWORD", "")
 
 # DBs that must never be dropped regardless of K8s state
-_PROTECTED_DBS = {"postgres", "admin", "staging", "template0", "template1"}
+_PROTECTED_DBS = {"postgres", "admin", "staging", "odoo_admin", "odoo_stg", "template0", "template1"}
 
 
 def _pg_conn():
@@ -56,7 +57,7 @@ def _find_orphaned_dbs() -> list[dict]:
             cur.execute(
                 "SELECT datname, pg_size_pretty(pg_database_size(datname)) "
                 "FROM pg_database "
-                "WHERE datname LIKE 'odoo_%' "
+                "WHERE datname LIKE 'odoo\\_%' ESCAPE '\\' "
                 "ORDER BY datname"
             )
             rows = cur.fetchall()
@@ -65,7 +66,9 @@ def _find_orphaned_dbs() -> list[dict]:
                 if datname in _PROTECTED_DBS:
                     continue
                 # odoo_<tenant_id> → namespace odoo-<tenant_id>
-                tenant_id = datname[len("odoo_"):]
+                tenant_id = datname.removeprefix("odoo_")
+                if not tenant_id or is_reserved(tenant_id):
+                    continue
                 namespace = f"odoo-{tenant_id}"
                 if not namespace_exists(namespace):
                     # Also check whether a matching PG role exists
@@ -111,9 +114,9 @@ def delete_released_pvs(dry_run: bool = Query(False, description="Preview withou
             logger.info("gc: deleted Released PV %s (was bound to %s/%s)",
                         pv["name"], pv["claim_namespace"], pv["claim_name"])
             deleted.append(pv["name"])
-        except Exception as exc:
-            logger.exception("gc: failed to delete PV %s: %s", pv["name"], exc)
-            errors.append({"pv": pv["name"], "error": str(exc)})
+        except Exception:
+            logger.exception("gc: failed to delete PV %s", pv["name"])
+            errors.append({"pv": pv["name"], "error": "Failed to delete PV"})
 
     return {
         "dry_run": dry_run,
@@ -184,9 +187,9 @@ def delete_orphaned_dbs(dry_run: bool = Query(False, description="Preview withou
                         )
                     logger.info("gc/dbs: dropped db=%s role=%s (%s)", db_name, role_name, o["size"])
                     dropped.append({"db": db_name, "role": role_name, "size": o["size"]})
-                except Exception as exc:
-                    logger.exception("gc/dbs: failed to drop %s: %s", db_name, exc)
-                    errors.append({"db": db_name, "error": str(exc)})
+                except Exception:
+                    logger.exception("gc/dbs: failed to drop %s", db_name)
+                    errors.append({"db": db_name, "error": "Failed to drop database"})
     finally:
         conn.close()
 

@@ -43,7 +43,7 @@ class QrGanaderoStatusPollingController(http.Controller):
             return {
                 'state': tx.state,
                 'reference': tx.reference,
-                'is_demo': True,
+                'is_demo': tx.provider_id._qr_ganadero_simulation_allowed(),
                 'landing_route': tx.landing_route or '/payment/status',
             }
 

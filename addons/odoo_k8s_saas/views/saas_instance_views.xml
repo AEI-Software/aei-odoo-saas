@@ -145,8 +145,9 @@
               </group>
               <group>
                 <field name="admin_password" password="True" groups="base.group_system" invisible="not admin_password"/>
+                <field name="support_password" password="True" groups="base.group_system" invisible="not support_password"/>
               </group>
-              <field name="odoo_conf" nolabel="1"
+              <field name="odoo_conf" nolabel="1" groups="base.group_system"
                      placeholder="Click 'Fetch Config' to load the current odoo.conf..."
                      class="o_field_text" style="font-family: monospace; min-height: 300px;"/>
             </page>
@@ -157,7 +158,7 @@
                 <button name="action_fetch_logs" type="object"
                         string="⟳ Refresh Logs" class="btn-secondary"/>
               </group>
-              <field name="pod_logs" nolabel="1" readonly="1"
+              <field name="pod_logs" nolabel="1" readonly="1" groups="base.group_system"
                      placeholder="Click 'Refresh Logs' to load the latest pod output..."
                      class="o_field_text" style="font-family: monospace; min-height: 300px; white-space: pre-wrap;"/>
             </page>

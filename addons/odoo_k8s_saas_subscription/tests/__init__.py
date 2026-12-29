@@ -9,3 +9,4 @@ from . import test_portal_cards
 from . import test_overdue_and_reactivation
 from . import test_cancellation_and_grace
 from . import test_lifecycle_deadlines
+from . import test_portal_isolation

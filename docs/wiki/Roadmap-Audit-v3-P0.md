@@ -68,10 +68,10 @@ image: cloudflare/cloudflared:2026.3.0
 
 **File:** `scripts/fix_pgbouncer_auth.py:6`
 
-El password `VMzDSrRBOunSx2U0yy2Pzsr8PS5BOQ` está como fallback default en git history. Está en el rol `odoo` usado por el portal para provisioning.
+El password `<REDACTED_ROTATED_PG_PASSWORD>` está como fallback default en git history. Está en el rol `odoo` usado por el portal para provisioning.
 
 **Steps:**
-1. `grep -rn "VMzDSrRBOunSx2U0yy2Pzsr8PS5BOQ" .` — auditar todas las apariciones.
+1. `grep -rn "<REDACTED_ROTATED_PG_PASSWORD>" .` — auditar todas las apariciones.
 2. Generar nuevo: `openssl rand -base64 24`.
 3. En pg-node2 primary: `ALTER USER odoo WITH PASSWORD '<nuevo>';` — replica automáticamente.
 4. `kubectl patch secret postgres-app-secret -n aeisoftware -p '{"data":{"password":"<base64>"}}'`.

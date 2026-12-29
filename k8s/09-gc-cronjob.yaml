@@ -18,10 +18,18 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
-          serviceAccountName: saas-portal
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 101
           containers:
             - name: gc
               image: curlimages/curl:8.7.1
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
               command:
                 - sh
                 - -c

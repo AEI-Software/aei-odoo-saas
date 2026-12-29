@@ -1,7 +1,15 @@
 """Step Done of the checkout: built only from the customer's real purchase (HU-13)."""
+import os
+
 from odoo import models
 
 NO_DATE = "—"
+_SIMULATION_OFF_VALUES = ("0", "false", "no", "off")
+
+
+def simulation_allowed():
+    """Return False when AEI_BANK_SIMULATION forbids demo/simulation mode in this environment."""
+    return os.environ.get("AEI_BANK_SIMULATION", "1").strip().lower() not in _SIMULATION_OFF_VALUES
 
 
 class WebsiteCheckoutDone(models.Model):
@@ -21,7 +29,7 @@ class WebsiteCheckoutDone(models.Model):
         if not order:
             return {}
         provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
-        is_demo = bool(provider) and provider.state == "test"
+        is_demo = bool(provider) and provider.state == "test" and simulation_allowed()
         is_trial = bool(instance.is_trial) if instance else False
         data = {
             "plan_name": instance.plan_label if instance else order.order_line[:1].product_id.name,

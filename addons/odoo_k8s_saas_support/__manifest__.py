@@ -1,6 +1,6 @@
 {
     'name': 'Odoo K8s SaaS — Support Hours',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'summary': 'Support hour tracking per subscription: helpdesk tickets, '
                'monthly allowance per instance, and add-on hour packages',
     'category': 'Technical',
@@ -12,6 +12,7 @@
     ],
     'data': [
         'security/ir.model.access.csv',
+        'security/support_security.xml',
         'data/products.xml',
         'views/helpdesk_ticket_views.xml',
         'views/sale_subscription_views.xml',

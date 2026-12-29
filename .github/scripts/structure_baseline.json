@@ -29,14 +29,6 @@
     "addons/odoo_k8s_saas_support/models/sale_subscription.py|_compute_support_hours",
     "addons/odoo_k8s_saas_support/models/sale_subscription.py|_compute_ticket_count",
     "addons/odoo_k8s_saas_support/models/sale_subscription.py|action_view_support_tickets",
-    "addons/payment_qr_mercantil/controllers/main.py|QRMercantilController",
-    "addons/payment_qr_mercantil/controllers/main.py|_json_response",
-    "addons/payment_qr_mercantil/models/account_payment_method.py|AccountPaymentMethod",
-    "addons/payment_qr_mercantil/models/account_payment_method.py|_get_payment_method_information",
-    "addons/payment_qr_mercantil/models/payment_provider.py|PaymentProvider",
-    "addons/payment_qr_mercantil/models/payment_transaction.py|PaymentTransaction",
-    "addons/payment_qr_mercantil/models/payment_transaction.py|_get_tx_from_notification_data",
-    "addons/payment_qr_mercantil/models/payment_transaction.py|_process_notification_data",
     "addons/saas_security_hardening/controllers/auth_reset.py|SaasAuthSignupHome"
   ],
   "FLAT": [
@@ -50,10 +42,7 @@
     "addons/odoo_k8s_saas_support/models/helpdesk_ticket.py",
     "addons/odoo_k8s_saas_support/models/product_template.py",
     "addons/odoo_k8s_saas_support/models/saas_support_log.py",
-    "addons/odoo_k8s_saas_support/models/sale_subscription.py",
-    "addons/payment_qr_mercantil/models/account_payment_method.py",
-    "addons/payment_qr_mercantil/models/payment_provider.py",
-    "addons/payment_qr_mercantil/models/payment_transaction.py"
+    "addons/odoo_k8s_saas_support/models/sale_subscription.py"
   ],
   "NAMING": [],
   "SIZE": {
@@ -62,9 +51,7 @@
     "addons/odoo_k8s_saas/models/saas_sale.py": 272,
     "addons/odoo_k8s_saas_subscription/controllers/portal.py": 363,
     "addons/odoo_k8s_saas_subscription/models/sale_subscription.py": 893,
-    "addons/odoo_k8s_saas_subscription/views/subscription_portal_templates.xml": 681,
-    "addons/payment_qr_mercantil/controllers/main.py": 330,
-    "addons/payment_qr_mercantil/models/payment_provider.py": 378
+    "addons/odoo_k8s_saas_subscription/views/subscription_portal_templates.xml": 681
   },
   "XMLDOC": [
     "addons/odoo_k8s_saas/data/mail_template.xml",

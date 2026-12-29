@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Odoo SaaS MVP — a multi-tenant SaaS platform for Odoo 18 on Kubernetes (K3s). Automates tenant provisioning, lifecycle management, subscription billing (OCA), and QR payment processing (Banco Mercantil, Bolivia). Production domain: `aeisoftware.com`.
+Odoo SaaS MVP — a multi-tenant SaaS platform for Odoo 18 on Kubernetes (K3s). Automates tenant provisioning, lifecycle management, subscription billing (OCA), and QR payment processing (Banco Ganadero, Bolivia). Production domain: `aeisoftware.com`.
 
 ## Branch Strategy
 
@@ -24,7 +24,7 @@ Three layers work together:
 2. **Odoo Addons** — Three custom modules installed in the admin Odoo instance:
    - `odoo_k8s_saas` — Core SaaS admin UI. Model `saas.instance` tracks tenants through states: draft → provisioning → ready → suspended → pending_delete → error → deleted. Cron syncs state from K8s every 2 min.
    - `odoo_k8s_saas_subscription` — Bridges OCA subscriptions to SaaS provisioning. Hooks on `stage_id`/`template_id` changes trigger provision/upgrade/suspend. Auto-install addon.
-   - `payment_qr_mercantil` — QR payment via Banco Mercantil MC4 API. JWT-cached auth, webhook-driven confirmation, 2s polling on frontend.
+   - `payment_qr_ganadero` — QR Empresarial v1.17.4 payment provider for Banco Ganadero. Cached OAuth token auth, webhook-driven confirmation, 3s polling and 2 min cron fallback.
 
 3. **Kubernetes Manifests** (`k8s/`) — Applied in lexical order (00-08). Each tenant gets its own namespace (`odoo-{tenant_id}`), PVC, secrets, deployment, service, ingress, and network policy.
 
@@ -185,5 +185,5 @@ analysis reports live in `docs/` directly.
 | `k8s/07-staging.yaml` | Staging environment manifest |
 | `addons/odoo_k8s_saas/models/saas_instance.py` | Core tenant model + K8s sync logic |
 | `addons/odoo_k8s_saas_subscription/models/sale_subscription.py` | Subscription → provisioning hooks |
-| `addons/payment_qr_mercantil/models/payment_transaction.py` | QR payment flow + webhook handler |
+| `addons/payment_qr_ganadero/models/transaction/payment_transaction.py` | QR payment flow + webhook handler |
 | `DEPLOY.md` | Production deployment procedures and diagnostics |

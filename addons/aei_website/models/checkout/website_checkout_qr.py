@@ -1,6 +1,7 @@
 """Isolated session sale.order and Banco Ganadero v1.17.4 QR transaction helpers."""
 from odoo import models
 
+from .checkout_done import simulation_allowed
 from .checkout_order_line import order_line_values
 
 # Public JSON route of payment_qr_ganadero that reports the state of a transaction.
@@ -31,7 +32,7 @@ class WebsiteCheckoutQr(models.Model):
     def _aei_read_qr_transaction(self, plan, total_amount, session):
         """Read the existing QR transaction for Step 3 without writing to DB or calling the bank."""
         provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
-        is_demo = not provider or provider.state == "test"
+        is_demo = simulation_allowed() and (not provider or provider.state == "test")
         base = {"ready": False, "needs_prepare": True, "is_demo": is_demo, "error": False}
         if not provider or not plan:
             return base
@@ -106,7 +107,13 @@ class WebsiteCheckoutQr(models.Model):
         )
         provider = self.env["payment.provider"].sudo().search([("code", "=", "qr_ganadero")], limit=1)
         if not provider:
-            return {"ready": False, "reference": order.name, "qr_image": "", "qr_id": "", "is_demo": True}
+            return {
+                "ready": False,
+                "reference": order.name,
+                "qr_image": "",
+                "qr_id": "",
+                "is_demo": simulation_allowed(),
+            }
         tx = self.env["payment.transaction"].sudo().search(
             [
                 ("sale_order_ids", "in", order.ids),
@@ -142,7 +149,7 @@ class WebsiteCheckoutQr(models.Model):
             "reference": tx.reference,
             "qr_id": tx.qr_ganadero_qr_id or tx.reference,
             "qr_image": tx.qr_ganadero_image or "",
-            "is_demo": provider.state == "test",
+            "is_demo": simulation_allowed() and provider.state == "test",
             "error": tx.state == "error",
             "status_url": QR_STATUS_ROUTE,
             "poll_interval_ms": QR_POLL_INTERVAL_MS,

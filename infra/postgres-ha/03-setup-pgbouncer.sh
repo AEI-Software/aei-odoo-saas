@@ -1,6 +1,17 @@
 #!/bin/bash
 # =============================================================================
 # 03-setup-pgbouncer.sh — Configura PgBouncer en un nodo
+#
+# Variables de entorno requeridas:
+#   NODE_IP               — IP interna del nodo (192.168.0.x)
+#   DB_PASSWORD           — Contraseña del usuario 'odoo'
+#   REPLICATOR_PASSWORD   — Contraseña del usuario 'replicator' (sin default)
+#   PG_SUPERUSER_PASSWORD — Contraseña del superuser 'postgres'
+#
+# Variables opcionales TLS (generación de certificados en HU-24):
+#   PGBOUNCER_TLS_CERT    — Certificado TLS de cliente (default: /etc/pgbouncer/ssl/server.crt)
+#   PGBOUNCER_TLS_KEY     — Llave privada TLS (default: /etc/pgbouncer/ssl/server.key)
+#   PGBOUNCER_TLS_CA      — CA opcional para TLS cliente/servidor
 # =============================================================================
 set -euo pipefail
 
@@ -8,8 +19,18 @@ echo "════════════════════════�
 echo "  03-setup-pgbouncer.sh — Configurando PgBouncer"
 echo "══════════════════════════════════════════════════"
 
+: "${NODE_IP:?ERROR: NODE_IP no definido}"
 : "${DB_PASSWORD:?ERROR: DB_PASSWORD no definido}"
+: "${REPLICATOR_PASSWORD:?ERROR: REPLICATOR_PASSWORD no definido}"
 : "${PG_SUPERUSER_PASSWORD:?ERROR: PG_SUPERUSER_PASSWORD no definido}"
+
+PGBOUNCER_TLS_CERT="${PGBOUNCER_TLS_CERT:-/etc/pgbouncer/ssl/server.crt}"
+PGBOUNCER_TLS_KEY="${PGBOUNCER_TLS_KEY:-/etc/pgbouncer/ssl/server.key}"
+TLS_CA_LINES=""
+if [ -n "${PGBOUNCER_TLS_CA:-}" ]; then
+  TLS_CA_LINES="client_tls_ca_file = ${PGBOUNCER_TLS_CA}
+server_tls_ca_file = ${PGBOUNCER_TLS_CA}"
+fi
 
 # ─── Esperar a que PostgreSQL esté listo ─────────────────────────────────────
 echo "→ Esperando a que PostgreSQL esté listo..."
@@ -48,7 +69,7 @@ END;
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'replicator') THEN
-    CREATE ROLE replicator WITH LOGIN REPLICATION PASSWORD '${REPLICATOR_PASSWORD:-replicator}';
+    CREATE ROLE replicator WITH LOGIN REPLICATION PASSWORD '${REPLICATOR_PASSWORD}';
     RAISE NOTICE 'Usuario replicator creado';
   END IF;
 END;
@@ -123,7 +144,7 @@ chown postgres:postgres /etc/pgbouncer/userlist.txt
 # ─── Configurar PgBouncer ───────────────────────────────────────────────────
 echo "→ Generando configuración de PgBouncer..."
 
-cat > /etc/pgbouncer/pgbouncer.ini <<'PGBOUNCER'
+cat > /etc/pgbouncer/pgbouncer.ini <<EOF
 ;; PgBouncer Configuration — Odoo SaaS HA Cluster
 ;; Mode: Transaction pooling
 
@@ -134,11 +155,18 @@ cat > /etc/pgbouncer/pgbouncer.ini <<'PGBOUNCER'
 * = host=127.0.0.1 port=5000
 
 [pgbouncer]
-;; ─── Conexión ──────────────────────────────────────────────────
-listen_addr = 0.0.0.0
+;; ─── Conexión (solo interfaz interna + loopback) ───────────────
+listen_addr = ${NODE_IP},127.0.0.1
 listen_port = 6432
 ;; FIX: no usar unix_socket en el mismo dir que PG para evitar conflictos
 unix_socket_dir = /var/run/pgbouncer
+
+;; ─── TLS obligatorio (certificados gestionados en HU-24) ───────
+client_tls_sslmode = require
+client_tls_cert_file = ${PGBOUNCER_TLS_CERT}
+client_tls_key_file = ${PGBOUNCER_TLS_KEY}
+server_tls_sslmode = require
+${TLS_CA_LINES}
 
 ;; ─── Autenticación ─────────────────────────────────────────────
 ;; auth_type scram-sha-256 — obligatorio con PG16+ (password_encryption=scram-sha-256)
@@ -150,7 +178,7 @@ unix_socket_dir = /var/run/pgbouncer
 auth_type = scram-sha-256
 auth_file = /etc/pgbouncer/userlist.txt
 auth_user = odoo
-auth_query = SELECT uname, phash FROM pgbouncer.user_lookup($1)
+auth_query = SELECT uname, phash FROM pgbouncer.user_lookup(\$1)
 
 ;; ─── Pool Mode ─────────────────────────────────────────────────
 pool_mode = transaction
@@ -194,7 +222,7 @@ stats_period = 60
 ;; ─── Admin ─────────────────────────────────────────────────────
 admin_users = postgres
 stats_users = odoo,postgres
-PGBOUNCER
+EOF
 
 chown postgres:postgres /etc/pgbouncer/pgbouncer.ini
 chmod 640 /etc/pgbouncer/pgbouncer.ini
