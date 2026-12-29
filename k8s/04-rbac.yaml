@@ -32,6 +32,10 @@ rules:
   - apiGroups: [policy]
     resources: [poddisruptionbudgets]
     verbs: [get, list, watch, create, update, patch, delete]
+  # Required by portal/k8s_utils/manifests.py:backup_rbac_manifests (HU-17)
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings]
+    verbs: [get, list, watch, create, update, patch, delete]
 
 ---
 # Bound strictly to the production portal ServiceAccount (staging uses its own

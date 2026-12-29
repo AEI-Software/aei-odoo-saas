@@ -5,181 +5,624 @@ metadata:
   namespace: backup-system
 data:
   pg-dump-all.sh: |
-    #!/bin/sh
-    # pg-dump-all.sh — Logical backup of every Odoo database to RadosGW S3
-    # Runs against the HAProxy replica endpoint (:5001) to avoid load on primary.
-    # Env vars required:
-    #   PGPASSWORD          — postgres superuser password
-    #   AWS_ACCESS_KEY_ID   — RadosGW access key
-    #   AWS_SECRET_ACCESS_KEY — RadosGW secret key
-    #   S3_ENDPOINT         — e.g. http://10.40.1.240:7480
-    #   S3_BUCKET           — e.g. pg-backups
-    set -eu
+    #!/usr/bin/env bash
+    # pg-dump-all.sh — Encrypted logical backup of PostgreSQL globals and Odoo databases.
+    # Runs against the HAProxy replica endpoint (:5001) by default to avoid load on primary.
+    # Required env vars:
+    #   PGPASSWORD            — PostgreSQL password
+    #   AWS_ACCESS_KEY_ID     — S3 access key
+    #   AWS_SECRET_ACCESS_KEY — S3 secret key
+    #   S3_ENDPOINT           — HTTPS S3 endpoint URL
+    #   S3_BUCKET             — Destination S3 bucket name
+    #   BACKUP_ENCRYPTION_KEY — Passphrase (>= 24 chars) for AES-256-CBC PBKDF2 encryption
+    # Optional env vars:
+    #   POSTGRES_HOST         — Default: postgres.aeisoftware.svc.cluster.local
+    #   POSTGRES_PORT         — Default: 5001
+    #   POSTGRES_USER         — Default: postgres
+    #   S3_VERIFY_TLS         — "true" (default) or "false"
+    #   S3_ALLOW_INSECURE_HTTP — "1" allows http:// S3_ENDPOINT for isolated labs only
+    #   BACKUP_DATE           — YYYY-MM-DD override (default: UTC today)
+    set -euo pipefail
 
-    HOST="postgres.aeisoftware.svc.cluster.local"
-    PORT="5001"
-    DATE=$(date +%Y-%m-%d)
+    HOST="${POSTGRES_HOST:-postgres.aeisoftware.svc.cluster.local}"
+    PORT="${POSTGRES_PORT:-5001}"
+    PGUSER="${POSTGRES_USER:-postgres}"
+    S3_VERIFY_TLS="${S3_VERIFY_TLS:-true}"
+    S3_ALLOW_INSECURE_HTTP="${S3_ALLOW_INSECURE_HTTP:-0}"
+    DATE="${BACKUP_DATE:-$(date -u +%Y-%m-%d)}"
     ERRORS=0
 
-    echo "[$(date -u +%H:%M:%SZ)] Starting pg logical dump — date=${DATE}"
+    fail() {
+      echo "[ERROR] $*" >&2
+      exit 1
+    }
 
-    # Install aws-cli if not present (postgres:16-alpine base image)
+    validate_env() {
+      : "${PGPASSWORD:?ERROR: PGPASSWORD is required}"
+      : "${AWS_ACCESS_KEY_ID:?ERROR: AWS_ACCESS_KEY_ID is required}"
+      : "${AWS_SECRET_ACCESS_KEY:?ERROR: AWS_SECRET_ACCESS_KEY is required}"
+      : "${S3_ENDPOINT:?ERROR: S3_ENDPOINT is required}"
+      : "${S3_BUCKET:?ERROR: S3_BUCKET is required}"
+      : "${BACKUP_ENCRYPTION_KEY:?ERROR: BACKUP_ENCRYPTION_KEY is required}"
+
+      if [ "${#BACKUP_ENCRYPTION_KEY}" -lt 24 ]; then
+        fail "BACKUP_ENCRYPTION_KEY must be at least 24 characters"
+      fi
+
+      case "$S3_ENDPOINT" in
+        https://*) ;;
+        http://*)
+          if [ "$S3_ALLOW_INSECURE_HTTP" != "1" ]; then
+            fail "S3_ENDPOINT uses insecure http:// without S3_ALLOW_INSECURE_HTTP=1"
+          fi
+          ;;
+        *)
+          fail "S3_ENDPOINT must start with https:// (or http:// with S3_ALLOW_INSECURE_HTTP=1)"
+          ;;
+      esac
+
+      case "$S3_VERIFY_TLS" in
+        true|false) ;;
+        *) fail "S3_VERIFY_TLS must be 'true' or 'false'" ;;
+      esac
+
+      if ! [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+        fail "BACKUP_DATE must match YYYY-MM-DD"
+      fi
+    }
+
+    encrypt_file() {
+      local src="$1"
+      local dst="$2"
+      openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt \
+        -pass env:BACKUP_ENCRYPTION_KEY -in "$src" -out "$dst"
+    }
+
+    verify_remote_size() {
+      local key="$1"
+      local local_file="$2"
+      local local_size remote_size
+
+      local_size=$(wc -c < "$local_file" | tr -d '[:space:]')
+      if [ "$local_size" -le 0 ]; then
+        echo "[ERROR] Encrypted archive is empty: $key" >&2
+        return 1
+      fi
+
+      remote_size=$(aws "${AWS_ARGS[@]}" s3api head-object \
+        --bucket "$S3_BUCKET" --key "$key" \
+        --query ContentLength --output text | tr -d '[:space:]')
+      if ! [[ "$remote_size" =~ ^[0-9]+$ ]] || [ "$remote_size" -ne "$local_size" ]; then
+        echo "[ERROR] Remote size mismatch for s3://${S3_BUCKET}/${key} (local=${local_size}, remote=${remote_size:-empty})" >&2
+        return 1
+      fi
+    }
+
+    backup_globals() {
+      local globals_sql="${WORKDIR}/globals.sql"
+      local globals_enc="${WORKDIR}/globals.sql.enc"
+      local key="globals/${DATE}.sql.enc"
+
+      echo "[$(date -u +%H:%M:%SZ)] Dumping PostgreSQL globals..."
+      if ! pg_dumpall -h "$HOST" -p "$PORT" -U "$PGUSER" --globals-only > "$globals_sql"; then
+        echo "[ERROR] pg_dumpall --globals-only failed" >&2
+        ERRORS=$((ERRORS + 1))
+        rm -f "$globals_sql" "$globals_enc"
+        return 0
+      fi
+
+      if [ ! -s "$globals_sql" ]; then
+        echo "[ERROR] pg_dumpall --globals-only produced an empty file" >&2
+        ERRORS=$((ERRORS + 1))
+        rm -f "$globals_sql" "$globals_enc"
+        return 0
+      fi
+
+      if ! encrypt_file "$globals_sql" "$globals_enc"; then
+        echo "[ERROR] Failed to encrypt PostgreSQL globals dump" >&2
+        ERRORS=$((ERRORS + 1))
+        rm -f "$globals_sql" "$globals_enc"
+        return 0
+      fi
+
+      if ! aws "${AWS_ARGS[@]}" s3 cp "$globals_enc" "s3://${S3_BUCKET}/${key}" >/dev/null \
+        || ! verify_remote_size "$key" "$globals_enc"; then
+        echo "[ERROR] Failed to upload or verify ${key}" >&2
+        ERRORS=$((ERRORS + 1))
+      else
+        echo "[$(date -u +%H:%M:%SZ)]   OK s3://${S3_BUCKET}/${key}"
+      fi
+
+      rm -f "$globals_sql" "$globals_enc"
+    }
+
+    backup_database() {
+      local db="$1"
+      local dump_file="${WORKDIR}/${db}.dump"
+      local enc_file="${WORKDIR}/${db}.dump.enc"
+      local key="pgdump/${db}/${DATE}.dump.enc"
+
+      if ! [[ "$db" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+        echo "[ERROR] Refusing unsafe database identifier: ${db}" >&2
+        ERRORS=$((ERRORS + 1))
+        return 0
+      fi
+
+      echo "[$(date -u +%H:%M:%SZ)] Dumping ${db}..."
+      if ! pg_dump -h "$HOST" -p "$PORT" -U "$PGUSER" -Fc -Z6 -d "$db" -f "$dump_file"; then
+        echo "[ERROR] pg_dump failed for ${db}" >&2
+        ERRORS=$((ERRORS + 1))
+        rm -f "$dump_file" "$enc_file"
+        return 0
+      fi
+
+      if [ ! -s "$dump_file" ]; then
+        echo "[ERROR] pg_dump produced an empty file for ${db}" >&2
+        ERRORS=$((ERRORS + 1))
+        rm -f "$dump_file" "$enc_file"
+        return 0
+      fi
+
+      if ! pg_restore --list "$dump_file" >/dev/null; then
+        echo "[ERROR] pg_restore --list validation failed for ${db}" >&2
+        ERRORS=$((ERRORS + 1))
+        rm -f "$dump_file" "$enc_file"
+        return 0
+      fi
+
+      if ! encrypt_file "$dump_file" "$enc_file"; then
+        echo "[ERROR] Encryption failed for ${db}" >&2
+        ERRORS=$((ERRORS + 1))
+        rm -f "$dump_file" "$enc_file"
+        return 0
+      fi
+
+      if ! aws "${AWS_ARGS[@]}" s3 cp "$enc_file" "s3://${S3_BUCKET}/${key}" >/dev/null \
+        || ! verify_remote_size "$key" "$enc_file"; then
+        echo "[ERROR] Failed to upload or verify ${key}" >&2
+        ERRORS=$((ERRORS + 1))
+      else
+        echo "[$(date -u +%H:%M:%SZ)]   OK s3://${S3_BUCKET}/${key}"
+      fi
+
+      rm -f "$dump_file" "$enc_file"
+    }
+
+    validate_env
+
+    AWS_ARGS=(--endpoint-url "$S3_ENDPOINT")
+    if [ "$S3_VERIFY_TLS" = "false" ]; then
+      AWS_ARGS+=(--no-verify-ssl)
+    fi
+
+    WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/aei-backup.XXXXXX")
+    trap 'rm -rf "$WORKDIR"' EXIT
+
+    echo "[$(date -u +%H:%M:%SZ)] Starting encrypted pg logical dump — date=${DATE}"
+
     if ! command -v aws >/dev/null 2>&1; then
       echo "[$(date -u +%H:%M:%SZ)] Installing aws-cli..."
       apk add --no-cache aws-cli --quiet
     fi
 
-    # Enumerate all Odoo databases
-    DBS=$(psql -h "$HOST" -p "$PORT" -U postgres -tAc \
-      "SELECT datname FROM pg_database
-       WHERE (datname = 'admin' OR datname LIKE 'odoo\_%')
-         AND datistemplate = false;" 2>&1) || {
-      echo "[ERROR] Cannot connect to PostgreSQL at $HOST:$PORT"
+    backup_globals
+
+    QUERY=$(cat <<'SQL'
+    SELECT datname FROM pg_database
+    WHERE (datname = 'admin' OR datname LIKE 'odoo\_%' ESCAPE '\')
+      AND datistemplate = false
+    ORDER BY datname;
+    SQL
+    )
+
+    if ! DBS=$(psql -h "$HOST" -p "$PORT" -U "$PGUSER" -tAc "$QUERY"); then
+      fail "Cannot connect to PostgreSQL at ${HOST}:${PORT}"
+    fi
+
+    if [ -z "$(printf '%s' "$DBS" | tr -d '[:space:]')" ]; then
+      fail "No databases found matching admin or odoo_*"
+    fi
+
+    while IFS= read -r DB; do
+      DB="$(printf '%s' "$DB" | tr -d '[:space:]')"
+      [ -z "$DB" ] && continue
+      backup_database "$DB"
+    done <<< "$DBS"
+
+    echo "[$(date -u +%H:%M:%SZ)] Done. Errors: ${ERRORS}"
+    if [ "$ERRORS" -gt 0 ]; then
+      exit 1
+    fi
+  filestore-dump-all.sh: |
+    #!/usr/bin/env bash
+    # filestore-dump-all.sh — Encrypted backup of Odoo filestores to S3.
+    # Streams from /var/lib/odoo/filestore via kubectl exec for active pods, and spawns
+    # a hardened read-only non-root helper pod for suspended tenants with an intact PVC.
+    # Required env vars:
+    #   AWS_ACCESS_KEY_ID     — S3 access key
+    #   AWS_SECRET_ACCESS_KEY — S3 secret key
+    #   S3_ENDPOINT           — HTTPS S3 endpoint URL
+    #   S3_BUCKET             — Destination S3 bucket name
+    #   BACKUP_ENCRYPTION_KEY — Passphrase (>= 24 chars) for AES-256-CBC PBKDF2 encryption
+    # Optional env vars:
+    #   FILESTORE_BASE         — Default: /var/lib/odoo/filestore
+    #   S3_VERIFY_TLS          — "true" (default) or "false"
+    #   S3_ALLOW_INSECURE_HTTP — "1" allows http:// S3_ENDPOINT for isolated labs only
+    #   BACKUP_DATE            — YYYY-MM-DD override (default: UTC today)
+    set -euo pipefail
+
+    DATE="${BACKUP_DATE:-$(date -u +%Y-%m-%d)}"
+    FILESTORE_BASE="${FILESTORE_BASE:-/var/lib/odoo/filestore}"
+    S3_VERIFY_TLS="${S3_VERIFY_TLS:-true}"
+    S3_ALLOW_INSECURE_HTTP="${S3_ALLOW_INSECURE_HTTP:-0}"
+    HELPER_POD_NAME="backup-fs-reader"
+    ACTIVE_HELPER_NS=""
+    ERRORS=0
+
+    fail() {
+      echo "[ERROR] $*" >&2
       exit 1
     }
 
-    if [ -z "$DBS" ]; then
-      echo "[WARN] No databases found matching admin or odoo_*"
-      exit 0
-    fi
+    validate_env() {
+      : "${AWS_ACCESS_KEY_ID:?ERROR: AWS_ACCESS_KEY_ID is required}"
+      : "${AWS_SECRET_ACCESS_KEY:?ERROR: AWS_SECRET_ACCESS_KEY is required}"
+      : "${S3_ENDPOINT:?ERROR: S3_ENDPOINT is required}"
+      : "${S3_BUCKET:?ERROR: S3_BUCKET is required}"
+      : "${BACKUP_ENCRYPTION_KEY:?ERROR: BACKUP_ENCRYPTION_KEY is required}"
 
-    for DB in $DBS; do
-      echo "[$(date -u +%H:%M:%SZ)] Dumping $DB..."
-      S3_KEY="pgdump/${DB}/${DATE}.dump"
-
-      pg_dump -h "$HOST" -p "$PORT" -U postgres -Fc -Z6 -d "$DB" \
-        | aws --endpoint-url "$S3_ENDPOINT" \
-              --no-verify-ssl \
-              s3 cp - "s3://${S3_BUCKET}/${S3_KEY}" \
-              --expected-size 10737418240 2>&1 \
-        && echo "[$(date -u +%H:%M:%SZ)]   ✓ s3://${S3_BUCKET}/${S3_KEY}" \
-        || { echo "[ERROR] Failed to dump/upload $DB"; ERRORS=$((ERRORS+1)); }
-    done
-
-    echo "[$(date -u +%H:%M:%SZ)] Done. Errors: $ERRORS"
-    exit $ERRORS
-
-  filestore-dump-all.sh: |
-    #!/bin/sh
-    # filestore-dump-all.sh — Tar Odoo filestore PVCs and upload to RadosGW S3
-    # Uses kubectl exec streaming to avoid RWO mount conflicts.
-    # Env vars required: same S3 vars as pg-dump-all.sh
-    set -eu
-
-    DATE=$(date +%Y-%m-%d)
-    ERRORS=0
-    FILESTORE_BASE="/var/lib/odoo/.local/share/Odoo/filestore"
-
-    echo "[$(date -u +%H:%M:%SZ)] Starting filestore dump — date=${DATE}"
-
-    # ── Backup admin filestore ────────────────────────────────────────────────
-    echo "[$(date -u +%H:%M:%SZ)] Backing up admin filestore..."
-    POD=$(kubectl -n odoo-admin get pod -l app=odoo-admin \
-          -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
-    if [ -n "$POD" ]; then
-      # Verify filestore directory exists before streaming — prevents false-positive
-      # success when dir is absent (empty tar + aws exit 0 would mask the problem).
-      if ! kubectl -n odoo-admin exec "$POD" -- test -d "$FILESTORE_BASE" 2>/dev/null; then
-        echo "[WARN] Filestore path not found in odoo-admin pod, skipping"
-      else
-        kubectl -n odoo-admin exec "$POD" -- \
-          tar czf - --ignore-failed-read -C "$FILESTORE_BASE" . \
-          | aws --endpoint-url "$S3_ENDPOINT" --no-verify-ssl \
-                s3 cp - "s3://${S3_BUCKET}/filestore/admin/${DATE}.tgz" \
-                --expected-size 10737418240 \
-          && echo "[$(date -u +%H:%M:%SZ)]   ✓ admin filestore" \
-          || { echo "[ERROR] Failed admin filestore"; ERRORS=$((ERRORS+1)); }
-      fi
-    else
-      echo "[WARN] No odoo-admin pod found, skipping admin filestore"
-    fi
-
-    # ── Backup tenant filestores ──────────────────────────────────────────────
-    NAMESPACES=$(kubectl get ns -l managed-by=saas-portal \
-                 -o jsonpath='{.items[*].metadata.name}' 2>/dev/null || echo "")
-
-    for NS in $NAMESPACES; do
-      TENANT_ID="${NS#odoo-}"
-      DB="odoo_${TENANT_ID}"
-      echo "[$(date -u +%H:%M:%SZ)] Backing up ${NS} filestore (db=${DB})..."
-
-      POD=$(kubectl -n "$NS" get pod -l app=odoo \
-            -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
-      if [ -z "$POD" ]; then
-        echo "[WARN] No running pod in $NS, skipping"
-        continue
+      if [ "${#BACKUP_ENCRYPTION_KEY}" -lt 24 ]; then
+        fail "BACKUP_ENCRYPTION_KEY must be at least 24 characters"
       fi
 
-      # Verify filestore directory exists before streaming
-      if ! kubectl -n "$NS" exec "$POD" -- test -d "$FILESTORE_BASE" 2>/dev/null; then
-        echo "[WARN] Filestore path not found in $NS/$POD, skipping"
-        continue
+      case "$S3_ENDPOINT" in
+        https://*) ;;
+        http://*)
+          if [ "$S3_ALLOW_INSECURE_HTTP" != "1" ]; then
+            fail "S3_ENDPOINT uses insecure http:// without S3_ALLOW_INSECURE_HTTP=1"
+          fi
+          ;;
+        *)
+          fail "S3_ENDPOINT must start with https:// (or http:// with S3_ALLOW_INSECURE_HTTP=1)"
+          ;;
+      esac
+
+      case "$S3_VERIFY_TLS" in
+        true|false) ;;
+        *) fail "S3_VERIFY_TLS must be 'true' or 'false'" ;;
+      esac
+
+      if ! [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+        fail "BACKUP_DATE must match YYYY-MM-DD"
       fi
-
-      kubectl -n "$NS" exec "$POD" -- \
-        tar czf - --ignore-failed-read -C "$FILESTORE_BASE" . \
-        | aws --endpoint-url "$S3_ENDPOINT" --no-verify-ssl \
-              s3 cp - "s3://${S3_BUCKET}/filestore/${DB}/${DATE}.tgz" \
-              --expected-size 10737418240 \
-        && echo "[$(date -u +%H:%M:%SZ)]   ✓ ${NS} filestore" \
-        || { echo "[ERROR] Failed ${NS} filestore"; ERRORS=$((ERRORS+1)); }
-    done
-
-    echo "[$(date -u +%H:%M:%SZ)] Done. Errors: $ERRORS"
-    exit $ERRORS
-
-  prune-s3.sh: |
-    #!/bin/sh
-    # prune-s3.sh — Remove old dumps from S3 applying retention policy:
-    #   pg_dump:   keep 7 daily, 4 weekly (Sunday), 3 monthly (1st of month)
-    #   filestore: keep 7 daily, 4 weekly
-    set -eu
-
-    echo "[$(date -u +%H:%M:%SZ)] Starting S3 prune..."
-
-    TODAY=$(date +%Y-%m-%d)
-
-    # Collect all date-named objects under a given prefix
-    # Usage: prune_prefix <prefix> <daily_keep> <weekly_keep> <monthly_keep>
-    prune_prefix() {
-      PREFIX="$1"
-      DAILY_KEEP="${2:-7}"
-      WEEKLY_KEEP="${3:-4}"
-      MONTHLY_KEEP="${4:-3}"
-
-      KEYS=$(aws --endpoint-url "$S3_ENDPOINT" --no-verify-ssl \
-               s3 ls "s3://${S3_BUCKET}/${PREFIX}" --recursive \
-             | awk '{print $4}' | grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}\.(dump|tgz)$' | sort)
-
-      for KEY in $KEYS; do
-        FILENAME=$(basename "$KEY")
-        FILE_DATE="${FILENAME%.*}"
-
-        # Keep if within DAILY_KEEP days
-        DIFF=$(( ($(date -d "$TODAY" +%s 2>/dev/null || date -j -f "%Y-%m-%d" "$TODAY" +%s) \
-                - $(date -d "$FILE_DATE" +%s 2>/dev/null || date -j -f "%Y-%m-%d" "$FILE_DATE" +%s)) / 86400 ))
-        [ "$DIFF" -le "$DAILY_KEEP" ] && continue
-
-        # Keep if Sunday (weekly) and within WEEKLY_KEEP weeks
-        DOW=$(date -d "$FILE_DATE" +%u 2>/dev/null || date -j -f "%Y-%m-%d" "$FILE_DATE" +%u 2>/dev/null || echo 0)
-        WEEKS=$(( DIFF / 7 ))
-        [ "$DOW" = "7" ] && [ "$WEEKS" -le "$WEEKLY_KEEP" ] && continue
-
-        # Keep if 1st of month (monthly) and within MONTHLY_KEEP months
-        DOM="${FILE_DATE##*-}"
-        MONTHS=$(( DIFF / 30 ))
-        [ "$DOM" = "01" ] && [ "$MONTHS" -le "$MONTHLY_KEEP" ] && continue
-
-        echo "  Deleting s3://${S3_BUCKET}/${KEY} (age=${DIFF}d)"
-        aws --endpoint-url "$S3_ENDPOINT" --no-verify-ssl \
-            s3 rm "s3://${S3_BUCKET}/${KEY}" || true
-      done
     }
+
+    cleanup() {
+      if [ -n "$ACTIVE_HELPER_NS" ]; then
+        kubectl -n "$ACTIVE_HELPER_NS" delete pod "$HELPER_POD_NAME" --ignore-not-found >/dev/null 2>&1 || true
+        ACTIVE_HELPER_NS=""
+      fi
+      rm -rf "$WORKDIR"
+    }
+
+    delete_helper_pod() {
+      local ns="$1"
+      kubectl -n "$ns" delete pod "$HELPER_POD_NAME" --ignore-not-found >/dev/null 2>&1 || true
+      ACTIVE_HELPER_NS=""
+    }
+
+    spawn_helper_pod() {
+      local ns="$1"
+      local pvc_name="$2"
+
+      ACTIVE_HELPER_NS="$ns"
+      kubectl -n "$ns" delete pod "$HELPER_POD_NAME" --ignore-not-found --wait=true >/dev/null 2>&1 || true
+      cat <<EOF | kubectl -n "$ns" create -f - >/dev/null
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: ${HELPER_POD_NAME}
+      namespace: ${ns}
+      labels:
+        app: ${HELPER_POD_NAME}
+        managed-by: backup-runner
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        fsGroup: 101
+      containers:
+        - name: reader
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: odoo-data
+              mountPath: /var/lib/odoo
+              readOnly: true
+      volumes:
+        - name: odoo-data
+          persistentVolumeClaim:
+            claimName: ${pvc_name}
+            readOnly: true
+    EOF
+
+      kubectl -n "$ns" wait --for=condition=Ready "pod/${HELPER_POD_NAME}" --timeout=120s >/dev/null
+    }
+
+    encrypt_file() {
+      local src="$1"
+      local dst="$2"
+      openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt \
+        -pass env:BACKUP_ENCRYPTION_KEY -in "$src" -out "$dst"
+    }
+
+    verify_remote_size() {
+      local key="$1"
+      local local_file="$2"
+      local local_size remote_size
+
+      local_size=$(wc -c < "$local_file" | tr -d '[:space:]')
+      if [ "$local_size" -le 0 ]; then
+        echo "[ERROR] Encrypted archive is empty: $key" >&2
+        return 1
+      fi
+
+      remote_size=$(aws "${AWS_ARGS[@]}" s3api head-object \
+        --bucket "$S3_BUCKET" --key "$key" \
+        --query ContentLength --output text | tr -d '[:space:]')
+      if ! [[ "$remote_size" =~ ^[0-9]+$ ]] || [ "$remote_size" -ne "$local_size" ]; then
+        echo "[ERROR] Remote size mismatch for s3://${S3_BUCKET}/${key} (local=${local_size}, remote=${remote_size:-empty})" >&2
+        return 1
+      fi
+    }
+
+    backup_namespace() {
+      local ns="$1"
+      local selector="$2"
+      local db="$3"
+      local pvc_name="$4"
+      local pod=""
+      local used_helper=0
+      local rc=0
+      local tgz_file="${WORKDIR}/${db}.tgz"
+      local enc_file="${WORKDIR}/${db}.tgz.enc"
+      local key="filestore/${db}/${DATE}.tgz.enc"
+
+      if ! [[ "$ns" =~ ^[a-z0-9-]+$ ]] || ! [[ "$db" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+        echo "[ERROR] Refusing unsafe namespace/db identifier: ns=${ns} db=${db}" >&2
+        ERRORS=$((ERRORS + 1))
+        return 0
+      fi
+
+      echo "[$(date -u +%H:%M:%SZ)] Backing up ${ns} filestore (db=${db})..."
+      pod=$(kubectl -n "$ns" get pod -l "$selector" --field-selector=status.phase=Running \
+        -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+
+      if [ -z "$pod" ]; then
+        if kubectl -n "$ns" get pvc "$pvc_name" >/dev/null 2>&1; then
+          echo "[$(date -u +%H:%M:%SZ)]   No running pod in ${ns}; spawning read-only helper pod for PVC ${pvc_name}"
+          if ! spawn_helper_pod "$ns" "$pvc_name"; then
+            echo "[ERROR] Failed to start helper pod in ${ns}" >&2
+            delete_helper_pod "$ns"
+            ERRORS=$((ERRORS + 1))
+            return 0
+          fi
+          pod="$HELPER_POD_NAME"
+          used_helper=1
+        else
+          echo "[ERROR] No running pod and no PVC ${pvc_name} found in ${ns}" >&2
+          ERRORS=$((ERRORS + 1))
+          return 0
+        fi
+      fi
+
+      if ! kubectl -n "$ns" exec "$pod" -- test -d "$FILESTORE_BASE" 2>/dev/null; then
+        echo "[ERROR] Filestore path ${FILESTORE_BASE} not found in ${ns}/${pod}" >&2
+        rc=1
+      elif ! kubectl -n "$ns" exec "$pod" -- tar czf - -C "$FILESTORE_BASE" . > "$tgz_file"; then
+        echo "[ERROR] tar failed for ${ns}/${pod}" >&2
+        rc=1
+      elif [ ! -s "$tgz_file" ] || ! gzip -t "$tgz_file"; then
+        echo "[ERROR] Archive empty or corrupt for ${ns}/${pod}" >&2
+        rc=1
+      elif ! encrypt_file "$tgz_file" "$enc_file"; then
+        echo "[ERROR] Encryption failed for ${ns}" >&2
+        rc=1
+      elif ! aws "${AWS_ARGS[@]}" s3 cp "$enc_file" "s3://${S3_BUCKET}/${key}" >/dev/null \
+        || ! verify_remote_size "$key" "$enc_file"; then
+        echo "[ERROR] Upload or verification failed for ${key}" >&2
+        rc=1
+      else
+        echo "[$(date -u +%H:%M:%SZ)]   OK s3://${S3_BUCKET}/${key}"
+      fi
+
+      rm -f "$tgz_file" "$enc_file"
+      if [ "$used_helper" -eq 1 ]; then
+        delete_helper_pod "$ns"
+      fi
+      if [ "$rc" -ne 0 ]; then
+        ERRORS=$((ERRORS + 1))
+      fi
+    }
+
+    validate_env
+
+    AWS_ARGS=(--endpoint-url "$S3_ENDPOINT")
+    if [ "$S3_VERIFY_TLS" = "false" ]; then
+      AWS_ARGS+=(--no-verify-ssl)
+    fi
+
+    WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/aei-backup.XXXXXX")
+    trap cleanup EXIT
+
+    echo "[$(date -u +%H:%M:%SZ)] Starting encrypted filestore dump — date=${DATE}"
+
+    backup_namespace "odoo-admin" "app=odoo-admin" "admin" "odoo-admin-data"
+
+    if ! NAMESPACES=$(kubectl get ns -l managed-by=saas-portal -o jsonpath='{.items[*].metadata.name}'); then
+      echo "[ERROR] Failed to enumerate tenant namespaces" >&2
+      ERRORS=$((ERRORS + 1))
+    else
+      for NS in $NAMESPACES; do
+        TENANT_ID="${NS#odoo-}"
+        DB="odoo_${TENANT_ID}"
+        backup_namespace "$NS" "app=odoo" "$DB" "odoo-data"
+      done
+    fi
+
+    echo "[$(date -u +%H:%M:%SZ)] Done. Errors: ${ERRORS}"
+    if [ "$ERRORS" -gt 0 ]; then
+      exit 1
+    fi
+  prune-s3.sh: |
+    #!/usr/bin/env bash
+    # prune-s3.sh — Enforce S3 retention policy across pgdump/, globals/, and filestore/.
+    #   pgdump/:    7 daily, 4 weekly (Sunday), 3 monthly (1st of month)
+    #   globals/:   7 daily, 4 weekly (Sunday), 3 monthly (1st of month)
+    #   filestore/: 7 daily, 4 weekly (Sunday)
+    # Supports encrypted (.dump.enc, .sql.enc, .tgz.enc) and legacy (.dump, .tgz, .sql) keys.
+    # Required env vars:
+    #   AWS_ACCESS_KEY_ID     — S3 access key
+    #   AWS_SECRET_ACCESS_KEY — S3 secret key
+    #   S3_ENDPOINT           — HTTPS S3 endpoint URL
+    #   S3_BUCKET             — Destination S3 bucket name
+    # Optional env vars:
+    #   S3_VERIFY_TLS          — "true" (default) or "false"
+    #   S3_ALLOW_INSECURE_HTTP — "1" allows http:// S3_ENDPOINT for isolated labs only
+    #   BACKUP_DATE            — YYYY-MM-DD reference date override (default: UTC today)
+    set -euo pipefail
+
+    S3_VERIFY_TLS="${S3_VERIFY_TLS:-true}"
+    S3_ALLOW_INSECURE_HTTP="${S3_ALLOW_INSECURE_HTTP:-0}"
+    TODAY="${BACKUP_DATE:-$(date -u +%Y-%m-%d)}"
+    ERRORS=0
+
+    fail() {
+      echo "[ERROR] $*" >&2
+      exit 1
+    }
+
+    validate_env() {
+      : "${AWS_ACCESS_KEY_ID:?ERROR: AWS_ACCESS_KEY_ID is required}"
+      : "${AWS_SECRET_ACCESS_KEY:?ERROR: AWS_SECRET_ACCESS_KEY is required}"
+      : "${S3_ENDPOINT:?ERROR: S3_ENDPOINT is required}"
+      : "${S3_BUCKET:?ERROR: S3_BUCKET is required}"
+
+      case "$S3_ENDPOINT" in
+        https://*) ;;
+        http://*)
+          if [ "$S3_ALLOW_INSECURE_HTTP" != "1" ]; then
+            fail "S3_ENDPOINT uses insecure http:// without S3_ALLOW_INSECURE_HTTP=1"
+          fi
+          ;;
+        *)
+          fail "S3_ENDPOINT must start with https:// (or http:// with S3_ALLOW_INSECURE_HTTP=1)"
+          ;;
+      esac
+
+      case "$S3_VERIFY_TLS" in
+        true|false) ;;
+        *) fail "S3_VERIFY_TLS must be 'true' or 'false'" ;;
+      esac
+
+      if ! [[ "$TODAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+        fail "BACKUP_DATE must match YYYY-MM-DD"
+      fi
+    }
+
+    to_epoch() {
+      local d="$1"
+      date -u -d "$d" +%s 2>/dev/null || date -u -j -f "%Y-%m-%d" "$d" +%s
+    }
+
+    day_of_week() {
+      local d="$1"
+      date -u -d "$d" +%u 2>/dev/null || date -u -j -f "%Y-%m-%d" "$d" +%u
+    }
+
+    prune_prefix() {
+      local prefix="$1"
+      local daily_keep="${2:-7}"
+      local weekly_keep="${3:-4}"
+      local monthly_keep="${4:-3}"
+      local list_output keys today_epoch key filename base file_date file_epoch diff dow weeks dom months
+
+      if ! list_output=$(aws "${AWS_ARGS[@]}" s3 ls "s3://${S3_BUCKET}/${prefix}" --recursive); then
+        echo "[ERROR] Failed to list s3://${S3_BUCKET}/${prefix}" >&2
+        ERRORS=$((ERRORS + 1))
+        return 0
+      fi
+
+      keys=$(printf '%s\n' "$list_output" \
+        | awk '{print $4}' \
+        | grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}\.(dump|tgz|sql)(\.enc)?$' \
+        | sort || true)
+
+      if [ -z "$keys" ]; then
+        return 0
+      fi
+
+      today_epoch=$(to_epoch "$TODAY")
+
+      while IFS= read -r key; do
+        [ -z "$key" ] && continue
+        filename=$(basename "$key")
+        base="${filename%.enc}"
+        file_date="${base%.*}"
+
+        file_epoch=$(to_epoch "$file_date")
+        diff=$(( (today_epoch - file_epoch) / 86400 ))
+
+        if [ "$diff" -lt 0 ] || [ "$diff" -le "$daily_keep" ]; then
+          continue
+        fi
+
+        dow=$(day_of_week "$file_date")
+        weeks=$(( diff / 7 ))
+        if [ "$dow" = "7" ] && [ "$weeks" -le "$weekly_keep" ]; then
+          continue
+        fi
+
+        dom="${file_date##*-}"
+        months=$(( diff / 30 ))
+        if [ "$monthly_keep" -gt 0 ] && [ "$dom" = "01" ] && [ "$months" -le "$monthly_keep" ]; then
+          continue
+        fi
+
+        echo "  Deleting s3://${S3_BUCKET}/${key} (age=${diff}d)"
+        if ! aws "${AWS_ARGS[@]}" s3 rm "s3://${S3_BUCKET}/${key}" >/dev/null; then
+          echo "[ERROR] Failed to delete s3://${S3_BUCKET}/${key}" >&2
+          ERRORS=$((ERRORS + 1))
+        fi
+      done <<< "$keys"
+    }
+
+    validate_env
+
+    AWS_ARGS=(--endpoint-url "$S3_ENDPOINT")
+    if [ "$S3_VERIFY_TLS" = "false" ]; then
+      AWS_ARGS+=(--no-verify-ssl)
+    fi
+
+    echo "[$(date -u +%H:%M:%SZ)] Starting S3 prune (ref=${TODAY})..."
 
     echo "Pruning pgdump/ (7d daily, 4 weekly, 3 monthly)..."
     prune_prefix "pgdump/" 7 4 3
 
+    echo "Pruning globals/ (7d daily, 4 weekly, 3 monthly)..."
+    prune_prefix "globals/" 7 4 3
+
     echo "Pruning filestore/ (7d daily, 4 weekly)..."
     prune_prefix "filestore/" 7 4 0
 
-    echo "[$(date -u +%H:%M:%SZ)] Prune complete."
+    echo "[$(date -u +%H:%M:%SZ)] Prune complete. Errors: ${ERRORS}"
+    if [ "$ERRORS" -gt 0 ]; then
+      exit 1
+    fi
