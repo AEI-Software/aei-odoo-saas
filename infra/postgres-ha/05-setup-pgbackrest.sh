@@ -1,17 +1,22 @@
 #!/bin/bash
 # =============================================================================
-# 05-setup-pgbackrest.sh — Configura pgBackRest para backups a RadosGW (S3)
+# 05-setup-pgbackrest.sh — Configura pgBackRest para backups a S3 externo (HTTPS)
 #
 # pgBackRest se integra con Patroni vía archive_command para WAL archiving
 # continuo, y ejecuta backups full/diff via cron.
 #
-# Variables requeridas:
-#   RADOSGW_ENDPOINT      — http://<rgw_host>:7480
-#   S3_ACCESS_KEY         — Access key del usuario pgbackrest en RadosGW
-#   S3_SECRET_KEY         — Secret key del usuario pgbackrest en RadosGW
+# Variables requeridas (modo por defecto — S3 externo HTTPS con TLS verificado):
+#   S3_ENDPOINT           — https://<endpoint-s3> (p. ej. R2, B2, AWS S3)
+#   S3_ACCESS_KEY         — Access key del usuario pgbackrest en S3
+#   S3_SECRET_KEY         — Secret key del usuario pgbackrest en S3
 #   S3_BUCKET             — pg-backups (default)
-#   BACKUP_ENCRYPTION_KEY — Clave para cifrar backups
+#   S3_REGION             — auto (default) o región del proveedor S3
+#   BACKUP_ENCRYPTION_KEY — Clave (>= 24 chars) para cifrar backups
 #   PG_SUPERUSER_PASSWORD — Para conectar a PostgreSQL
+#
+# Modo heredado opcional (solo para laboratorio con RadosGW HTTP local):
+#   USE_LOCAL_STUNNEL=true  — Usa stunnel local (127.0.0.1:18480) hacia RADOSGW_ENDPOINT
+#   RADOSGW_ENDPOINT        — http://<rgw_host>:7480 (requerido solo si USE_LOCAL_STUNNEL=true)
 # =============================================================================
 set -euo pipefail
 
@@ -19,20 +24,49 @@ echo "════════════════════════�
 echo "  05-setup-pgbackrest.sh — Configurando pgBackRest"
 echo "══════════════════════════════════════════════════"
 
-: "${RADOSGW_ENDPOINT:?ERROR: RADOSGW_ENDPOINT no definido}"
 : "${S3_ACCESS_KEY:?ERROR: S3_ACCESS_KEY no definido}"
 : "${S3_SECRET_KEY:?ERROR: S3_SECRET_KEY no definido}"
 : "${BACKUP_ENCRYPTION_KEY:?ERROR: BACKUP_ENCRYPTION_KEY no definido}"
 : "${PG_SUPERUSER_PASSWORD:?ERROR: PG_SUPERUSER_PASSWORD no definido}"
 
+if [ "${#BACKUP_ENCRYPTION_KEY}" -lt 24 ]; then
+  echo "ERROR: BACKUP_ENCRYPTION_KEY debe tener al menos 24 caracteres" >&2
+  exit 1
+fi
+
 S3_BUCKET="${S3_BUCKET:-pg-backups}"
+USE_LOCAL_STUNNEL="${USE_LOCAL_STUNNEL:-false}"
 
-# pgBackRest siempre usa HTTPS para S3.
-# RadosGW solo tiene HTTP, así que usamos el stunnel proxy local (05b-setup-stunnel-s3proxy.sh)
-# que escucha HTTPS en 127.0.0.1:18480 y reenvía a HTTP RadosGW.
-STUNNEL_ENDPOINT="127.0.0.1:18480"
-
-echo "→ Usando proxy TLS local stunnel → ${RADOSGW_ENDPOINT}"
+if [ "$USE_LOCAL_STUNNEL" = "true" ]; then
+  # Legacy mode only: RadosGW HTTP behind local stunnel proxy (05b-setup-stunnel-s3proxy.sh).
+  : "${RADOSGW_ENDPOINT:?ERROR: RADOSGW_ENDPOINT requerido cuando USE_LOCAL_STUNNEL=true}"
+  REPO_S3_ENDPOINT="127.0.0.1:18480"
+  REPO_S3_REGION="${S3_REGION:-default}"
+  REPO_S3_VERIFY_TLS="n"
+  REPO_TLS_COMMENT="# Legacy local stunnel proxy (USE_LOCAL_STUNNEL=true) — self-signed cert"
+  REPO_DISPLAY_ENDPOINT="${RADOSGW_ENDPOINT}"
+  echo "→ [LEGACY] Usando proxy TLS local stunnel → ${RADOSGW_ENDPOINT}"
+else
+  : "${S3_ENDPOINT:?ERROR: S3_ENDPOINT no definido (requerido HTTPS para S3 externo)}"
+  case "$S3_ENDPOINT" in
+    https://*)
+      REPO_S3_ENDPOINT="${S3_ENDPOINT#https://}"
+      REPO_S3_ENDPOINT="${REPO_S3_ENDPOINT%%/*}"
+      ;;
+    http://*)
+      echo "ERROR: S3_ENDPOINT debe usar https:// (use USE_LOCAL_STUNNEL=true solo para RadosGW HTTP legado)" >&2
+      exit 1
+      ;;
+    *)
+      REPO_S3_ENDPOINT="${S3_ENDPOINT%%/*}"
+      ;;
+  esac
+  REPO_S3_REGION="${S3_REGION:-auto}"
+  REPO_S3_VERIFY_TLS="y"
+  REPO_TLS_COMMENT="# S3 externo HTTPS — verificación TLS obligatoria"
+  REPO_DISPLAY_ENDPOINT="https://${REPO_S3_ENDPOINT}"
+  echo "→ Usando S3 externo HTTPS con TLS verificado → ${REPO_DISPLAY_ENDPOINT}"
+fi
 
 # ─── Generar configuración de pgBackRest ────────────────────────────────────
 echo "→ Generando /etc/pgbackrest/pgbackrest.conf..."
@@ -42,20 +76,20 @@ mkdir -p /etc/pgbackrest
 cat > /etc/pgbackrest/pgbackrest.conf <<EOF
 # ─────────────────────────────────────────────────────────────────────────────
 # pgBackRest Configuration — Odoo SaaS HA Cluster
-# Backup repository: RadosGW (S3-compatible) on Ceph
+# Backup repository: S3-compatible object storage
 # ─────────────────────────────────────────────────────────────────────────────
 
 [global]
-# ─── S3 Repository (RadosGW) ────────────────────────────────────────────────
+# ─── S3 Repository ──────────────────────────────────────────────────────────
 repo1-type=s3
-repo1-s3-endpoint=${STUNNEL_ENDPOINT}
+repo1-s3-endpoint=${REPO_S3_ENDPOINT}
 repo1-s3-bucket=${S3_BUCKET}
-repo1-s3-region=default
+repo1-s3-region=${REPO_S3_REGION}
 repo1-s3-key=${S3_ACCESS_KEY}
 repo1-s3-key-secret=${S3_SECRET_KEY}
 repo1-s3-uri-style=path
-# stunnel proxy local — self-signed cert, no verificar TLS
-repo1-s3-verify-tls=n
+${REPO_TLS_COMMENT}
+repo1-s3-verify-tls=${REPO_S3_VERIFY_TLS}
 repo1-path=/odoo-saas-ha
 
 # ─── Retención ──────────────────────────────────────────────────────────────
@@ -107,8 +141,8 @@ if [ "$IS_PRIMARY" = "t" ]; then
   
   # Crear stanza
   su - postgres -c "pgbackrest --stanza=odoo-saas stanza-create" || {
-    echo "  ⚠️  Error al crear stanza. ¿RadosGW accesible?"
-    echo "  Verificar: curl ${RADOSGW_ENDPOINT}"
+    echo "  ⚠️  Error al crear stanza. ¿Repositorio S3 accesible?"
+    echo "  Verificar: curl -I ${REPO_DISPLAY_ENDPOINT}"
     echo "  Puedes crear la stanza manualmente más tarde:"
     echo "  sudo -u postgres pgbackrest --stanza=odoo-saas stanza-create"
   }
@@ -195,7 +229,7 @@ echo ""
 echo "══════════════════════════════════════════════════"
 echo "  ✅ pgBackRest configurado"
 echo ""
-echo "  Repository: ${RADOSGW_ENDPOINT}/${S3_BUCKET}/odoo-saas-ha"
+echo "  Repository: ${REPO_DISPLAY_ENDPOINT}/${S3_BUCKET}/odoo-saas-ha"
 echo "  Schedule:"
 echo "    Full:  Domingos 2:00 AM"
 echo "    Diff:  Lun-Sáb 2:00 AM"
